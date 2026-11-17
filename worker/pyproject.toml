@@ -7,6 +7,9 @@ license = "AGPL-3.0-only"
 dependencies = [
     "openparts-api",
     "dramatiq[redis]>=2.2.1",
+    "dulwich>=1.2.21",
+    "trimesh>=5.2.1",
+    "numpy>=2.5.5",
 ]
 
 [tool.uv.sources]
