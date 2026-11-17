@@ -1,0 +1,20 @@
+[project]
+name = "openparts-worker"
+version = "0.1.0"
+description = "Tâches Dramatiq d'OpenParts (indexation, build, validation)"
+requires-python = ">=3.13"
+license = "AGPL-3.0-only"
+dependencies = [
+    "openparts-api",
+    "dramatiq[redis]>=2.2.1",
+]
+
+[tool.uv.sources]
+openparts-api = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "openparts_worker"

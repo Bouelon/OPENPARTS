@@ -1,0 +1,81 @@
+# Racine de l'espace de travail uv : outils communs, pas de code.
+[project]
+name = "openparts-workspace"
+version = "0.1.0"
+description = "Monorepo OpenParts : catalogue open source de pièces imprimables en 3D"
+requires-python = ">=3.13"
+license = "AGPL-3.0-only"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "ruff>=0.17.5",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "jsonschema>=4.26.0",
+    "types-jsonschema>=4.26.0.20261006",
+    "boto3-stubs[s3]>=1.44.4",
+    "testcontainers[postgres]>=4.15.0",
+    "psycopg[binary]>=3.3.9",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["api", "worker"]
+
+[tool.uv.sources]
+openparts-api = { workspace = true }
+openparts-worker = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["api/src", "api/tests", "worker/src", "worker/tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "RUF", "ASYNC", "PT", "RET",
+    "PTH", "TID", "ARG", "PL", "ANN",
+]
+ignore = [
+    "PLR2004",  # valeurs magiques : trop bruyant dans les validateurs et les tests
+    "PLR0913",  # nombre d'arguments
+    "RUF001", "RUF002", "RUF003",  # caractères typographiques français (« », ’)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "ANN", "PLR0915"]
+"**/migrations/**" = ["ANN", "N999"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+plugins = ["pydantic.mypy"]
+mypy_path = ["api/src", "worker/src"]
+explicit_package_bases = true
+files = ["api/src", "api/tests", "api/migrations", "worker/src", "worker/tests"]
+
+[[tool.mypy.overrides]]
+module = ["dramatiq.*", "testcontainers.*", "license_expression.*"]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
+
+[tool.pytest]
+testpaths = ["api/tests", "worker/tests"]
+addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = ["db: nécessite PostgreSQL (testcontainers ou OPENPARTS_TEST_DATABASE_URL)"]

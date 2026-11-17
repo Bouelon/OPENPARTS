@@ -1,0 +1,32 @@
+[project]
+name = "openparts-api"
+version = "0.1.0"
+description = "API OpenParts et code partagé (manifeste, modèles, configuration)"
+requires-python = ">=3.13"
+license = "AGPL-3.0-only"
+dependencies = [
+    "fastapi>=0.163.2",
+    "uvicorn[standard]>=0.54.0",
+    "pydantic>=2.14.3",
+    "pydantic-settings>=2.16.3",
+    "email-validator>=2.4.0",
+    "sqlalchemy[asyncio]>=2.1.9",
+    "asyncpg>=0.32.0",
+    "alembic>=1.20.1",
+    "ruamel.yaml>=0.19.1",
+    "semver>=3.1.2",
+    "license-expression>=30.4.4",
+    "redis>=8.1.0",
+    "httpx>=0.28.1",
+    "boto3>=1.44.4",
+]
+
+[project.scripts]
+openparts-manifest = "openparts.manifest.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "openparts"
