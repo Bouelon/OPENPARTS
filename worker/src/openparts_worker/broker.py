@@ -1,21 +1,26 @@
-"""Configuration du broker Dramatiq (Valkey, protocole Redis)."""
+"""Configuration du broker Dramatiq côté worker."""
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import dramatiq
-from dramatiq.brokers.redis import RedisBroker
 from dramatiq.middleware import AsyncIO
 
 from openparts.config import Settings, get_settings
+from openparts.queue import NAMESPACE
+from openparts.queue import create_broker as create_queue_broker
 from openparts_worker.heartbeat import Heartbeat
 
-NAMESPACE = "openparts"
+if TYPE_CHECKING:
+    from dramatiq.brokers.redis import RedisBroker
+
+__all__ = ["NAMESPACE", "configure_broker", "create_broker"]
 
 
 def create_broker(settings: Settings) -> RedisBroker:
     """Broker Valkey avec prise en charge des acteurs async et battement de cœur."""
-    # RedisBroker.__init__ n'est pas annoté dans Dramatiq 2.2.
-    broker = RedisBroker(url=str(settings.valkey_url), namespace=NAMESPACE)  # type: ignore[no-untyped-call]
+    broker = create_queue_broker(settings)
     broker.add_middleware(AsyncIO())
     broker.add_middleware(Heartbeat(str(settings.valkey_url)))
     return broker

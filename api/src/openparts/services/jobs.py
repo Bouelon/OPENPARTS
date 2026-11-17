@@ -1,0 +1,61 @@
+"""Création et mise en file des jobs."""
+
+from __future__ import annotations
+
+import datetime as dt
+import logging
+from typing import TYPE_CHECKING
+
+from sqlalchemy import select
+
+from openparts.db.models import BuildJob, JobKind, JobStatus, Piece, Version
+from openparts.queue import send_job
+
+if TYPE_CHECKING:
+    import dramatiq
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
+
+
+async def create_job(
+    session: AsyncSession, kind: JobKind, piece: Piece, version: Version | None = None
+) -> BuildJob:
+    """Crée un job en attente (non encore envoyé dans la file)."""
+    job = BuildJob(kind=kind, status=JobStatus.QUEUED, piece=piece, version=version)
+    session.add(job)
+    await session.flush()
+    return job
+
+
+async def dispatch(session: AsyncSession, broker: dramatiq.Broker, job: BuildJob) -> None:
+    """Valide la transaction, puis envoie le job dans la file.
+
+    L'ordre compte : le worker doit trouver le job en base quand il reçoit le
+    message. Si l'envoi échoue, le job est marqué en échec.
+    """
+    await session.commit()
+    try:
+        job.message_id = send_job(broker, job.kind, str(job.id))
+    except Exception:
+        logger.exception("envoi du job %s impossible", job.id)
+        job.status = JobStatus.FAILED
+        job.error = "la file de tâches est indisponible ; réessayez plus tard"
+        job.finished_at = dt.datetime.now(dt.UTC)
+        await session.commit()
+        raise
+    await session.commit()
+
+
+async def active_job(session: AsyncSession, piece: Piece, kind: JobKind) -> BuildJob | None:
+    """Job du type donné encore en attente ou en cours pour cette pièce."""
+    return await session.scalar(
+        select(BuildJob)
+        .where(
+            BuildJob.piece_id == piece.id,
+            BuildJob.kind == kind,
+            BuildJob.status.in_([JobStatus.QUEUED, JobStatus.RUNNING]),
+        )
+        .order_by(BuildJob.created_at.desc())
+        .limit(1)
+    )

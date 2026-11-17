@@ -19,6 +19,7 @@ dependencies = [
     "redis>=8.1.0",
     "httpx>=0.28.1",
     "boto3>=1.44.4",
+    "dramatiq[redis]>=2.2.1",
 ]
 
 [project.scripts]
