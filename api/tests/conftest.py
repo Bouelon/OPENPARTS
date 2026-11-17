@@ -51,7 +51,7 @@ def postgres_server_url() -> Iterator[str]:
     container = PostgresContainer(POSTGRES_IMAGE, driver="asyncpg")
     try:
         container.start()
-    except Exception as exc:  # pragma: no cover - dépend de l'environnement
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - dépend de l'environnement
         pytest.skip(
             f"PostgreSQL indisponible (Docker requis ou OPENPARTS_TEST_DATABASE_URL) : {exc}"
         )

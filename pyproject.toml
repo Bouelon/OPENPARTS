@@ -18,6 +18,7 @@ dev = [
     "boto3-stubs[s3]>=1.44.4",
     "testcontainers[postgres]>=4.15.0",
     "psycopg[binary]>=3.3.9",
+    "fakeredis>=2.40.0",
 ]
 
 [tool.uv]
@@ -38,7 +39,7 @@ src = ["api/src", "api/tests", "worker/src", "worker/tests"]
 [tool.ruff.lint]
 select = [
     "E", "W", "F", "I", "B", "UP", "N", "S", "C4", "SIM", "RUF", "ASYNC", "PT", "RET",
-    "PTH", "TID", "ARG", "PL", "ANN",
+    "PTH", "TID", "ARG", "PL", "ANN", "BLE", "DTZ", "T20", "ERA",
 ]
 ignore = [
     "PLR2004",  # valeurs magiques : trop bruyant dans les validateurs et les tests
@@ -51,8 +52,9 @@ ignore = [
 max-returns = 10
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101", "ANN", "PLR0915"]
+"**/tests/**" = ["S101", "ANN", "ARG", "PLR0915"]
 "**/migrations/**" = ["ANN", "N999"]
+"**/{cli,ping,healthcheck}.py" = ["T201"]  # commandes : écrivent sur la sortie standard
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -68,7 +70,7 @@ explicit_package_bases = true
 files = ["api/src", "api/tests", "api/migrations", "worker/src", "worker/tests"]
 
 [[tool.mypy.overrides]]
-module = ["dramatiq.*", "testcontainers.*", "license_expression.*"]
+module = ["testcontainers.*", "license_expression.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]
