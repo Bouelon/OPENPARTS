@@ -30,3 +30,67 @@ def test_ping_refuse_un_jeton_invalide(broker: StubBroker, token: str) -> None:
 
 def test_ping_ne_reessaie_pas() -> None:
     assert ping.options["max_retries"] == 0
+
+
+# --------------------------------------------------------------------------- acteurs de jobs
+
+from collections.abc import AsyncIterator  # noqa: E402
+from contextlib import asynccontextmanager  # noqa: E402
+from typing import Any  # noqa: E402
+
+from openparts.db.models import JobKind  # noqa: E402
+from openparts.queue import ACTORS  # noqa: E402
+from openparts_worker import actors  # noqa: E402
+from openparts_worker.context import WorkerContext, set_context  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("actor", "kind"),
+    [
+        (actors.index_piece, JobKind.INDEX),
+        (actors.build_version, JobKind.BUILD),
+        (actors.validate_version, JobKind.VALIDATE),
+    ],
+)
+def test_acteurs_alignes_sur_la_file(actor: dramatiq.Actor[Any, Any], kind: JobKind) -> None:
+    """L'API envoie par nom d'acteur et par file : les deux doivent correspondre."""
+    name, queue = ACTORS[kind]
+    assert actor.actor_name == name
+    assert actor.queue_name == queue.value
+    assert actor.options["max_retries"] == 0
+
+
+@pytest.mark.parametrize(
+    ("actor", "kind"),
+    [
+        (actors.index_piece, JobKind.INDEX),
+        (actors.build_version, JobKind.BUILD),
+        (actors.validate_version, JobKind.VALIDATE),
+    ],
+)
+async def test_acteurs_deleguent_a_run_job(
+    monkeypatch: pytest.MonkeyPatch, actor: dramatiq.Actor[Any, Any], kind: JobKind
+) -> None:
+    calls: list[tuple[str, JobKind]] = []
+
+    async def fake_run_job(session: object, job_id: str, job_kind: JobKind, body: object) -> None:
+        calls.append((job_id, job_kind))
+
+    @asynccontextmanager
+    async def fake_session() -> AsyncIterator[object]:
+        yield object()
+
+    monkeypatch.setattr(actors, "run_job", fake_run_job)
+    context = WorkerContext(
+        settings=None,  # type: ignore[arg-type]
+        sessionmaker=fake_session,  # type: ignore[arg-type]
+        storage=None,  # type: ignore[arg-type]
+        broker=None,  # type: ignore[arg-type]
+        sandbox=None,
+    )
+    set_context(context)
+    try:
+        await actor.fn.__wrapped__("job-1")  # type: ignore[attr-defined]
+    finally:
+        set_context(None)
+    assert calls == [("job-1", kind)]
