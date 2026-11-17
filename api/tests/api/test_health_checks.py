@@ -112,6 +112,7 @@ def test_client_s3_adressage_par_chemin() -> None:
 async def test_application_reelle_sans_dependances_externes(database_url: str) -> None:
     """Cycle de vie complet : la base répond, les autres services sont injoignables."""
     app = create_app(make_settings(database_url=database_url, health_timeout_s=1.0))
+    # Les ressources réelles sont ouvertes au démarrage (connexion paresseuse à Valkey et S3).
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:

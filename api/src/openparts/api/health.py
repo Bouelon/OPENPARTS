@@ -8,7 +8,8 @@ from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel, Field
 
 from openparts import __version__
-from openparts.health import HealthCheck, run_checks
+from openparts.api.deps import get_resources
+from openparts.health import run_checks
 
 router = APIRouter(tags=["santé"])
 
@@ -48,9 +49,8 @@ async def health(request: Request, response: Response) -> HealthReport:
 
     Renvoie 200 si tout répond, 503 sinon.
     """
-    checks: dict[str, HealthCheck] = request.app.state.health_checks
-    timeout: float = request.app.state.health_timeout_s
-    results = await run_checks(checks, timeout)
+    resources = get_resources(request)
+    results = await run_checks(resources.health_checks, resources.settings.health_timeout_s)
     healthy = all(r.status == "ok" for r in results.values())
     if not healthy:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
