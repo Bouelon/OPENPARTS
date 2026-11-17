@@ -132,4 +132,6 @@ Voir [docs/contributing.md](docs/contributing.md).
 ## Licence
 
 Le code de la plateforme est sous licence [GNU AGPL v3](LICENSE). Chaque
-pièce du catalogue garde sa propre licence, déclarée dans son manifeste.
+pièce du catalogue garde sa propre licence, déclarée dans son manifeste. Les
+logiciels tiers utilisés (OpenSCAD, PrusaSlicer…) et leurs licences sont
+listés dans [THIRD_PARTY.md](THIRD_PARTY.md).
