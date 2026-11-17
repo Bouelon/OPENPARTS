@@ -10,9 +10,10 @@ valide les fichiers produits et les expose dans un site de consultation.
 **La source paramétrique est la vérité** : les fichiers STL et 3MF ne sont
 qu'un cache, régénérable à tout moment.
 
-> **État : phase 1 (socle).** La pile démarre, la base est migrée et le
-> manifeste est validé. L'indexation et le build arrivent en phase 2 (voir
-> [la feuille de route](docs/roadmap.md)).
+> **État : phase 2 (indexation et build).** Une URL de dépôt suffit : la
+> plateforme indexe chaque tag, construit la pièce dans un bac à sable, la
+> valide et rend les fichiers téléchargeables. La consultation (recherche,
+> fiches) arrive en phase 3 (voir [la feuille de route](docs/roadmap.md)).
 
 ## Installation
 
@@ -33,6 +34,7 @@ Une fois `.env` créé, `docker compose up` fonctionne aussi directement.
 
 ```sh
 make smoke   # vérifie /health et que le worker répond
+make e2e     # les 3 pièces d'exemple, de l'URL aux fichiers téléchargeables
 make down    # arrête la pile (les données sont conservées)
 make clean   # arrête la pile et supprime ses données
 make help    # toutes les commandes
@@ -46,7 +48,7 @@ worker/    tâches Dramatiq (indexation, build, validation)
 web/       application Angular (phase 4)
 spec/      schéma du manifeste piece.yaml, exemples, documentation
 infra/     docker-compose.yml, Dockerfiles, initialisation de Garage
-examples/  dépôts de pièces d'exemple (phase 2)
+examples/  trois pièces d'exemple, servies comme dépôts git en développement
 docs/      architecture, guide du contributeur, feuille de route
 ```
 
@@ -57,15 +59,12 @@ docs/      architecture, guide du contributeur, feuille de route
 | Valkey 9 et Dramatiq 2 | File de tâches |
 | Meilisearch | Recherche |
 | Garage (local), Cloudflare R2 (production) | Stockage objet S3 |
-| OpenSCAD (Manifold), trimesh, PrusaSlicer | Build et validation (phase 2) |
+| OpenSCAD 2026.11 (Manifold), trimesh, PrusaSlicer 2.9 | Build et validation, dans des conteneurs jetables |
 | Angular, three.js | Site de consultation (phase 4) |
 
 Détails, modèle de données et sécurité : [docs/architecture.md](docs/architecture.md).
 
 ## Ajouter une pièce
-
-> L'indexation automatique arrive en phase 2. On peut déjà préparer et
-> valider un dépôt.
 
 1. Créez un dépôt git public sur github.com, gitlab.com ou codeberg.org.
 2. Ajoutez votre fichier OpenSCAD, par exemple `src/piece.scad`. Les
@@ -97,6 +96,24 @@ Détails, modèle de données et sécurité : [docs/architecture.md](docs/archit
 
 5. Publiez une version avec un tag git qui correspond à `version`
    (`v1.0.0` ou `1.0.0`).
+6. Ajoutez la pièce au catalogue, puis suivez les jobs :
+
+   ```sh
+   curl -X POST http://127.0.0.1:8000/pieces \
+        -H 'Content-Type: application/json' \
+        -d '{"repo_url": "https://github.com/vous/cale-de-porte"}'
+   # → {"piece": {...}, "job": {"id": "…", "kind": "index", "status": "queued"}, …}
+
+   curl http://127.0.0.1:8000/pieces/<id de la pièce>/jobs   # indexation, builds, validations
+   curl http://127.0.0.1:8000/jobs/<id du job>                # journal, résultat, liens de téléchargement
+   ```
+
+   Chaque tag de version donne une version, construite (STL, 3MF, vignette
+   PNG) puis validée (étanchéité, dimensions, temps et filament estimés). Les
+   versions sont immuables : pour corriger, publiez un nouveau tag, puis
+   renvoyez la même requête `POST /pieces`.
+
+Des pièces complètes servent d'exemple dans [examples/](examples/).
 
 Tous les champs, les licences acceptées et les pièges YAML courants sont
 décrits dans [spec/README.md](spec/README.md). Le schéma JSON

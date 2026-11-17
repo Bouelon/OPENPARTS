@@ -149,6 +149,15 @@ Le manifeste vient d'un dépôt tiers et il est lu comme une donnée non fiable 
 - 16 niveaux d'imbrication au plus ;
 - pas de clé dupliquée.
 
+## Versions et tags git
+
+Chaque tag git de version (`v1.2.0` ou `1.2.0`) devient une version de la
+pièce. Le champ `version` du manifeste de ce tag doit être le numéro du tag,
+sans le « v » : un tag `v1.2.0` dont le manifeste annonce `1.1.0` est
+refusé avec une erreur lisible. Les autres tags (`brouillon`, `v2`) sont
+ignorés. Une version publiée est immuable : déplacer son tag n'a aucun
+effet, publiez un nouveau numéro.
+
 ## Valider un manifeste en local
 
 ```sh

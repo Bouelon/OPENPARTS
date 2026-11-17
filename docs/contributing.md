@@ -29,6 +29,15 @@ make test       # pytest
 make test-fast  # tests sans base de données
 ```
 
+Les tests marqués `docker` lancent de vrais conteneurs de build pour vérifier
+le bac à sable (réseau coupé, lecture seule, délai, mémoire…). Ils sont
+ignorés sans Docker. Ceux qui utilisent l'image OpenSCAD sont ignorés si elle
+n'est pas construite (`docker compose build sandbox-openscad`).
+
+```sh
+make e2e   # pile complète + les 3 pièces d'exemple, de l'URL aux fichiers
+```
+
 Les tests marqués `db` utilisent un vrai PostgreSQL 18 :
 
 - si `OPENPARTS_TEST_DATABASE_URL` est définie (URL `postgresql+asyncpg://`),

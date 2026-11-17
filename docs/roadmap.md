@@ -6,6 +6,7 @@
 2. **Indexation et build** : `POST /pieces`, clonage, une version par tag,
    build OpenSCAD (STL, 3MF, vignette PNG) dans un conteneur jetable,
    validation trimesh puis PrusaSlicer, statut et journaux des jobs.
+   *Terminée.*
 3. **API de consultation** : liste paginée, fiche, versions, téléchargement
    par URL signée, recherche Meilisearch (texte et filtres).
 4. **Frontend** : Angular avec rendu serveur, visionneuse three.js, mise en
@@ -28,7 +29,12 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
 - **Variantes paramétrées à la demande** : construire et mettre en cache des
   combinaisons de paramètres. Le modèle `Artifact` prévoit déjà l'empreinte
   des paramètres (`parameters_hash`).
+- **Reconstruction à la demande** : relancer un build ou une validation sans
+  réindexer (aujourd'hui : `POST /pieces` réindexe ; une version existante
+  n'est pas reconstruite).
+- **Dépôts GitLab en sous-groupes** (`gitlab.com/groupe/sous-groupe/dépôt`) :
+  le MVP n'accepte que `/propriétaire/dépôt`.
 - **Impression directe** : envoi vers une imprimante ou un service
   d'impression.
 - **Profils d'imprimante** : estimations de temps et de filament par modèle
-  d'imprimante.
+  d'imprimante et par matière (le MVP utilise un profil générique PLA).
