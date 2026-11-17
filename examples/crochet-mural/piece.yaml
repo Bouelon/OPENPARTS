@@ -1,0 +1,41 @@
+name: Crochet mural à visser
+version: 2.0.0
+license: CC-BY-SA-4.0
+description: >
+  Crochet mural pour suspendre outils, sacs ou vêtements. Deux trous
+  fraisés pour vis à tête conique ; profondeur du crochet réglable.
+entrypoint: src/crochet.scad
+authors:
+  - name: Atelier OpenParts
+    email: exemples@example.org
+parameters:
+  - name: largeur
+    type: number
+    default: 24
+    min: 15
+    max: 40
+    description: Largeur du crochet, en mm.
+  - name: profondeur
+    type: number
+    default: 35
+    min: 20
+    max: 70
+    description: Distance entre le mur et le bout du crochet, en mm.
+  - name: diametre_vis
+    type: enum
+    choices: [3, 3.5, 4, 5]
+    default: 4
+    description: Diamètre des vis, en mm.
+  - name: epaisseur
+    type: integer
+    default: 5
+    min: 3
+    max: 8
+    description: Épaisseur du matériau, en mm.
+material: [PETG, ASA, PLA]
+tolerance_mm: 0.3
+print:
+  layer_height_mm: 0.2
+  infill_percent: 40
+  supports: none
+tags: [maison, rangement, crochet, atelier]

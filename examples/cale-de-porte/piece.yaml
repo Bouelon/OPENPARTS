@@ -1,0 +1,38 @@
+name: Cale de porte
+version: 1.1.0
+license: CC0-1.0
+description: >
+  Cale de porte en biseau, à glisser sous le battant. Les stries
+  antidérapantes sur le dessous sont facultatives.
+entrypoint: cale.scad
+authors:
+  - Atelier OpenParts <exemples@example.org>
+parameters:
+  - name: longueur
+    type: number
+    default: 90
+    min: 50
+    max: 150
+    description: Longueur de la cale, en mm.
+  - name: largeur
+    type: number
+    default: 35
+    min: 20
+    max: 60
+    description: Largeur de la cale, en mm.
+  - name: hauteur
+    type: number
+    default: 18
+    min: 8
+    max: 30
+    description: Hauteur du talon, en mm.
+  - name: stries
+    type: boolean
+    default: true
+    description: Stries antidérapantes sur le dessous.
+material: [PLA, PETG]
+print:
+  layer_height_mm: 0.2
+  infill_percent: 25
+  supports: none
+tags: [maison, porte, cale]

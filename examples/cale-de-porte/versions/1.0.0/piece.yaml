@@ -1,0 +1,22 @@
+name: Cale de porte
+version: 1.0.0
+license: CC0-1.0
+description: Cale de porte en biseau, à glisser sous le battant.
+entrypoint: cale.scad
+authors:
+  - Atelier OpenParts <exemples@example.org>
+parameters:
+  - name: longueur
+    type: number
+    default: 90
+    min: 50
+    max: 150
+    description: Longueur de la cale, en mm.
+  - name: hauteur
+    type: number
+    default: 18
+    min: 8
+    max: 30
+    description: Hauteur du talon, en mm.
+material: [PLA]
+tags: [maison, porte, cale]

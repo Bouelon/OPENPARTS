@@ -1,0 +1,51 @@
+name: Boîte paramétrique avec couvercle
+version: 1.0.0
+license: MIT
+description: >
+  Boîte rectangulaire et son couvercle emboîtant, imprimés côte à côte.
+  Dimensions, épaisseur des parois et texte gravé sur le couvercle réglables.
+entrypoint: boite.scad
+authors:
+  - Atelier OpenParts
+parameters:
+  - name: longueur
+    type: number
+    default: 60
+    min: 20
+    max: 120
+    description: Longueur intérieure, en mm.
+  - name: largeur
+    type: number
+    default: 40
+    min: 20
+    max: 100
+    description: Largeur intérieure, en mm.
+  - name: hauteur
+    type: number
+    default: 25
+    min: 10
+    max: 80
+    description: Hauteur intérieure, en mm.
+  - name: paroi
+    type: number
+    default: 1.6
+    min: 1.2
+    max: 4
+    description: Épaisseur des parois, en mm.
+  - name: jeu
+    type: number
+    default: 0.2
+    min: 0
+    max: 0.6
+    description: Jeu d'emboîtement du couvercle, en mm.
+  - name: texte
+    type: string
+    default: OPENPARTS
+    description: Texte gravé sur le couvercle (vide pour aucun).
+material: [PLA]
+tolerance_mm: 0.2
+print:
+  layer_height_mm: 0.2
+  infill_percent: 15
+  supports: none
+tags: [rangement, boite, bureau]
