@@ -61,3 +61,12 @@ def test_pilote_de_base_impose(env: pytest.MonkeyPatch) -> None:
     env.setenv("OPENPARTS_DATABASE_URL", "postgresql://u:p@db/openparts")
     with pytest.raises(ValidationError, match="database_url"):
         Settings()
+
+
+@pytest.mark.usefixtures("env")
+def test_hotes_de_developpement_interdits_en_production(env: pytest.MonkeyPatch) -> None:
+    env.setenv("OPENPARTS_INSECURE_GIT_HOSTS", "git-examples")
+    assert Settings().insecure_git_hosts == ("git-examples",)
+    env.setenv("OPENPARTS_ENVIRONMENT", "production")
+    with pytest.raises(ValidationError, match="interdit en production"):
+        Settings()

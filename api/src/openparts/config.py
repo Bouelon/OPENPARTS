@@ -7,7 +7,8 @@ le démarrage échoue avec la liste des variables absentes.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Annotated, Literal
+from pathlib import Path
+from typing import Annotated, Literal, Self
 
 from pydantic import (
     AnyUrl,
@@ -17,6 +18,7 @@ from pydantic import (
     SecretStr,
     UrlConstraints,
     field_validator,
+    model_validator,
 )
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -49,6 +51,14 @@ class Settings(BaseSettings):
     s3_bucket: str = "openparts"
     s3_access_key_id: SecretStr
     s3_secret_access_key: SecretStr
+    s3_public_endpoint_url: HttpUrl | None = None
+    """Adresse du stockage vue par les navigateurs, pour signer les URL de téléchargement."""
+    download_url_ttl_s: PositiveInt = 900
+
+    # Service d'exécution des builds (bac à sable), utilisé par le worker
+    runner_url: HttpUrl = AnyUrl("http://runner:8080")
+    runner_token: SecretStr | None = None
+    builds_dir: Path = Path("/builds")
 
     # Délai maximal d'une vérification de santé, en secondes
     health_timeout_s: PositiveFloat = 2.0
@@ -62,14 +72,24 @@ class Settings(BaseSettings):
     allowed_git_hosts: Annotated[tuple[str, ...], NoDecode] = Field(
         default=("github.com", "gitlab.com", "codeberg.org"),
     )
+    insecure_git_hosts: Annotated[tuple[str, ...], NoDecode] = ()
+    """Hôtes de développement autorisés en HTTP et sur le réseau interne (jamais en production)."""
+    git_timeout_s: PositiveInt = 60
+    max_tags_per_index: PositiveInt = 20
 
-    @field_validator("allowed_git_hosts", mode="before")
+    @field_validator("allowed_git_hosts", "insecure_git_hosts", mode="before")
     @classmethod
     def _split_hosts(cls, value: object) -> object:
         """Les listes sont fournies sous la forme « a,b,c » dans l'environnement."""
         if isinstance(value, str):
             return tuple(h.strip().lower() for h in value.split(",") if h.strip())
         return value
+
+    @model_validator(mode="after")
+    def _no_insecure_hosts_in_production(self) -> Self:
+        if self.environment == "production" and self.insecure_git_hosts:
+            raise ValueError("insecure_git_hosts est interdit en production")
+        return self
 
 
 @lru_cache(maxsize=1)
