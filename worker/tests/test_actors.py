@@ -94,3 +94,36 @@ async def test_acteurs_deleguent_a_run_job(
     finally:
         set_context(None)
     assert calls == [("job-1", kind)]
+
+
+async def test_l_index_de_recherche_suit_chaque_job(monkeypatch: pytest.MonkeyPatch) -> None:
+    synced: list[list[object]] = []
+
+    class Job:
+        piece_id = "piece-1"
+
+    async def fake_run_job(session: object, job_id: str, job_kind: JobKind, body: object) -> Job:
+        return Job()
+
+    async def fake_sync(session: object, search: object, piece_ids: list[object]) -> None:
+        synced.append(piece_ids)
+
+    @asynccontextmanager
+    async def fake_session() -> AsyncIterator[object]:
+        yield object()
+
+    monkeypatch.setattr(actors, "run_job", fake_run_job)
+    monkeypatch.setattr(actors, "sync_search", fake_sync)
+    context = WorkerContext(
+        settings=None,  # type: ignore[arg-type]
+        sessionmaker=fake_session,  # type: ignore[arg-type]
+        storage=None,  # type: ignore[arg-type]
+        broker=None,  # type: ignore[arg-type]
+        sandbox=None,
+        search=object(),  # type: ignore[arg-type]
+    )
+    await actors.execute(context, "job-1", JobKind.BUILD, lambda *_: None)  # type: ignore[arg-type]
+    assert synced == [["piece-1"]]
+    context.search = None
+    await actors.execute(context, "job-2", JobKind.BUILD, lambda *_: None)  # type: ignore[arg-type]
+    assert synced == [["piece-1"]]

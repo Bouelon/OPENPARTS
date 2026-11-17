@@ -13,6 +13,7 @@ import dramatiq
 
 from openparts.config import Settings, get_settings
 from openparts.db import create_engine, create_sessionmaker
+from openparts.search import SearchIndex
 from openparts.storage import ObjectStorage, Storage
 from openparts_worker.sandbox import SandboxClient
 
@@ -31,6 +32,7 @@ class WorkerContext:
     storage: Storage
     broker: dramatiq.Broker
     sandbox: SandboxClient | None
+    search: SearchIndex | None = None
 
 
 _context: WorkerContext | None = None
@@ -56,6 +58,7 @@ def get_context() -> WorkerContext:
                 if token is not None
                 else None
             ),
+            search=SearchIndex.from_settings(settings),
         )
     return _context
 

@@ -12,11 +12,12 @@ import dramatiq
 
 from openparts.db.models import JobKind
 from openparts.queue import ACTORS, Queue
+from openparts.services.catalog import sync_search
 from openparts_worker import valkey
 from openparts_worker.building import build_version as build_body
-from openparts_worker.context import get_context
+from openparts_worker.context import WorkerContext, get_context
 from openparts_worker.indexing import index_piece as index_body
-from openparts_worker.jobs import run_job
+from openparts_worker.jobs import JobBody, run_job
 from openparts_worker.validation import validate_version as validate_body
 
 PING_PREFIX = "openparts:ping:"
@@ -37,6 +38,14 @@ def ping(token: str) -> None:
     valkey.get_valkey().set(ping_key(token), "pong", ex=PING_TTL_S)
 
 
+async def execute(context: WorkerContext, job_id: str, kind: JobKind, body: JobBody) -> None:
+    """Exécute le job, puis met à jour l'index de recherche de la pièce, quelle que soit l'issue."""
+    async with context.sessionmaker() as session:
+        job = await run_job(session, job_id, kind, body)
+        if job is not None and context.search is not None:
+            await sync_search(session, context.search, [job.piece_id])
+
+
 @dramatiq.actor(
     actor_name=ACTORS[JobKind.INDEX][0],
     queue_name=ACTORS[JobKind.INDEX][1].value,
@@ -46,10 +55,7 @@ def ping(token: str) -> None:
 async def index_piece(job_id: str) -> None:
     """Indexe une pièce : une version par tag git."""
     context = get_context()
-    async with context.sessionmaker() as session:
-        await run_job(
-            session, job_id, JobKind.INDEX, lambda s, j, log: index_body(s, j, log, context)
-        )
+    await execute(context, job_id, JobKind.INDEX, lambda s, j, log: index_body(s, j, log, context))
 
 
 @dramatiq.actor(
@@ -61,10 +67,7 @@ async def index_piece(job_id: str) -> None:
 async def build_version(job_id: str) -> None:
     """Construit une version avec OpenSCAD dans le bac à sable."""
     context = get_context()
-    async with context.sessionmaker() as session:
-        await run_job(
-            session, job_id, JobKind.BUILD, lambda s, j, log: build_body(s, j, log, context)
-        )
+    await execute(context, job_id, JobKind.BUILD, lambda s, j, log: build_body(s, j, log, context))
 
 
 @dramatiq.actor(
@@ -76,7 +79,6 @@ async def build_version(job_id: str) -> None:
 async def validate_version(job_id: str) -> None:
     """Valide le maillage et estime l'impression avec PrusaSlicer."""
     context = get_context()
-    async with context.sessionmaker() as session:
-        await run_job(
-            session, job_id, JobKind.VALIDATE, lambda s, j, log: validate_body(s, j, log, context)
-        )
+    await execute(
+        context, job_id, JobKind.VALIDATE, lambda s, j, log: validate_body(s, j, log, context)
+    )
