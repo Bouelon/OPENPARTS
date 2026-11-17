@@ -1,0 +1,214 @@
+"""Catalogue : lecture des pièces, de leurs versions et de leur état.
+
+Les données sont assemblées par lots (quelques requêtes par page, pas une par
+pièce). Les mêmes « documents » servent à la liste paginée et à l'index de
+recherche, pour que les deux présentent exactement la même chose.
+"""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Literal
+
+import semver
+from sqlalchemy import func, select
+
+from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, JobStatus, Piece, Version
+from openparts.manifest import Manifest, analyze_license
+from openparts.services.artifacts import parameters_hash
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from openparts.search import SearchIndex
+
+logger = logging.getLogger(__name__)
+
+ListSort = Literal["recent", "name"]
+
+
+@dataclass
+class VersionState:
+    """Une version et l'état de ses jobs et fichiers (paramètres par défaut)."""
+
+    version: Version
+    manifest: Manifest
+    build: BuildJob | None = None
+    validation: BuildJob | None = None
+    files: dict[ArtifactKind, Artifact] = field(default_factory=dict)
+
+    @property
+    def validated(self) -> bool | None:
+        """Verdict de la dernière validation terminée ; None si aucune."""
+        job = self.validation
+        if job is None or job.status is not JobStatus.SUCCEEDED or job.result is None:
+            return None
+        return bool(job.result.get("passed"))
+
+    @property
+    def validation_result(self) -> dict[str, Any]:
+        """Résultat de la dernière validation réussie (vide sinon)."""
+        job = self.validation
+        if job is None or job.status is not JobStatus.SUCCEEDED or job.result is None:
+            return {}
+        return job.result
+
+
+def semver_key(version: Version) -> semver.Version:
+    """Clé de tri des versions."""
+    return semver.Version.parse(version.semver)
+
+
+async def version_states(
+    session: AsyncSession, versions: Sequence[Version]
+) -> dict[uuid.UUID, VersionState]:
+    """État de chaque version : dernier build, dernière validation, fichiers."""
+    states = {
+        v.id: VersionState(version=v, manifest=Manifest.model_validate(v.manifest))
+        for v in versions
+    }
+    if not states:
+        return states
+    ids = list(states)
+    jobs = await session.scalars(
+        select(BuildJob)
+        .where(BuildJob.version_id.in_(ids), BuildJob.kind.in_([JobKind.BUILD, JobKind.VALIDATE]))
+        .order_by(BuildJob.created_at, BuildJob.id)
+    )
+    for job in jobs:  # du plus ancien au plus récent : le dernier l'emporte
+        state = states[job.version_id]  # type: ignore[index]
+        if job.kind is JobKind.BUILD:
+            state.build = job
+        else:
+            state.validation = job
+
+    artifacts = await session.scalars(select(Artifact).where(Artifact.version_id.in_(ids)))
+    for artifact in artifacts:
+        state = states[artifact.version_id]
+        if artifact.parameters_hash == parameters_hash(state.manifest.default_parameters()):
+            state.files[artifact.kind] = artifact
+    return states
+
+
+async def versions_of(
+    session: AsyncSession, piece_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, list[Version]]:
+    """Versions de chaque pièce, de la plus récente à la plus ancienne."""
+    grouped: dict[uuid.UUID, list[Version]] = {pid: [] for pid in piece_ids}
+    if not piece_ids:
+        return grouped
+    for version in await session.scalars(select(Version).where(Version.piece_id.in_(piece_ids))):
+        grouped[version.piece_id].append(version)
+    for versions in grouped.values():
+        versions.sort(key=semver_key, reverse=True)
+    return grouped
+
+
+def piece_document(piece: Piece, latest: VersionState, versions_count: int) -> dict[str, Any]:
+    """Document de catalogue (liste et index de recherche) d'une pièce."""
+    manifest = latest.manifest
+    license_info = analyze_license(manifest.license)
+    result = latest.validation_result
+    slicing = result.get("slicing") or {}
+    mesh = result.get("mesh") or {}
+    thumbnail = latest.files.get(ArtifactKind.PNG)
+    indexed_at = piece.indexed_at or piece.created_at
+    return {
+        "id": str(piece.id),
+        "slug": piece.slug,
+        "name": manifest.name,
+        "name_sort": manifest.name.casefold(),
+        "description": manifest.description,
+        "license": manifest.license,
+        "licenses": list(license_info.licenses),
+        "license_free": license_info.is_free,
+        "tags": list(manifest.tags),
+        "materials": [m.value for m in manifest.material],
+        "authors": [a.name for a in manifest.authors],
+        "latest_version": latest.version.tag,
+        "latest_semver": latest.version.semver,
+        "versions_count": versions_count,
+        "validated": latest.validated,
+        "print_time_s": slicing.get("print_time_s") if slicing.get("ok") else None,
+        "filament_g": slicing.get("filament_g") if slicing.get("ok") else None,
+        "size_mm": mesh.get("size_mm"),
+        "thumbnail_id": str(thumbnail.id) if thumbnail else None,
+        "indexed_at": int(indexed_at.timestamp()),
+    }
+
+
+async def piece_documents(
+    session: AsyncSession, pieces: Sequence[Piece]
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """Documents des pièces qui ont au moins une version (dans l'ordre donné)."""
+    grouped = await versions_of(session, [p.id for p in pieces])
+    latest = [versions[0] for versions in grouped.values() if versions]
+    states = await version_states(session, latest)
+    documents: dict[uuid.UUID, dict[str, Any]] = {}
+    for piece in pieces:
+        versions = grouped[piece.id]
+        if versions:
+            documents[piece.id] = piece_document(piece, states[versions[0].id], len(versions))
+    return documents
+
+
+async def list_pieces(
+    session: AsyncSession, *, page: int, per_page: int, sort: ListSort
+) -> tuple[list[dict[str, Any]], int]:
+    """Page de pièces publiées (au moins une version) et nombre total."""
+    published = Piece.name.is_not(None)
+    total = await session.scalar(select(func.count()).select_from(Piece).where(published)) or 0
+    order = (
+        (Piece.indexed_at.desc().nulls_last(), Piece.id)
+        if sort == "recent"
+        else (func.lower(Piece.name), Piece.id)
+    )
+    pieces = list(
+        await session.scalars(
+            select(Piece)
+            .where(published)
+            .order_by(*order)
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+        )
+    )
+    documents = await piece_documents(session, pieces)
+    return [documents[p.id] for p in pieces if p.id in documents], total
+
+
+async def sync_search(
+    session: AsyncSession, search: SearchIndex, piece_ids: Sequence[uuid.UUID]
+) -> None:
+    """Met l'index de recherche à jour pour ces pièces (sans jamais lever d'erreur).
+
+    L'index n'est qu'un cache : en cas d'échec, ``openparts-search reindex`` le
+    reconstruit.
+    """
+    try:
+        pieces = list(await session.scalars(select(Piece).where(Piece.id.in_(piece_ids))))
+        documents = await piece_documents(session, pieces)
+        await search.upsert(list(documents.values()))
+        await search.delete([str(p.id) for p in pieces if p.id not in documents])
+    except Exception:
+        logger.exception("mise à jour de l'index de recherche impossible")
+
+
+async def reindex_all(session: AsyncSession, search: SearchIndex, batch: int = 200) -> int:
+    """Reconstruit tout l'index depuis la base. Renvoie le nombre de documents."""
+    await search.wait(await search.ensure_settings())
+    await search.wait(await search.clear())
+    count = 0
+    offset = 0
+    while True:
+        pieces = list(
+            await session.scalars(select(Piece).order_by(Piece.id).offset(offset).limit(batch))
+        )
+        if not pieces:
+            return count
+        documents = list((await piece_documents(session, pieces)).values())
+        await search.wait(await search.upsert(documents))
+        count += len(documents)
+        offset += batch
