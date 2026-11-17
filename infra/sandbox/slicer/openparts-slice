@@ -1,0 +1,27 @@
+#!/bin/sh
+# Tranchage dans le bac à sable : estime le temps d'impression et le filament.
+#
+#   openparts-slice <hauteur de couche mm> <remplissage %> <none|buildplate|everywhere>
+#
+# Lit /input/piece.stl (lecture seule), écrit le G-code dans /out (tmpfs) et
+# ne copie dans /results que les lignes de statistiques.
+set -eu
+
+layer="$1"
+infill="$2"
+case "$3" in
+    none) supports="" ;;
+    buildplate) supports="--support-material --support-material-buildplate-only" ;;
+    everywhere) supports="--support-material" ;;
+    *) echo "supports invalides : $3" >&2; exit 2 ;;
+esac
+
+# $supports est volontairement non cité : il contient zéro, une ou deux options fixes.
+# shellcheck disable=SC2086
+prusa-slicer --export-gcode --load /etc/openparts/printer.ini --center 125,105 \
+    --layer-height "$layer" --fill-density "${infill}%" $supports \
+    -o /out/piece.gcode /input/piece.stl
+
+grep -E '^; (estimated printing time|filament used|total filament used)' /out/piece.gcode \
+    > /results/slice-stats.txt
+cat /results/slice-stats.txt

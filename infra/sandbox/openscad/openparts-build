@@ -1,0 +1,26 @@
+#!/bin/sh
+# Build d'une pièce dans le bac à sable : STL (Manifold), 3MF et vignette PNG.
+#
+#   openparts-build /src/<point d'entrée>.scad [-D nom=valeur]...
+#
+# Les sources sont en lecture seule dans /src. Les fichiers sont produits dans
+# /out (tmpfs de taille bornée), puis copiés dans /results (dossier du job).
+set -eu
+
+entry="$1"
+shift
+
+echo "== STL (Manifold)"
+openscad --backend=manifold --export-format=binstl -o /out/piece.stl "$@" "$entry"
+
+printf 'import("/out/piece.stl");\n' > /tmp/view.scad
+
+echo "== 3MF"
+openscad -o /out/piece.3mf /tmp/view.scad
+
+echo "== vignette"
+openscad --render --imgsize=512,512 --autocenter --viewall --projection=p \
+    --colorscheme=Tomorrow -o /out/thumbnail.png /tmp/view.scad
+
+cp /out/piece.stl /out/piece.3mf /out/thumbnail.png /results/
+echo "== terminé"
