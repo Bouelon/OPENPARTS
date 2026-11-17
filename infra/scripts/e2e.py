@@ -107,17 +107,73 @@ def check_piece(name: str, versions: int) -> list[str]:
     return problems
 
 
+def eventually(check: Any, timeout_s: float = 30) -> Any:
+    """Réessaie ``check`` jusqu'à ce qu'il renvoie une valeur vraie (index asynchrone)."""
+    deadline = time.monotonic() + timeout_s
+    while True:
+        value = check()
+        if value or time.monotonic() > deadline:
+            return value
+        time.sleep(1)
+
+
+def check_catalog() -> list[str]:
+    """Consultation : liste, fiche, recherche avec filtres, téléchargement par /files."""
+    problems: list[str] = []
+    listing = request("GET", "/pieces?per_page=100")
+    slugs = {item["slug"].rsplit("/", 1)[-1]: item for item in listing["items"]}
+    missing = set(EXAMPLES) - set(slugs)
+    if missing:
+        return [f"catalogue : pièces absentes de GET /pieces : {sorted(missing)}"]
+
+    crochet = slugs["crochet-mural"]
+    if crochet["validated"] is not True or not crochet["thumbnail_url"]:
+        problems.append("catalogue : le crochet devrait être validé et avoir une vignette")
+    detail = request("GET", f"/pieces/{crochet['id']}")
+    files = {f["kind"]: f for f in detail["latest"]["files"]}
+    with urllib.request.urlopen(files["stl"]["url"], timeout=30) as response:  # noqa: S310
+        content = response.read()
+    if hashlib.sha256(content).hexdigest() != files["stl"]["sha256"]:
+        problems.append("catalogue : STL téléchargé via /files incorrect")
+    cale = request("GET", f"/pieces/{slugs['cale-de-porte']['id']}")
+    if [v["tag"] for v in cale["versions"]] != ["v1.1.0", "v1.0.0"]:
+        problems.append(f"catalogue : versions de la cale inattendues : {cale['versions']}")
+
+    def names(query: str) -> set[str]:
+        return {i["slug"].rsplit("/", 1)[-1] for i in request("GET", f"/search?{query}")["items"]}
+
+    expectations = {
+        "q=crochets": {"crochet-mural"},
+        "q=couvercel": {"boite-parametrique"},
+        "material=PETG": {"cale-de-porte", "crochet-mural"},
+        "tag=maison&tag=rangement": {"crochet-mural"},
+        "license=MIT": {"boite-parametrique"},
+    }
+    for query, expected in expectations.items():
+        found = eventually(lambda q=query, e=expected: names(q) >= e and names(q))
+        if not found or not expected <= found or (found - expected) & set(EXAMPLES):
+            problems.append(
+                f"recherche « {query} » : {sorted(found or [])}, attendu {sorted(expected)}"
+            )
+    print(f"  catalogue : {listing['total']} pièce(s), recherche et téléchargements vérifiés")
+    return problems
+
+
 def main() -> int:
-    """Vérifie toutes les pièces d'exemple."""
+    """Vérifie toutes les pièces d'exemple, puis la consultation."""
     problems: list[str] = []
     for name, versions in EXAMPLES.items():
         print(f"pièce {name}…")
         problems += check_piece(name, versions)
+    if not problems:
+        print("catalogue…")
+        problems += check_catalog()
     if problems:
         print("\n".join(["ÉCHEC du test de bout en bout :", *problems]), file=sys.stderr)
         return 1
     print(
-        "test de bout en bout réussi : les 3 pièces sont construites, validées et téléchargeables"
+        "test de bout en bout réussi : les 3 pièces sont construites, validées, "
+        "consultables, trouvables et téléchargeables"
     )
     return 0
 

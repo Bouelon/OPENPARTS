@@ -45,8 +45,16 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 20
+      meilisearch:
+        image: getmeili/meilisearch:v1.57
+        env:
+          MEILI_MASTER_KEY: cle-maitre-de-test-0123456789
+          MEILI_NO_ANALYTICS: "true"
+        ports: ["7700:7700"]
     env:
       OPENPARTS_TEST_DATABASE_URL: postgresql+asyncpg://openparts:openparts@localhost:5432/openparts
+      OPENPARTS_TEST_MEILI_URL: http://localhost:7700
+      OPENPARTS_TEST_MEILI_KEY: cle-maitre-de-test-0123456789
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.3
