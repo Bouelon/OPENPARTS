@@ -1,0 +1,13 @@
+# attendu: ligne 9, parameters[0] : min doit être inférieur ou égal à max (50 > 30)
+name: Pièce
+version: 1.0.0
+license: MIT
+description: Bornes min et max inversées.
+entrypoint: main.scad
+authors: [Camille]
+parameters:
+  - name: largeur
+    type: number
+    default: 40
+    min: 50
+    max: 30

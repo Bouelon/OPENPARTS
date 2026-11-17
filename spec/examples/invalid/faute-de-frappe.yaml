@@ -1,0 +1,8 @@
+# attendu: ligne 8, licence : champ inconnu
+name: Pièce
+version: 1.0.0
+license: MIT
+description: Le champ « licence » est mal orthographié.
+entrypoint: main.scad
+authors: [Camille]
+licence: MIT

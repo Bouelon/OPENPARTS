@@ -1,0 +1,7 @@
+# attendu: ligne 4, license : identifiant SPDX inconnu : « Libre »
+name: Pièce
+version: 1.0.0
+license: Libre
+description: Licence qui n'est pas un identifiant SPDX.
+entrypoint: main.scad
+authors: [Camille]

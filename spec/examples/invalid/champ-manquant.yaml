@@ -1,0 +1,6 @@
+# attendu: entrypoint : champ obligatoire manquant
+name: Pièce sans point d'entrée
+version: 1.0.0
+license: MIT
+description: Il manque le champ entrypoint.
+authors: [Camille]

@@ -1,0 +1,13 @@
+# attendu: 4 erreurs
+# attendu: ligne 8, license : identifiant SPDX inconnu
+# attendu: ligne 11, authors : doit contenir au moins 1 élément
+# attendu: ligne 12, material : matière inconnue : « pla » (vouliez-vous dire « PLA » ?)
+# attendu: ligne 13, tags : mot-clé invalide : « Bureau »
+name: Pièce
+version: 1.0.0
+license: Inconnue
+description: Plusieurs erreurs sont toutes signalées d'un coup.
+entrypoint: main.scad
+authors: []
+material: [pla]
+tags: [Bureau, rangement]

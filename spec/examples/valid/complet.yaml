@@ -1,0 +1,48 @@
+# Manifeste complet : tous les champs, obligatoires et facultatifs.
+name: Support mural pour outils
+version: 2.1.0
+license: CC-BY-SA-4.0
+description: >
+  Support à visser au mur, avec crochets réglables pour suspendre des
+  outils de jardin. Largeur et nombre de crochets paramétrables.
+entrypoint: src/support.scad
+authors:
+  - Camille Martin <camille@example.org>
+  - name: Atelier Partagé
+    url: https://atelier.example.org
+
+parameters:
+  - name: largeur
+    type: number
+    default: 120
+    min: 60
+    max: 250
+    description: Largeur totale du support, en mm.
+  - name: crochets
+    type: integer
+    default: 3
+    min: 1
+    max: 8
+    description: Nombre de crochets.
+  - name: chanfrein
+    type: boolean
+    default: true
+    description: Adoucir les arêtes visibles.
+  - name: texte
+    type: string
+    default: ""
+    description: Texte gravé sur la face avant (vide pour aucun).
+  - name: fixation
+    type: enum
+    choices: [vis, adhesif, aimant]
+    default: vis
+    description: Mode de fixation au mur.
+
+material: [PETG, PLA]
+tolerance_mm: 0.2
+print:
+  layer_height_mm: 0.2
+  infill_percent: 30
+  supports: none
+tags: [atelier, rangement, jardin]
+forked_from: https://github.com/exemple/support-mural

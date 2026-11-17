@@ -1,0 +1,7 @@
+# attendu: ligne 3, version : version invalide : « v1.0.0 »
+name: Pièce
+version: v1.0.0
+license: MIT
+description: La version ne doit pas commencer par « v ».
+entrypoint: main.scad
+authors: [Camille]

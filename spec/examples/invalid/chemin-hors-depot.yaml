@@ -1,0 +1,7 @@
+# attendu: ligne 6, entrypoint : le chemin ne doit pas sortir du dépôt
+name: Pièce
+version: 1.0.0
+license: MIT
+description: Le point d'entrée remonte hors du dépôt.
+entrypoint: ../../etc/main.scad
+authors: [Camille]

@@ -1,0 +1,7 @@
+# attendu: ligne 3, version : doit être un texte (reçu : nombre 1.5)
+name: Pièce
+version: 1.5
+license: MIT
+description: YAML lit 1.5 comme un nombre.
+entrypoint: main.scad
+authors: [Camille]

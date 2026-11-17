@@ -1,0 +1,7 @@
+# attendu: ligne 4, license : licence non acceptée dans le catalogue : « CC-BY-ND-4.0 »
+name: Pièce
+version: 1.0.0
+license: CC-BY-ND-4.0
+description: Licence « pas de modification », incompatible avec les forks.
+entrypoint: main.scad
+authors: [Camille]

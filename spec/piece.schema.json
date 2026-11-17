@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openparts.dev/spec/piece.schema.json",
+  "$defs": {
+    "Author": {
+      "additionalProperties": false,
+      "description": "Auteur d'une pièce. Forme courte acceptée : ``\"Nom <courriel>\"``.",
+      "properties": {
+        "name": {
+          "description": "Nom ou pseudonyme.",
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[^\\r\\n]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "email": {
+          "anyOf": [
+            {
+              "format": "email",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Adresse de contact (facultative).",
+          "title": "Email"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Page personnelle ou profil (https).",
+          "title": "Url"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Author",
+      "type": "object"
+    },
+    "Material": {
+      "description": "Matières d'impression reconnues (vocabulaire contrôlé, utilisé pour les filtres).",
+      "enum": [
+        "PLA",
+        "PLA-CF",
+        "PETG",
+        "PETG-CF",
+        "ABS",
+        "ASA",
+        "TPU",
+        "PA",
+        "PA-CF",
+        "PC",
+        "HIPS",
+        "PVA",
+        "RESIN"
+      ],
+      "title": "Material",
+      "type": "string"
+    },
+    "Parameter": {
+      "additionalProperties": false,
+      "description": "Paramètre exposé par le fichier OpenSCAD (variable de premier niveau).",
+      "properties": {
+        "name": {
+          "description": "Nom de la variable OpenSCAD (lettres, chiffres, « _ »).",
+          "examples": [
+            "width",
+            "hole_diameter"
+          ],
+          "maxLength": 64,
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ParameterType",
+          "description": "Type de la valeur."
+        },
+        "default": {
+          "type": [
+            "number",
+            "integer",
+            "boolean",
+            "string"
+          ],
+          "description": "Valeur par défaut, utilisée pour le build de référence.",
+          "title": "Default"
+        },
+        "min": {
+          "default": null,
+          "description": "Borne inférieure (types number et integer).",
+          "title": "Min",
+          "type": "number"
+        },
+        "max": {
+          "default": null,
+          "description": "Borne supérieure (types number et integer).",
+          "title": "Max",
+          "type": "number"
+        },
+        "choices": {
+          "default": null,
+          "description": "Valeurs possibles (type enum uniquement).",
+          "items": {
+            "type": [
+              "number",
+              "string"
+            ]
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Choices",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rôle du paramètre, unité comprise.",
+          "title": "Description"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "default"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
+    "ParameterType": {
+      "description": "Types de paramètres, alignés sur le personnalisateur d'OpenSCAD.",
+      "enum": [
+        "number",
+        "integer",
+        "boolean",
+        "string",
+        "enum"
+      ],
+      "title": "ParameterType",
+      "type": "string"
+    },
+    "PrintSettings": {
+      "additionalProperties": false,
+      "description": "Réglages d'impression recommandés.",
+      "properties": {
+        "layer_height_mm": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hauteur de couche recommandée, en mm.",
+          "title": "Layer Height Mm"
+        },
+        "infill_percent": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Taux de remplissage recommandé, en %.",
+          "title": "Infill Percent"
+        },
+        "supports": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Supports"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Supports nécessaires : none, buildplate (depuis le plateau) ou everywhere."
+        }
+      },
+      "title": "PrintSettings",
+      "type": "object"
+    },
+    "Supports": {
+      "description": "Besoin en supports d'impression.",
+      "enum": [
+        "none",
+        "buildplate",
+        "everywhere"
+      ],
+      "title": "Supports",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Manifeste placé à la racine du dépôt git d'une pièce imprimable. Documentation : spec/README.md",
+  "properties": {
+    "name": {
+      "description": "Nom d'affichage de la pièce.",
+      "examples": [
+        "Support de fixation murale"
+      ],
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[^\\r\\n]*$",
+      "title": "Name",
+      "type": "string"
+    },
+    "version": {
+      "description": "Version de la pièce, au format semver strict (sans « v »).",
+      "examples": [
+        "1.2.0"
+      ],
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$",
+      "title": "Version",
+      "type": "string"
+    },
+    "license": {
+      "description": "Expression de licence SPDX, parmi les licences acceptées.",
+      "examples": [
+        "CC-BY-SA-4.0",
+        "MIT OR Apache-2.0"
+      ],
+      "maxLength": 200,
+      "title": "License",
+      "type": "string"
+    },
+    "description": {
+      "description": "Description courte : à quoi sert la pièce.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "entrypoint": {
+      "description": "Chemin relatif du fichier OpenSCAD principal (.scad).",
+      "examples": [
+        "src/main.scad"
+      ],
+      "maxLength": 255,
+      "pattern": "^[^/\\\\].*\\.scad$",
+      "title": "Entrypoint",
+      "type": "string"
+    },
+    "authors": {
+      "description": "Auteurs de la pièce (au moins un).",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^\\s*[^<>]+?\\s*(<[^<>\\s]+>)?\\s*$",
+            "description": "Forme courte : « Nom » ou « Nom <courriel> ».",
+            "examples": [
+              "Ada Lovelace <ada@example.org>"
+            ]
+          },
+          {
+            "$ref": "#/$defs/Author"
+          }
+        ]
+      },
+      "maxItems": 50,
+      "minItems": 1,
+      "title": "Authors",
+      "type": "array"
+    },
+    "parameters": {
+      "description": "Paramètres modifiables exposés par le fichier OpenSCAD.",
+      "items": {
+        "$ref": "#/$defs/Parameter"
+      },
+      "maxItems": 100,
+      "title": "Parameters",
+      "type": "array"
+    },
+    "material": {
+      "description": "Matières conseillées, par ordre de préférence.",
+      "items": {
+        "$ref": "#/$defs/Material"
+      },
+      "maxItems": 10,
+      "title": "Material",
+      "type": "array"
+    },
+    "tolerance_mm": {
+      "anyOf": [
+        {
+          "exclusiveMinimum": 0,
+          "maximum": 5,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Jeu d'assemblage prévu par le modèle, en mm.",
+      "title": "Tolerance Mm"
+    },
+    "print": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PrintSettings"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Réglages d'impression recommandés."
+    },
+    "tags": {
+      "description": "Mots-clés en minuscules (lettres, chiffres, tirets).",
+      "items": {
+        "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Tags",
+      "type": "array"
+    },
+    "forked_from": {
+      "anyOf": [
+        {
+          "maxLength": 500,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "URL https du dépôt d'origine, si la pièce est un fork.",
+      "title": "Forked From"
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "license",
+    "description",
+    "entrypoint",
+    "authors"
+  ],
+  "title": "Manifeste de pièce OpenParts (piece.yaml)",
+  "type": "object"
+}

@@ -1,0 +1,9 @@
+# attendu: ligne 8 : les ancres et alias YAML (& et *) ne sont pas permis
+name: Pièce
+version: 1.0.0
+license: MIT
+description: Les ancres YAML sont refusées (protection contre la « bombe YAML »).
+entrypoint: main.scad
+authors:
+  - &moi Camille
+  - *moi

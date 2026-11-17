@@ -1,0 +1,12 @@
+# attendu: ligne 9, parameters[0] : la valeur par défaut (« colle ») ne fait pas partie des choix possibles
+name: Pièce
+version: 1.0.0
+license: MIT
+description: Valeur par défaut absente de la liste des choix.
+entrypoint: main.scad
+authors: [Camille]
+parameters:
+  - name: fixation
+    type: enum
+    choices: [vis, aimant]
+    default: colle
