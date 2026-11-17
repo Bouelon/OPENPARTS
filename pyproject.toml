@@ -55,7 +55,7 @@ max-returns = 10
 "**/tests/**" = ["S101", "S105", "S106", "S108", "ANN", "ARG", "PLR0915", "PLR0917", "SLF001"]
 "infra/**" = ["T201"]  # scripts : écrivent sur la sortie standard
 "**/migrations/**" = ["ANN", "N999"]
-"**/{cli,ping,healthcheck,gitfetch}.py" = ["T201"]  # commandes : écrivent sur la sortie standard
+"**/{cli,search_cli,ping,healthcheck,gitfetch}.py" = ["T201"]  # commandes : écrivent sur la sortie standard
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -89,4 +89,5 @@ asyncio_default_test_loop_scope = "session"
 markers = [
     "db: nécessite PostgreSQL (testcontainers ou OPENPARTS_TEST_DATABASE_URL)",
     "docker: nécessite un démon Docker (bac à sable réel)",
+    "meili: nécessite Meilisearch (testcontainers ou OPENPARTS_TEST_MEILI_URL)",
 ]

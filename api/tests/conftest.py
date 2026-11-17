@@ -105,3 +105,39 @@ async def session(connection: AsyncConnection) -> AsyncIterator[AsyncSession]:
         bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
     ) as db:
         yield db
+
+
+# --------------------------------------------------------------------------- Meilisearch
+
+MEILI_IMAGE = "getmeili/meilisearch:v1.57"
+MEILI_TEST_KEY = "cle-maitre-de-test-0123456789"
+
+
+@pytest.fixture(scope="session")
+def meili_server() -> Iterator[tuple[str, str]]:
+    """(URL, clé maître) d'un Meilisearch de test."""
+    configured = os.environ.get("OPENPARTS_TEST_MEILI_URL")
+    if configured:
+        yield configured, os.environ.get("OPENPARTS_TEST_MEILI_KEY", MEILI_TEST_KEY)
+        return
+    try:
+        from testcontainers.core.container import DockerContainer  # noqa: PLC0415
+        from testcontainers.core.wait_strategies import LogMessageWaitStrategy  # noqa: PLC0415
+    except ImportError:  # pragma: no cover
+        pytest.skip("testcontainers absent et OPENPARTS_TEST_MEILI_URL non définie")
+    container = (
+        DockerContainer(MEILI_IMAGE)
+        .with_env("MEILI_MASTER_KEY", MEILI_TEST_KEY)
+        .with_env("MEILI_NO_ANALYTICS", "true")
+        .with_exposed_ports(7700)
+        .waiting_for(LogMessageWaitStrategy("Actix runtime found").with_startup_timeout(60))
+    )
+    try:
+        container.start()
+    except Exception as exc:  # noqa: BLE001  # pragma: no cover - dépend de l'environnement
+        pytest.skip(f"Meilisearch indisponible (Docker requis ou OPENPARTS_TEST_MEILI_URL) : {exc}")
+    try:
+        host = container.get_container_host_ip()
+        yield f"http://{host}:{container.get_exposed_port(7700)}", MEILI_TEST_KEY
+    finally:
+        container.stop()
