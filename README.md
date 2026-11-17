@@ -1,0 +1,118 @@
+# OpenParts
+
+Catalogue open source de pièces imprimables en 3D, pensé comme un « GitHub de
+l'impression 3D » (nom provisoire).
+
+Une pièce est un dépôt git public qui contient du code OpenSCAD et un
+manifeste `piece.yaml`. La plateforme indexe ces dépôts, compile les pièces,
+valide les fichiers produits et les expose dans un site de consultation.
+
+**La source paramétrique est la vérité** : les fichiers STL et 3MF ne sont
+qu'un cache, régénérable à tout moment.
+
+> **État : phase 1 (socle).** La pile démarre, la base est migrée et le
+> manifeste est validé. L'indexation et le build arrivent en phase 2 (voir
+> [la feuille de route](docs/roadmap.md)).
+
+## Installation
+
+Prérequis : Docker avec Compose v2.20 ou plus récent, et `make`.
+
+```sh
+make up
+```
+
+Cette commande crée `.env` avec des secrets aléatoires (à la première fois
+seulement), construit les images, démarre tous les services et attend qu'ils
+soient sains. Ensuite :
+
+- état de la plateforme : <http://127.0.0.1:8000/health>
+- documentation de l'API : <http://127.0.0.1:8000/docs>
+
+Une fois `.env` créé, `docker compose up` fonctionne aussi directement.
+
+```sh
+make smoke   # vérifie /health et que le worker répond
+make down    # arrête la pile (les données sont conservées)
+make clean   # arrête la pile et supprime ses données
+make help    # toutes les commandes
+```
+
+## Architecture
+
+```text
+api/       API FastAPI, et code partagé : manifeste, modèles, configuration
+worker/    tâches Dramatiq (indexation, build, validation)
+web/       application Angular (phase 4)
+spec/      schéma du manifeste piece.yaml, exemples, documentation
+infra/     docker-compose.yml, Dockerfiles, initialisation de Garage
+examples/  dépôts de pièces d'exemple (phase 2)
+docs/      architecture, guide du contributeur, feuille de route
+```
+
+| Brique | Rôle |
+|---|---|
+| FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2 | API et modèle de données |
+| PostgreSQL 18 | Pièces, versions, jobs, fichiers produits |
+| Valkey 9 et Dramatiq 2 | File de tâches |
+| Meilisearch | Recherche |
+| Garage (local), Cloudflare R2 (production) | Stockage objet S3 |
+| OpenSCAD (Manifold), trimesh, PrusaSlicer | Build et validation (phase 2) |
+| Angular, three.js | Site de consultation (phase 4) |
+
+Détails, modèle de données et sécurité : [docs/architecture.md](docs/architecture.md).
+
+## Ajouter une pièce
+
+> L'indexation automatique arrive en phase 2. On peut déjà préparer et
+> valider un dépôt.
+
+1. Créez un dépôt git public sur github.com, gitlab.com ou codeberg.org.
+2. Ajoutez votre fichier OpenSCAD, par exemple `src/piece.scad`. Les
+   paramètres modifiables sont des variables de premier niveau.
+3. Ajoutez un fichier `piece.yaml` à la racine :
+
+   ```yaml
+   name: Cale de porte
+   version: 1.0.0
+   license: CC-BY-SA-4.0
+   description: Une cale de porte simple, imprimable sans support.
+   entrypoint: src/piece.scad
+   authors:
+     - Camille Martin <camille@example.org>
+   parameters:
+     - name: hauteur
+       type: number
+       default: 20
+       min: 5
+       max: 60
+       description: Hauteur de la cale, en mm.
+   ```
+
+4. Validez-le :
+
+   ```sh
+   uv run openparts-manifest validate piece.yaml
+   ```
+
+5. Publiez une version avec un tag git qui correspond à `version`
+   (`v1.0.0` ou `1.0.0`).
+
+Tous les champs, les licences acceptées et les pièges YAML courants sont
+décrits dans [spec/README.md](spec/README.md). Le schéma JSON
+[spec/piece.schema.json](spec/piece.schema.json) permet la complétion et la
+validation dans les éditeurs.
+
+## Développement
+
+```sh
+make install   # environnement Python
+make check     # lint, types (mypy strict), tests
+```
+
+Voir [docs/contributing.md](docs/contributing.md).
+
+## Licence
+
+Le code de la plateforme est sous licence [GNU AGPL v3](LICENSE). Chaque
+pièce du catalogue garde sa propre licence, déclarée dans son manifeste.
