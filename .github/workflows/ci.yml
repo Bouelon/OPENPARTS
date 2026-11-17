@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Style et types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - run: uv sync --all-packages --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: Schéma du manifeste à jour
+        run: uv run openparts-manifest export-schema spec/piece.schema.json --check
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: openparts
+          POSTGRES_PASSWORD: openparts
+          POSTGRES_DB: openparts
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U openparts"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      OPENPARTS_TEST_DATABASE_URL: postgresql+asyncpg://openparts:openparts@localhost:5432/openparts
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - run: uv sync --all-packages --locked
+      - run: uv run pytest
+
+  compose:
+    name: Pile Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Démarrage de la pile
+        run: make up
+      - name: Test de fumée
+        run: make smoke
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Arrêt
+        if: always()
+        run: docker compose down --volumes
