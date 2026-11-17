@@ -44,7 +44,11 @@ ignore = [
     "PLR2004",  # valeurs magiques : trop bruyant dans les validateurs et les tests
     "PLR0913",  # nombre d'arguments
     "RUF001", "RUF002", "RUF003",  # caractères typographiques français (« », ’)
+    "ANN401",   # Any reste permis : les données YAML et JSON sont dynamiques par nature
 ]
+
+[tool.ruff.lint.pylint]
+max-returns = 10
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "ANN", "PLR0915"]
@@ -59,7 +63,7 @@ strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 plugins = ["pydantic.mypy"]
-mypy_path = ["api/src", "worker/src"]
+mypy_path = ["api/src", "worker/src", "api"]
 explicit_package_bases = true
 files = ["api/src", "api/tests", "api/migrations", "worker/src", "worker/tests"]
 
@@ -75,6 +79,7 @@ warn_required_dynamic_aliases = true
 [tool.pytest]
 testpaths = ["api/tests", "worker/tests"]
 addopts = ["-ra", "--strict-markers", "--import-mode=importlib"]
+pythonpath = ["api"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
