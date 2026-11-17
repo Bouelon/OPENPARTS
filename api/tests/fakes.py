@@ -18,8 +18,9 @@ class FakeStorage:
     def download_file(self, key: str, path: Path) -> None:
         path.write_bytes(self.objects[key][0])
 
-    def presigned_url(self, key: str, filename: str, ttl_s: int) -> str:
-        return f"https://stockage.test/{key}?nom={filename}&ttl={ttl_s}"
+    def presigned_url(self, key: str, filename: str, ttl_s: int, *, inline: bool = False) -> str:
+        mode = "&inline=1" if inline else ""
+        return f"https://stockage.test/{key}?nom={filename}&ttl={ttl_s}{mode}"
 
     def put(self, key: str, source: Path, content_type: str = "application/octet-stream") -> None:
         """Dépose directement un fichier (préparation de test)."""

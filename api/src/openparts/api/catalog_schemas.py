@@ -1,0 +1,168 @@
+"""Modèles des réponses du catalogue (liste, fiche, versions, recherche)."""
+
+from __future__ import annotations
+
+import datetime as dt
+import uuid
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from openparts.db.models import ArtifactKind, JobStatus
+from openparts.manifest import Author, Material, Parameter, PrintSettings
+
+
+class _Out(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+
+class PieceCard(_Out):
+    """Résumé d'une pièce, pour les listes et les résultats de recherche."""
+
+    id: uuid.UUID
+    slug: str = Field(description="hôte/propriétaire/dépôt", examples=["github.com/atelier/cale"])
+    name: str
+    description: str
+    license: str = Field(description="Expression SPDX de la dernière version.")
+    license_free: bool = Field(description="Faux pour une licence « pas d'usage commercial ».")
+    tags: list[str]
+    materials: list[Material]
+    authors: list[str]
+    latest_version: str = Field(description="Tag git de la dernière version.")
+    versions_count: int
+    validated: bool | None = Field(
+        description="Verdict de la validation de la dernière version (null : pas encore validée)."
+    )
+    print_time_s: int | None = Field(description="Temps d'impression estimé, en secondes.")
+    filament_g: float | None = Field(description="Filament estimé, en grammes.")
+    size_mm: list[float] | None = Field(description="Dimensions X, Y, Z en mm.")
+    thumbnail_url: str | None = Field(description="Vignette PNG (redirection vers une URL signée).")
+
+
+class PieceList(_Out):
+    """Page de pièces."""
+
+    items: list[PieceCard]
+    total: int
+    page: int
+    per_page: int
+    pages: int
+
+
+class SearchOut(PieceList):
+    """Résultats de recherche, avec la répartition des facettes."""
+
+    query: str
+    facets: dict[str, dict[str, int]] = Field(
+        description="Nombre de résultats par valeur : tags, licenses, materials.",
+        examples=[{"tags": {"maison": 3}, "licenses": {"MIT": 2}, "materials": {"PLA": 3}}],
+    )
+
+
+class FileOut(_Out):
+    """Fichier téléchargeable."""
+
+    id: uuid.UUID
+    kind: ArtifactKind
+    content_type: str
+    size_bytes: int
+    sha256: str
+    url: str = Field(description="Lien stable ; redirige vers une URL signée de courte durée.")
+
+
+class BuildOut(_Out):
+    """Dernier build d'une version."""
+
+    job_id: uuid.UUID
+    status: JobStatus
+    error: str | None
+    finished_at: dt.datetime | None
+
+
+class MeshOut(_Out):
+    """Mesures du maillage (trimesh)."""
+
+    watertight: bool
+    winding_consistent: bool
+    volume_mm3: float
+    area_mm2: float
+    size_mm: list[float]
+    triangles: int
+
+
+class SlicingOut(_Out):
+    """Estimation d'impression (profil générique, PLA 1,75 mm)."""
+
+    ok: bool
+    print_time_s: int | None = None
+    print_time: str | None = None
+    filament_g: float | None = None
+    filament_mm: float | None = None
+    settings: dict[str, Any] | None = None
+    error: str | None = None
+
+
+class ValidationOut(_Out):
+    """Dernière validation d'une version."""
+
+    job_id: uuid.UUID
+    status: JobStatus
+    passed: bool | None = None
+    issues: list[str] = Field(default_factory=list)
+    mesh: MeshOut | None = None
+    slicing: SlicingOut | None = None
+
+
+class VersionSummary(_Out):
+    """Version d'une pièce (un tag git)."""
+
+    id: uuid.UUID
+    tag: str
+    semver: str
+    commit_sha: str
+    created_at: dt.datetime
+    build_status: JobStatus | None
+    validated: bool | None
+    thumbnail_url: str | None
+
+
+class VersionDetail(VersionSummary):
+    """Version complète : manifeste, build, validation et fichiers."""
+
+    name: str
+    description: str
+    license: str
+    license_free: bool
+    authors: list[Author]
+    entrypoint: str
+    parameters: list[Parameter]
+    material: list[Material]
+    tolerance_mm: float | None
+    print: PrintSettings | None
+    tags: list[str]
+    forked_from: str | None
+    build: BuildOut | None
+    validation: ValidationOut | None
+    files: list[FileOut]
+
+
+class PieceDetail(_Out):
+    """Fiche d'une pièce : dernière version détaillée et historique des versions."""
+
+    id: uuid.UUID
+    slug: str
+    repo_url: str
+    name: str | None
+    description: str | None
+    license: str | None
+    tags: list[str]
+    forked_from_url: str | None
+    created_at: dt.datetime
+    indexed_at: dt.datetime | None
+    latest: VersionDetail | None = Field(
+        description="Dernière version (null : pas encore indexée)."
+    )
+    versions: list[VersionSummary] = Field(description="Toutes les versions, de la plus récente.")
+
+
+SortOption = Literal["relevance", "recent", "name"]

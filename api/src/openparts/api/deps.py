@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from openparts.config import Settings
     from openparts.health import HealthCheck
+    from openparts.search import SearchIndex
     from openparts.storage import Storage
 
 
@@ -25,6 +26,7 @@ class Resources:
     sessionmaker: async_sessionmaker[AsyncSession] | None = None
     broker: dramatiq.Broker | None = None
     storage: Storage | None = None
+    search: SearchIndex | None = None
     health_checks: Mapping[str, HealthCheck] = field(default_factory=dict)
 
 

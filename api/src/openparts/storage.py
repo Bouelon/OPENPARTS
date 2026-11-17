@@ -50,7 +50,7 @@ class Storage(Protocol):
     def download_file(self, key: str, path: Path) -> None:
         """Récupère un objet dans un fichier local."""
 
-    def presigned_url(self, key: str, filename: str, ttl_s: int) -> str:
+    def presigned_url(self, key: str, filename: str, ttl_s: int, *, inline: bool = False) -> str:
         """URL de téléchargement signée, valable ``ttl_s`` secondes."""
 
 
@@ -81,9 +81,10 @@ class ObjectStorage:
         """Récupère un objet dans un fichier local."""
         self.client.download_file(self.bucket, key, str(path))
 
-    def presigned_url(self, key: str, filename: str, ttl_s: int) -> str:
-        """URL signée qui force le téléchargement sous le nom donné."""
-        disposition = f"attachment; filename*=UTF-8''{quote(filename)}"
+    def presigned_url(self, key: str, filename: str, ttl_s: int, *, inline: bool = False) -> str:
+        """URL signée : téléchargement sous le nom donné, ou affichage (``inline``)."""
+        mode = "inline" if inline else "attachment"
+        disposition = f"{mode}; filename*=UTF-8''{quote(filename)}"
         return self.signer.generate_presigned_url(
             "get_object",
             Params={

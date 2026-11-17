@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 UV ?= uv
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps smoke e2e install test test-fast lint fmt typecheck schema check clean
+.PHONY: help env up down logs ps smoke e2e install test test-fast lint fmt typecheck schema openapi reindex check clean
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -54,6 +54,12 @@ typecheck: ## Vérifie les types (mypy strict)
 
 schema: ## Régénère spec/piece.schema.json depuis le modèle
 	$(UV) run openparts-manifest export-schema spec/piece.schema.json
+
+openapi: ## Régénère spec/openapi.json (contrat de l'API)
+	$(UV) run python -m openparts.api.openapi spec/openapi.json
+
+reindex: ## Reconstruit l'index de recherche depuis la base (pile démarrée)
+	$(COMPOSE) exec api openparts-search reindex
 
 check: lint typecheck test ## Tout ce que vérifie la CI
 

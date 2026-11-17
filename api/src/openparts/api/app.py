@@ -16,7 +16,7 @@ from redis.asyncio import Redis
 from openparts import __version__
 from openparts.api import health
 from openparts.api.deps import Resources
-from openparts.api.routes import jobs, pieces
+from openparts.api.routes import catalog, files, jobs, pieces, search
 from openparts.config import Settings, get_settings
 from openparts.db import create_engine, create_sessionmaker
 from openparts.health import (
@@ -27,7 +27,10 @@ from openparts.health import (
     worker_check,
 )
 from openparts.queue import create_broker
+from openparts.search import SearchError, SearchIndex
 from openparts.storage import ObjectStorage
+
+logger = logging.getLogger(__name__)
 
 DESCRIPTION = """\
 API d'OpenParts, catalogue open source de pièces imprimables en 3D.
@@ -36,9 +39,30 @@ Les pièces sont du code OpenSCAD versionné dans des dépôts git publics.
 La plateforme les indexe, les compile, les valide et expose les fichiers
 produits (STL, 3MF), qui ne sont qu'un cache régénérable.
 
-Pour ajouter une pièce : `POST /pieces` avec l'URL du dépôt, puis suivez le
-job renvoyé avec `GET /jobs/{id}`.
+- **Consulter** : `GET /pieces` (liste), `GET /pieces/{id}` (fiche),
+  `GET /search` (recherche et filtres), `GET /files/{id}` (téléchargement).
+- **Ajouter une pièce** : `POST /pieces` avec l'URL du dépôt, puis suivez le
+  job renvoyé avec `GET /jobs/{id}`.
+
+Les erreurs ont la forme `{"detail": "message lisible"}` (en français). Les
+erreurs de validation des paramètres (422) suivent le format standard de
+FastAPI, avec une liste dans `detail`.
 """
+
+TAGS = [
+    {"name": "catalogue", "description": "Liste des pièces, fiches et versions."},
+    {"name": "recherche", "description": "Recherche plein texte et filtres (Meilisearch)."},
+    {"name": "fichiers", "description": "Téléchargement des fichiers produits (STL, 3MF, PNG)."},
+    {
+        "name": "pièces",
+        "description": "Ajout d'une pièce depuis un dépôt git et suivi de ses jobs.",
+    },
+    {
+        "name": "jobs",
+        "description": "Statut, journal et résultat des jobs (indexation, build, validation).",
+    },
+    {"name": "santé", "description": "État de l'API et de ses dépendances."},
+]
 
 
 @asynccontextmanager
@@ -62,12 +86,21 @@ async def open_resources(settings: Settings) -> AsyncIterator[Resources]:
         stack.callback(storage.close)
         broker = create_broker(settings)
         stack.callback(broker.close)
+        search_index = SearchIndex.from_settings(settings, timeout_s=settings.health_timeout_s * 2)
+        stack.push_async_callback(search_index.aclose)
+        try:
+            await search_index.ensure_settings()
+        except SearchError:
+            logger.warning(
+                "réglages de l'index de recherche non appliqués (Meilisearch indisponible)"
+            )
 
         yield Resources(
             settings=settings,
             sessionmaker=create_sessionmaker(engine),
             broker=broker,
             storage=storage,
+            search=search_index,
             health_checks={
                 "database": database_check(engine),
                 "valkey": valkey_check(valkey),
@@ -102,9 +135,14 @@ def create_app(settings: Settings | None = None, *, resources: Resources | None 
         version=__version__,
         description=DESCRIPTION,
         license_info={"name": "AGPL-3.0-only", "identifier": "AGPL-3.0-only"},
+        openapi_tags=TAGS,
+        generate_unique_id_function=lambda route: route.name,
         lifespan=lifespan,
     )
-    app.include_router(health.router)
+    app.include_router(catalog.router)
+    app.include_router(search.router)
+    app.include_router(files.router)
     app.include_router(pieces.router)
     app.include_router(jobs.router)
+    app.include_router(health.router)
     return app

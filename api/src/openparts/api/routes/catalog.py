@@ -1,0 +1,241 @@
+"""Consultation du catalogue : liste paginée, fiche d'une pièce, versions."""
+
+from __future__ import annotations
+
+import math
+import uuid
+from typing import Annotated, Any
+
+from fastapi import APIRouter, HTTPException, Query, Request, status
+from sqlalchemy import select
+
+from openparts.api.catalog_schemas import (
+    BuildOut,
+    FileOut,
+    MeshOut,
+    PieceCard,
+    PieceDetail,
+    PieceList,
+    SlicingOut,
+    ValidationOut,
+    VersionDetail,
+    VersionSummary,
+)
+from openparts.api.deps import SessionDep
+from openparts.api.schemas import ErrorOut
+from openparts.db.models import ArtifactKind, Piece
+from openparts.manifest import analyze_license
+from openparts.services.catalog import (
+    ListSort,
+    VersionState,
+    list_pieces,
+    version_states,
+    versions_of,
+)
+
+router = APIRouter(prefix="/pieces", tags=["catalogue"])
+
+NOT_FOUND: dict[int | str, dict[str, Any]] = {
+    404: {"model": ErrorOut, "description": "Introuvable."}
+}
+
+
+def file_url(request: Request, artifact_id: object, *, inline: bool = False) -> str:
+    """Lien stable vers un fichier (redirection vers une URL signée)."""
+    url = str(request.url_for("download_file", artifact_id=str(artifact_id)))
+    return f"{url}?inline=true" if inline else url
+
+
+def card(request: Request, document: dict[str, Any]) -> PieceCard:
+    """Carte de pièce à partir d'un document de catalogue."""
+    thumbnail = document.get("thumbnail_id")
+    return PieceCard.model_validate(
+        {
+            **document,
+            "thumbnail_url": file_url(request, thumbnail, inline=True) if thumbnail else None,
+        }
+    )
+
+
+def version_summary(request: Request, state: VersionState) -> VersionSummary:
+    """Résumé d'une version."""
+    thumbnail = state.files.get(ArtifactKind.PNG)
+    version = state.version
+    return VersionSummary(
+        id=version.id,
+        tag=version.tag,
+        semver=version.semver,
+        commit_sha=version.commit_sha,
+        created_at=version.created_at,
+        build_status=state.build.status if state.build else None,
+        validated=state.validated,
+        thumbnail_url=file_url(request, thumbnail.id, inline=True) if thumbnail else None,
+    )
+
+
+def version_detail(request: Request, state: VersionState) -> VersionDetail:
+    """Version complète."""
+    manifest = state.manifest
+    validation = None
+    if state.validation is not None:
+        result = state.validation.result or {}
+        validation = ValidationOut(
+            job_id=state.validation.id,
+            status=state.validation.status,
+            passed=result.get("passed"),
+            issues=list(result.get("issues") or []),
+            mesh=MeshOut.model_validate(result["mesh"]) if result.get("mesh") else None,
+            slicing=SlicingOut.model_validate(result["slicing"]) if result.get("slicing") else None,
+        )
+    build = None
+    if state.build is not None:
+        build = BuildOut(
+            job_id=state.build.id,
+            status=state.build.status,
+            error=state.build.error,
+            finished_at=state.build.finished_at,
+        )
+    files = [
+        FileOut(
+            id=artifact.id,
+            kind=artifact.kind,
+            content_type=artifact.content_type,
+            size_bytes=artifact.size_bytes,
+            sha256=artifact.sha256,
+            url=file_url(request, artifact.id),
+        )
+        for kind in (ArtifactKind.STL, ArtifactKind.THREEMF, ArtifactKind.PNG)
+        if (artifact := state.files.get(kind)) is not None
+    ]
+    return VersionDetail(
+        **version_summary(request, state).model_dump(),
+        name=manifest.name,
+        description=manifest.description,
+        license=manifest.license,
+        license_free=analyze_license(manifest.license).is_free,
+        authors=list(manifest.authors),
+        entrypoint=manifest.entrypoint,
+        parameters=list(manifest.parameters),
+        material=list(manifest.material),
+        tolerance_mm=manifest.tolerance_mm,
+        print=manifest.print,
+        tags=list(manifest.tags),
+        forked_from=manifest.forked_from,
+        build=build,
+        validation=validation,
+        files=files,
+    )
+
+
+async def piece_detail(request: Request, session: SessionDep, piece: Piece) -> PieceDetail:
+    """Fiche complète d'une pièce."""
+    versions = (await versions_of(session, [piece.id]))[piece.id]
+    states = await version_states(session, versions)
+    ordered = [states[v.id] for v in versions]
+    return PieceDetail(
+        id=piece.id,
+        slug=piece.slug,
+        repo_url=piece.repo_url,
+        name=piece.name,
+        description=piece.description,
+        license=piece.license,
+        tags=list(piece.tags),
+        forked_from_url=piece.forked_from_url,
+        created_at=piece.created_at,
+        indexed_at=piece.indexed_at,
+        latest=version_detail(request, ordered[0]) if ordered else None,
+        versions=[version_summary(request, state) for state in ordered],
+    )
+
+
+@router.get("", summary="Lister les pièces", response_model=PieceList, name="list_pieces")
+async def list_catalog(
+    request: Request,
+    session: SessionDep,
+    page: Annotated[int, Query(ge=1, le=10_000, description="Numéro de page, à partir de 1.")] = 1,
+    per_page: Annotated[int, Query(ge=1, le=100, description="Pièces par page.")] = 20,
+    sort: Annotated[
+        ListSort,
+        Query(description="« recent » : dernière indexation d'abord ; « name » : par nom."),
+    ] = "recent",
+) -> PieceList:
+    """Pièces publiées (au moins une version), paginées.
+
+    Pour chercher ou filtrer (tags, licence, matière), utilisez `GET /search`.
+    """
+    documents, total = await list_pieces(session, page=page, per_page=per_page, sort=sort)
+    return PieceList(
+        items=[card(request, d) for d in documents],
+        total=total,
+        page=page,
+        per_page=per_page,
+        pages=math.ceil(total / per_page),
+    )
+
+
+@router.get(
+    "/by-slug/{host}/{owner}/{repo}",
+    summary="Fiche d'une pièce par son identifiant lisible",
+    response_model=PieceDetail,
+    responses=NOT_FOUND,
+)
+async def get_piece_by_slug(
+    request: Request, session: SessionDep, host: str, owner: str, repo: str
+) -> PieceDetail:
+    """Fiche d'une pièce désignée par `hôte/propriétaire/dépôt`, par exemple
+    `github.com/atelier/cale-de-porte` (adresses lisibles du site)."""
+    piece = await session.scalar(
+        select(Piece).where(
+            Piece.host == host.lower(), Piece.owner == owner.lower(), Piece.repo == repo.lower()
+        )
+    )
+    if piece is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "pièce introuvable")
+    return await piece_detail(request, session, piece)
+
+
+@router.get(
+    "/{piece_id}", summary="Fiche d'une pièce", response_model=PieceDetail, responses=NOT_FOUND
+)
+async def get_piece(request: Request, session: SessionDep, piece_id: uuid.UUID) -> PieceDetail:
+    """Métadonnées, dernière version détaillée (paramètres, licence, validation,
+    fichiers) et historique des versions."""
+    piece = await session.get(Piece, piece_id)
+    if piece is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "pièce introuvable")
+    return await piece_detail(request, session, piece)
+
+
+@router.get(
+    "/{piece_id}/versions",
+    summary="Versions d'une pièce",
+    response_model=list[VersionSummary],
+    responses=NOT_FOUND,
+)
+async def list_versions(
+    request: Request, session: SessionDep, piece_id: uuid.UUID
+) -> list[VersionSummary]:
+    """Toutes les versions (une par tag git), de la plus récente à la plus ancienne."""
+    if await session.get(Piece, piece_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "pièce introuvable")
+    versions = (await versions_of(session, [piece_id]))[piece_id]
+    states = await version_states(session, versions)
+    return [version_summary(request, states[v.id]) for v in versions]
+
+
+@router.get(
+    "/{piece_id}/versions/{tag}",
+    summary="Détail d'une version",
+    response_model=VersionDetail,
+    responses=NOT_FOUND,
+)
+async def get_version(
+    request: Request, session: SessionDep, piece_id: uuid.UUID, tag: str
+) -> VersionDetail:
+    """Manifeste, build, validation et fichiers d'une version, désignée par son tag."""
+    versions = (await versions_of(session, [piece_id]))[piece_id]
+    version = next((v for v in versions if v.tag == tag), None)
+    if version is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "version introuvable")
+    states = await version_states(session, [version])
+    return version_detail(request, states[version.id])

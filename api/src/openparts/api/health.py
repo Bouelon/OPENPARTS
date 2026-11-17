@@ -38,6 +38,7 @@ class LiveReport(BaseModel):
 
 @router.get(
     "/health",
+    name="get_health",
     summary="État de l'API et de ses dépendances",
     response_model=HealthReport,
     responses={
@@ -64,7 +65,9 @@ async def health(request: Request, response: Response) -> HealthReport:
     )
 
 
-@router.get("/health/live", summary="Le processus répond", response_model=LiveReport)
+@router.get(
+    "/health/live", name="get_liveness", summary="Le processus répond", response_model=LiveReport
+)
 async def live() -> LiveReport:
     """Ne vérifie aucune dépendance : sert de sonde de vivacité."""
     return LiveReport()

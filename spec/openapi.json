@@ -1,0 +1,2519 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OpenParts",
+    "description": "API d'OpenParts, catalogue open source de pièces imprimables en 3D.\n\nLes pièces sont du code OpenSCAD versionné dans des dépôts git publics.\nLa plateforme les indexe, les compile, les valide et expose les fichiers\nproduits (STL, 3MF), qui ne sont qu'un cache régénérable.\n\n- **Consulter** : `GET /pieces` (liste), `GET /pieces/{id}` (fiche),\n  `GET /search` (recherche et filtres), `GET /files/{id}` (téléchargement).\n- **Ajouter une pièce** : `POST /pieces` avec l'URL du dépôt, puis suivez le\n  job renvoyé avec `GET /jobs/{id}`.\n\nLes erreurs ont la forme `{\"detail\": \"message lisible\"}` (en français). Les\nerreurs de validation des paramètres (422) suivent le format standard de\nFastAPI, avec une liste dans `detail`.\n",
+    "license": {
+      "name": "AGPL-3.0-only",
+      "identifier": "AGPL-3.0-only"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/pieces": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Lister les pièces",
+        "description": "Pièces publiées (au moins une version), paginées.\n\nPour chercher ou filtrer (tags, licence, matière), utilisez `GET /search`.",
+        "operationId": "list_pieces",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "description": "Numéro de page, à partir de 1.",
+              "default": 1,
+              "title": "Page"
+            },
+            "description": "Numéro de page, à partir de 1."
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "Pièces par page.",
+              "default": 20,
+              "title": "Per Page"
+            },
+            "description": "Pièces par page."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "recent",
+                "name"
+              ],
+              "type": "string",
+              "description": "« recent » : dernière indexation d'abord ; « name » : par nom.",
+              "default": "recent",
+              "title": "Sort"
+            },
+            "description": "« recent » : dernière indexation d'abord ; « name » : par nom."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PieceList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "pièces"
+        ],
+        "summary": "Ajouter une pièce depuis un dépôt git",
+        "description": "Enregistre le dépôt et lance son indexation (une version par tag git).\n\nL'opération est asynchrone : suivez le job renvoyé avec `GET /jobs/{id}`.\nSi la pièce existe déjà, une nouvelle indexation est lancée, sauf si une\nindexation est déjà en attente ou en cours (réponse 200).",
+        "operationId": "add_piece",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PieceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Indexation déjà en cours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "URL refusée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/by-slug/{host}/{owner}/{repo}": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Fiche d'une pièce par son identifiant lisible",
+        "description": "Fiche d'une pièce désignée par `hôte/propriétaire/dépôt`, par exemple\n`github.com/atelier/cale-de-porte` (adresses lisibles du site).",
+        "operationId": "get_piece_by_slug",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Host"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PieceDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/{piece_id}": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Fiche d'une pièce",
+        "description": "Métadonnées, dernière version détaillée (paramètres, licence, validation,\nfichiers) et historique des versions.",
+        "operationId": "get_piece",
+        "parameters": [
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PieceDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/{piece_id}/versions": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Versions d'une pièce",
+        "description": "Toutes les versions (une par tag git), de la plus récente à la plus ancienne.",
+        "operationId": "list_versions",
+        "parameters": [
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VersionSummary"
+                  },
+                  "title": "Response List Versions"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/{piece_id}/versions/{tag}": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Détail d'une version",
+        "description": "Manifeste, build, validation et fichiers d'une version, désignée par son tag.",
+        "operationId": "get_version",
+        "parameters": [
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Piece Id"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tag"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "recherche"
+        ],
+        "summary": "Rechercher des pièces",
+        "description": "Recherche tolérante aux fautes de frappe, filtrable par tags, licence et\nmatière. Les facettes indiquent, pour chaque valeur, le nombre de résultats.",
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Texte recherché (nom, tags, description, auteurs).",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Texte recherché (nom, tags, description, auteurs)."
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,31}$"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tag exigé (répétable : tous exigés).",
+              "title": "Tag"
+            },
+            "description": "Tag exigé (répétable : tous exigés)."
+          },
+          {
+            "name": "license",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9.+-]{1,64}$"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Identifiant SPDX exigé, par exemple MIT (répétable).",
+              "title": "License"
+            },
+            "description": "Identifiant SPDX exigé, par exemple MIT (répétable)."
+          },
+          {
+            "name": "material",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Material"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Matière exigée (répétable).",
+              "title": "Material"
+            },
+            "description": "Matière exigée (répétable)."
+          },
+          {
+            "name": "free",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Licences libres uniquement (exclut les « NC »).",
+              "default": false,
+              "title": "Free"
+            },
+            "description": "Licences libres uniquement (exclut les « NC »)."
+          },
+          {
+            "name": "validated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Pièces dont la dernière version est validée.",
+              "default": false,
+              "title": "Validated"
+            },
+            "description": "Pièces dont la dernière version est validée."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "relevance",
+                "recent",
+                "name"
+              ],
+              "type": "string",
+              "description": "Pertinence, plus récentes ou nom.",
+              "default": "relevance",
+              "title": "Sort"
+            },
+            "description": "Pertinence, plus récentes ou nom."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Per Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Recherche indisponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/files/{artifact_id}": {
+      "get": {
+        "tags": [
+          "fichiers"
+        ],
+        "summary": "Télécharger un fichier",
+        "description": "Redirige vers une URL signée. Le lien `/files/{id}` est stable et peut être\npartagé ; l'URL signée, elle, expire (`OPENPARTS_DOWNLOAD_URL_TTL_S`).",
+        "operationId": "download_file",
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "inline",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Afficher dans le navigateur (vignettes) au lieu de télécharger.",
+              "default": false,
+              "title": "Inline"
+            },
+            "description": "Afficher dans le navigateur (vignettes) au lieu de télécharger."
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "Redirection vers une URL signée du stockage, valable quelques minutes."
+          },
+          "404": {
+            "description": "Fichier introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/{piece_id}/jobs": {
+      "get": {
+        "tags": [
+          "pièces"
+        ],
+        "summary": "Jobs d'une pièce",
+        "description": "Jobs de la pièce (indexation, builds, validations), du plus récent au plus ancien.",
+        "operationId": "list_piece_jobs",
+        "parameters": [
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Piece Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/JobSummary"
+                  },
+                  "title": "Response List Piece Jobs"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Détail d'un job",
+        "description": "Statut, journal, erreur lisible, résultat structuré et fichiers produits.\n\nLes liens de téléchargement sont signés et expirent après quelques minutes.",
+        "operationId": "get_job",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "santé"
+        ],
+        "summary": "État de l'API et de ses dépendances",
+        "description": "Vérifie PostgreSQL, Valkey, Meilisearch et le stockage objet.\n\nRenvoie 200 si tout répond, 503 sinon.",
+        "operationId": "get_health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReport"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Au moins une dépendance est en panne.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": [
+          "santé"
+        ],
+        "summary": "Le processus répond",
+        "description": "Ne vérifie aucune dépendance : sert de sonde de vivacité.",
+        "operationId": "get_liveness",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ArtifactKind": {
+        "type": "string",
+        "enum": [
+          "stl",
+          "3mf",
+          "png",
+          "report"
+        ],
+        "title": "ArtifactKind",
+        "description": "Type de fichier produit."
+      },
+      "ArtifactOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ArtifactKind"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url",
+            "description": "URL signée, valable quelques minutes."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "content_type",
+          "size_bytes",
+          "sha256",
+          "metadata",
+          "download_url"
+        ],
+        "title": "ArtifactOut",
+        "description": "Fichier produit, avec son lien de téléchargement signé."
+      },
+      "Author": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[^\\r\\n]*$",
+            "title": "Name",
+            "description": "Nom ou pseudonyme."
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email",
+            "description": "Adresse de contact (facultative)."
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url",
+            "description": "Page personnelle ou profil (https)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "Author",
+        "description": "Auteur d'une pièce. Forme courte acceptée : ``\"Nom <courriel>\"``."
+      },
+      "BuildOut": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "error",
+          "finished_at"
+        ],
+        "title": "BuildOut",
+        "description": "Dernier build d'une version."
+      },
+      "CheckReport": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "latency_ms": {
+            "type": "number",
+            "title": "Latency Ms",
+            "description": "Durée de la vérification, en millisecondes."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Type d'erreur, si la vérification échoue."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "latency_ms"
+        ],
+        "title": "CheckReport",
+        "description": "État d'une dépendance."
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut",
+        "description": "Erreur lisible."
+      },
+      "FileOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ArtifactKind"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Lien stable ; redirige vers une URL signée de courte durée."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "content_type",
+          "size_bytes",
+          "sha256",
+          "url"
+        ],
+        "title": "FileOut",
+        "description": "Fichier téléchargeable."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthReport": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "checks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CheckReport"
+            },
+            "type": "object",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "checks"
+        ],
+        "title": "HealthReport",
+        "description": "État global de l'API et de ses dépendances."
+      },
+      "JobDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "piece_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Piece Id"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Message d'erreur lisible, si le job a échoué."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "log": {
+            "type": "string",
+            "title": "Log"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/ArtifactOut"
+            },
+            "type": "array",
+            "title": "Artifacts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "piece_id",
+          "version_id",
+          "attempts",
+          "error",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "log",
+          "result"
+        ],
+        "title": "JobDetail",
+        "description": "Job complet : journal, résultat structuré et fichiers produits."
+      },
+      "JobKind": {
+        "type": "string",
+        "enum": [
+          "index",
+          "build",
+          "validate"
+        ],
+        "title": "JobKind",
+        "description": "Nature d'un job."
+      },
+      "JobStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "title": "JobStatus",
+        "description": "Cycle de vie d'un job : queued → running → succeeded | failed."
+      },
+      "JobSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/JobKind"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "piece_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Piece Id"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Message d'erreur lisible, si le job a échoué."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "piece_id",
+          "version_id",
+          "attempts",
+          "error",
+          "created_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "JobSummary",
+        "description": "État d'un job."
+      },
+      "LiveReport": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          }
+        },
+        "type": "object",
+        "title": "LiveReport",
+        "description": "Le processus répond."
+      },
+      "Material": {
+        "type": "string",
+        "enum": [
+          "PLA",
+          "PLA-CF",
+          "PETG",
+          "PETG-CF",
+          "ABS",
+          "ASA",
+          "TPU",
+          "PA",
+          "PA-CF",
+          "PC",
+          "HIPS",
+          "PVA",
+          "RESIN"
+        ],
+        "title": "Material",
+        "description": "Matières d'impression reconnues (vocabulaire contrôlé, utilisé pour les filtres)."
+      },
+      "MeshOut": {
+        "properties": {
+          "watertight": {
+            "type": "boolean",
+            "title": "Watertight"
+          },
+          "winding_consistent": {
+            "type": "boolean",
+            "title": "Winding Consistent"
+          },
+          "volume_mm3": {
+            "type": "number",
+            "title": "Volume Mm3"
+          },
+          "area_mm2": {
+            "type": "number",
+            "title": "Area Mm2"
+          },
+          "size_mm": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Size Mm"
+          },
+          "triangles": {
+            "type": "integer",
+            "title": "Triangles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "watertight",
+          "winding_consistent",
+          "volume_mm3",
+          "area_mm2",
+          "size_mm",
+          "triangles"
+        ],
+        "title": "MeshOut",
+        "description": "Mesures du maillage (trimesh)."
+      },
+      "Parameter": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Name",
+            "description": "Nom de la variable OpenSCAD (lettres, chiffres, « _ »).",
+            "examples": [
+              "width",
+              "hole_diameter"
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/ParameterType",
+            "description": "Type de la valeur."
+          },
+          "default": {
+            "type": [
+              "number",
+              "integer",
+              "boolean",
+              "string"
+            ],
+            "title": "Default",
+            "description": "Valeur par défaut, utilisée pour le build de référence."
+          },
+          "min": {
+            "type": "number",
+            "title": "Min",
+            "description": "Borne inférieure (types number et integer)."
+          },
+          "max": {
+            "type": "number",
+            "title": "Max",
+            "description": "Borne supérieure (types number et integer)."
+          },
+          "choices": {
+            "items": {
+              "type": [
+                "number",
+                "string"
+              ]
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "uniqueItems": true,
+            "title": "Choices",
+            "description": "Valeurs possibles (type enum uniquement)."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Rôle du paramètre, unité comprise."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "default"
+        ],
+        "title": "Parameter",
+        "description": "Paramètre exposé par le fichier OpenSCAD (variable de premier niveau)."
+      },
+      "ParameterType": {
+        "type": "string",
+        "enum": [
+          "number",
+          "integer",
+          "boolean",
+          "string",
+          "enum"
+        ],
+        "title": "ParameterType",
+        "description": "Types de paramètres, alignés sur le personnalisateur d'OpenSCAD."
+      },
+      "PieceCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "hôte/propriétaire/dépôt",
+            "examples": [
+              "github.com/atelier/cale"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "license": {
+            "type": "string",
+            "title": "License",
+            "description": "Expression SPDX de la dernière version."
+          },
+          "license_free": {
+            "type": "boolean",
+            "title": "License Free",
+            "description": "Faux pour une licence « pas d'usage commercial »."
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "materials": {
+            "items": {
+              "$ref": "#/components/schemas/Material"
+            },
+            "type": "array",
+            "title": "Materials"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "latest_version": {
+            "type": "string",
+            "title": "Latest Version",
+            "description": "Tag git de la dernière version."
+          },
+          "versions_count": {
+            "type": "integer",
+            "title": "Versions Count"
+          },
+          "validated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated",
+            "description": "Verdict de la validation de la dernière version (null : pas encore validée)."
+          },
+          "print_time_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Time S",
+            "description": "Temps d'impression estimé, en secondes."
+          },
+          "filament_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament G",
+            "description": "Filament estimé, en grammes."
+          },
+          "size_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Mm",
+            "description": "Dimensions X, Y, Z en mm."
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "Vignette PNG (redirection vers une URL signée)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "license",
+          "license_free",
+          "tags",
+          "materials",
+          "authors",
+          "latest_version",
+          "versions_count",
+          "validated",
+          "print_time_s",
+          "filament_g",
+          "size_mm",
+          "thumbnail_url"
+        ],
+        "title": "PieceCard",
+        "description": "Résumé d'une pièce, pour les listes et les résultats de recherche."
+      },
+      "PieceDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "repo_url": {
+            "type": "string",
+            "title": "Repo Url"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "forked_from_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forked From Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "indexed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexed At"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersionDetail"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dernière version (null : pas encore indexée)."
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionSummary"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "Toutes les versions, de la plus récente."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "repo_url",
+          "name",
+          "description",
+          "license",
+          "tags",
+          "forked_from_url",
+          "created_at",
+          "indexed_at",
+          "latest",
+          "versions"
+        ],
+        "title": "PieceDetail",
+        "description": "Fiche d'une pièce : dernière version détaillée et historique des versions."
+      },
+      "PieceIn": {
+        "properties": {
+          "repo_url": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Repo Url",
+            "description": "URL https du dépôt git public (hôtes autorisés : voir la configuration).",
+            "examples": [
+              "https://github.com/atelier/cale-de-porte"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "repo_url"
+        ],
+        "title": "PieceIn",
+        "description": "Demande d'ajout d'une pièce."
+      },
+      "PieceList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PieceCard"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "per_page": {
+            "type": "integer",
+            "title": "Per Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "per_page",
+          "pages"
+        ],
+        "title": "PieceList",
+        "description": "Page de pièces."
+      },
+      "PieceSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "hôte/propriétaire/dépôt"
+          },
+          "repo_url": {
+            "type": "string",
+            "title": "Repo Url"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "indexed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "repo_url",
+          "name",
+          "description",
+          "license",
+          "tags",
+          "created_at",
+          "indexed_at"
+        ],
+        "title": "PieceSummary",
+        "description": "Pièce, telle que connue après la dernière indexation."
+      },
+      "PrintSettings": {
+        "properties": {
+          "layer_height_mm": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Layer Height Mm",
+            "description": "Hauteur de couche recommandée, en mm."
+          },
+          "infill_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Infill Percent",
+            "description": "Taux de remplissage recommandé, en %."
+          },
+          "supports": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Supports"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Supports nécessaires : none, buildplate (depuis le plateau) ou everywhere."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PrintSettings",
+        "description": "Réglages d'impression recommandés."
+      },
+      "RegistrationOut": {
+        "properties": {
+          "piece": {
+            "$ref": "#/components/schemas/PieceSummary"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobSummary"
+          },
+          "created": {
+            "type": "boolean",
+            "title": "Created",
+            "description": "Vrai si la pièce vient d'être créée."
+          },
+          "queued": {
+            "type": "boolean",
+            "title": "Queued",
+            "description": "Vrai si une indexation a été lancée (faux si elle était déjà en cours)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "piece",
+          "job",
+          "created",
+          "queued"
+        ],
+        "title": "RegistrationOut",
+        "description": "Réponse à l'ajout d'une pièce."
+      },
+      "SearchOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PieceCard"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "per_page": {
+            "type": "integer",
+            "title": "Per Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "facets": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Facets",
+            "description": "Nombre de résultats par valeur : tags, licenses, materials.",
+            "examples": [
+              {
+                "licenses": {
+                  "MIT": 2
+                },
+                "materials": {
+                  "PLA": 3
+                },
+                "tags": {
+                  "maison": 3
+                }
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "per_page",
+          "pages",
+          "query",
+          "facets"
+        ],
+        "title": "SearchOut",
+        "description": "Résultats de recherche, avec la répartition des facettes."
+      },
+      "SlicingOut": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "print_time_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Time S"
+          },
+          "print_time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Time"
+          },
+          "filament_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament G"
+          },
+          "filament_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament Mm"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settings"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "title": "SlicingOut",
+        "description": "Estimation d'impression (profil générique, PLA 1,75 mm)."
+      },
+      "Supports": {
+        "type": "string",
+        "enum": [
+          "none",
+          "buildplate",
+          "everywhere"
+        ],
+        "title": "Supports",
+        "description": "Besoin en supports d'impression."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValidationOut": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "issues": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issues"
+          },
+          "mesh": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeshOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slicing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SlicingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status"
+        ],
+        "title": "ValidationOut",
+        "description": "Dernière validation d'une version."
+      },
+      "VersionDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "semver": {
+            "type": "string",
+            "title": "Semver"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "build_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "license": {
+            "type": "string",
+            "title": "License"
+          },
+          "license_free": {
+            "type": "boolean",
+            "title": "License Free"
+          },
+          "authors": {
+            "items": {
+              "$ref": "#/components/schemas/Author"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "entrypoint": {
+            "type": "string",
+            "title": "Entrypoint"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/Parameter"
+            },
+            "type": "array",
+            "title": "Parameters"
+          },
+          "material": {
+            "items": {
+              "$ref": "#/components/schemas/Material"
+            },
+            "type": "array",
+            "title": "Material"
+          },
+          "tolerance_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tolerance Mm"
+          },
+          "print": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrintSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "forked_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forked From"
+          },
+          "build": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileOut"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tag",
+          "semver",
+          "commit_sha",
+          "created_at",
+          "build_status",
+          "validated",
+          "thumbnail_url",
+          "name",
+          "description",
+          "license",
+          "license_free",
+          "authors",
+          "entrypoint",
+          "parameters",
+          "material",
+          "tolerance_mm",
+          "print",
+          "tags",
+          "forked_from",
+          "build",
+          "validation",
+          "files"
+        ],
+        "title": "VersionDetail",
+        "description": "Version complète : manifeste, build, validation et fichiers."
+      },
+      "VersionSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "semver": {
+            "type": "string",
+            "title": "Semver"
+          },
+          "commit_sha": {
+            "type": "string",
+            "title": "Commit Sha"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "build_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated"
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tag",
+          "semver",
+          "commit_sha",
+          "created_at",
+          "build_status",
+          "validated",
+          "thumbnail_url"
+        ],
+        "title": "VersionSummary",
+        "description": "Version d'une pièce (un tag git)."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "catalogue",
+      "description": "Liste des pièces, fiches et versions."
+    },
+    {
+      "name": "recherche",
+      "description": "Recherche plein texte et filtres (Meilisearch)."
+    },
+    {
+      "name": "fichiers",
+      "description": "Téléchargement des fichiers produits (STL, 3MF, PNG)."
+    },
+    {
+      "name": "pièces",
+      "description": "Ajout d'une pièce depuis un dépôt git et suivi de ses jobs."
+    },
+    {
+      "name": "jobs",
+      "description": "Statut, journal et résultat des jobs (indexation, build, validation)."
+    },
+    {
+      "name": "santé",
+      "description": "État de l'API et de ses dépendances."
+    }
+  ]
+}
