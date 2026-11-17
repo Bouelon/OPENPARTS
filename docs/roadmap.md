@@ -8,7 +8,7 @@
    validation trimesh puis PrusaSlicer, statut et journaux des jobs.
    *Terminée.*
 3. **API de consultation** : liste paginée, fiche, versions, téléchargement
-   par URL signée, recherche Meilisearch (texte et filtres).
+   par URL signée, recherche Meilisearch (texte et filtres). *Terminée.*
 4. **Frontend** : Angular avec rendu serveur, visionneuse three.js, mise en
    page mobile d'abord.
 5. **Comptes et webhooks** : OAuth GitHub, reconstruction à chaque nouveau
@@ -34,7 +34,22 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
   n'est pas reconstruite).
 - **Dépôts GitLab en sous-groupes** (`gitlab.com/groupe/sous-groupe/dépôt`) :
   le MVP n'accepte que `/propriétaire/dépôt`.
-- **Impression directe** : envoi vers une imprimante ou un service
-  d'impression.
+- **Ouvrir dans le trancheur** : bouton qui ouvre le 3MF directement dans le
+  trancheur de l'utilisateur, par lien d'application (`prusaslicer://open?file=…`,
+  `orcaslicer://…`, `bambustudio://…`). Prusa n'accepte ces liens que depuis
+  des sites approuvés après revue de sécurité : demande à faire auprès de
+  chaque éditeur. Peu de code, utile dès le site (phase 4 ou après).
+- **Impression directe** : envoi à l'imprimante de l'utilisateur, sans
+  manipuler de fichier. Pistes :
+  - imprimantes en réseau local (OctoPrint, Moonraker/Klipper, PrusaLink) :
+    le navigateur ne peut pas joindre le réseau local depuis un site https
+    (contenu mixte, protections « Private Network Access ») ; il faudrait un
+    petit agent installé chez l'utilisateur, ou le trancheur comme relais ;
+  - services en ligne des fabricants (Prusa Connect, Bambu, OctoEverywhere) :
+    comptes à relier, API souvent fermées ou soumises à accord ;
+  - le G-code dépend de l'imprimante : il faut trancher avec le profil de
+    l'utilisateur (côté serveur, ou dans son trancheur) ;
+  - sécurité : confirmation explicite avant toute impression, jamais
+    d'impression déclenchée sans l'utilisateur devant la machine.
 - **Profils d'imprimante** : estimations de temps et de filament par modèle
   d'imprimante et par matière (le MVP utilise un profil générique PLA).

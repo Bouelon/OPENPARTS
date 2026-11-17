@@ -64,8 +64,9 @@ api/src/openparts/
   manifest/        modèle du manifeste, lecture YAML sûre, erreurs, JSON Schema
   db/              modèles SQLAlchemy et sessions
   repo_url.py      validation des URL de dépôt, résolution DNS vérifiée
+  search.py        index Meilisearch (réglages, mises à jour, recherche)
   queue.py         file Dramatiq partagée (envoi par nom d'acteur)
-  services/        enregistrement des pièces, jobs, conventions des fichiers
+  services/        catalogue, enregistrement des pièces, jobs, conventions des fichiers
   storage.py       stockage S3, URL signées
   health.py        vérifications de santé des dépendances
   api/             application FastAPI, routes et schémas
@@ -124,6 +125,45 @@ fichiers produits, avec une URL de téléchargement signée (15 min par défaut)
 
 Les jobs ne sont pas relancés automatiquement : un job en échec se relance en
 renvoyant `POST /pieces`.
+
+## Consultation (API)
+
+| Route | Rôle |
+|---|---|
+| `GET /pieces` | Liste paginée des pièces publiées (au moins une version), tri `recent` ou `name` |
+| `GET /pieces/{id}` | Fiche : dernière version détaillée (manifeste, build, validation, fichiers) et historique |
+| `GET /pieces/by-slug/{hôte}/{propriétaire}/{dépôt}` | Même fiche, par l'identifiant lisible (adresses du site) |
+| `GET /pieces/{id}/versions` | Versions, de la plus récente à la plus ancienne |
+| `GET /pieces/{id}/versions/{tag}` | Détail d'une version |
+| `GET /search` | Recherche plein texte et filtres (tags, licence, matière, licence libre, validée), facettes |
+| `GET /files/{id}` | Téléchargement : redirection 307 vers une URL signée (`?inline=true` pour afficher) |
+
+Les liens `/files/{id}` sont **stables** : on peut les mettre dans une page ou
+les partager. La signature n'est calculée qu'au clic, et l'URL signée expire
+(`OPENPARTS_DOWNLOAD_URL_TTL_S`, 15 min par défaut).
+
+Le contrat OpenAPI est publié dans [`spec/openapi.json`](../spec/openapi.json)
+(`make openapi`, vérifié par un test) : il servira à générer le client du
+site. Chaque opération a un identifiant lisible (`list_pieces`, `get_piece`,
+`search`…), un résumé, une description et ses réponses d'erreur.
+
+### Index de recherche
+
+L'index Meilisearch `pieces` n'est qu'un **cache de la base** :
+
+- un document par pièce publiée, construit à partir de sa dernière version
+  (le même document alimente `GET /pieces`, donc liste et recherche montrent
+  la même chose) ;
+- mis à jour par le worker à la fin de chaque job (indexation, build,
+  validation), quelle qu'en soit l'issue ; une panne de Meilisearch ne fait
+  jamais échouer un job ;
+- reconstruit entièrement par `make reindex` (`openparts-search reindex`) ;
+- champs cherchés : nom, tags, description, auteurs ; recherche en français,
+  tolérante aux fautes de frappe ; filtres : tags, licences, matières,
+  licence libre, validation ;
+- les valeurs des filtres sont validées par l'API puis échappées : pas
+  d'injection dans la syntaxe de filtre de Meilisearch ;
+- la clé maître de Meilisearch reste côté serveur (API et worker).
 
 ## Données
 

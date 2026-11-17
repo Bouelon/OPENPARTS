@@ -10,10 +10,10 @@ valide les fichiers produits et les expose dans un site de consultation.
 **La source paramétrique est la vérité** : les fichiers STL et 3MF ne sont
 qu'un cache, régénérable à tout moment.
 
-> **État : phase 2 (indexation et build).** Une URL de dépôt suffit : la
+> **État : phase 3 (API de consultation).** Une URL de dépôt suffit : la
 > plateforme indexe chaque tag, construit la pièce dans un bac à sable, la
-> valide et rend les fichiers téléchargeables. La consultation (recherche,
-> fiches) arrive en phase 3 (voir [la feuille de route](docs/roadmap.md)).
+> valide, la rend consultable, trouvable et téléchargeable par l'API. Le site
+> arrive en phase 4 (voir [la feuille de route](docs/roadmap.md)).
 
 ## Installation
 
@@ -34,7 +34,8 @@ Une fois `.env` créé, `docker compose up` fonctionne aussi directement.
 
 ```sh
 make smoke   # vérifie /health et que le worker répond
-make e2e     # les 3 pièces d'exemple, de l'URL aux fichiers téléchargeables
+make e2e     # les 3 pièces d'exemple : build, validation, catalogue, recherche
+make reindex # reconstruit l'index de recherche depuis la base
 make down    # arrête la pile (les données sont conservées)
 make clean   # arrête la pile et supprime ses données
 make help    # toutes les commandes
@@ -114,6 +115,18 @@ Détails, modèle de données et sécurité : [docs/architecture.md](docs/archit
    renvoyez la même requête `POST /pieces`.
 
 Des pièces complètes servent d'exemple dans [examples/](examples/).
+
+## Consulter le catalogue
+
+```sh
+curl 'http://127.0.0.1:8000/pieces?sort=recent&per_page=20'          # liste paginée
+curl 'http://127.0.0.1:8000/search?q=crochet&material=PETG&tag=maison' # recherche et filtres
+curl 'http://127.0.0.1:8000/pieces/by-slug/github.com/vous/cale-de-porte'  # fiche
+curl -L -o cale.stl 'http://127.0.0.1:8000/files/<id du fichier>'      # téléchargement
+```
+
+Toutes les routes sont décrites sur <http://127.0.0.1:8000/docs> et dans
+[spec/openapi.json](spec/openapi.json).
 
 Tous les champs, les licences acceptées et les pièges YAML courants sont
 décrits dans [spec/README.md](spec/README.md). Le schéma JSON

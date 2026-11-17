@@ -38,6 +38,16 @@ n'est pas construite (`docker compose build sandbox-openscad`).
 make e2e   # pile complète + les 3 pièces d'exemple, de l'URL aux fichiers
 ```
 
+Les tests marqués `meili` utilisent un vrai Meilisearch :
+`OPENPARTS_TEST_MEILI_URL` (et `OPENPARTS_TEST_MEILI_KEY`) s'ils sont
+définis, sinon un conteneur jetable lancé par testcontainers.
+
+Après une modification de l'API, régénérez son contrat (un test échoue sinon) :
+
+```sh
+make openapi   # écrit spec/openapi.json
+```
+
 Les tests marqués `db` utilisent un vrai PostgreSQL 18 :
 
 - si `OPENPARTS_TEST_DATABASE_URL` est définie (URL `postgresql+asyncpg://`),
