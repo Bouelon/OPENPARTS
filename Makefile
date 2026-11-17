@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 UV ?= uv
 
 .DEFAULT_GOAL := help
-.PHONY: help env up down logs ps smoke install test test-fast lint fmt typecheck schema check clean
+.PHONY: help env up down logs ps smoke e2e install test test-fast lint fmt typecheck schema check clean
 
 help: ## Affiche cette aide
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
@@ -17,7 +17,7 @@ up: env ## Construit et démarre toute la pile, attend qu'elle soit saine
 	@echo "API : http://127.0.0.1:$${API_PORT:-8000}/health (documentation : /docs)"
 
 down: ## Arrête la pile (les données sont conservées)
-	$(COMPOSE) down
+	$(COMPOSE) --profile examples down
 
 logs: ## Suit les journaux de tous les services
 	$(COMPOSE) logs --follow
@@ -27,6 +27,10 @@ ps: ## État des services
 
 smoke: ## Test de fumée sur la pile démarrée (/health, ping du worker)
 	@infra/scripts/smoke.sh
+
+e2e: env ## Bout en bout : les 3 pièces d'exemple, de l'URL aux fichiers téléchargeables
+	OPENPARTS_INSECURE_GIT_HOSTS=git-examples $(COMPOSE) --profile examples up --build --detach --wait
+	python3 infra/scripts/e2e.py
 
 install: ## Installe l'environnement de développement Python
 	$(UV) sync --all-packages
@@ -54,4 +58,4 @@ schema: ## Régénère spec/piece.schema.json depuis le modèle
 check: lint typecheck test ## Tout ce que vérifie la CI
 
 clean: ## Arrête la pile et SUPPRIME ses données (volumes)
-	$(COMPOSE) down --volumes --remove-orphans
+	$(COMPOSE) --profile examples down --volumes --remove-orphans

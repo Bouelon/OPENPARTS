@@ -16,12 +16,22 @@ x-openparts-env: &openparts-env
   OPENPARTS_S3_BUCKET: ${S3_BUCKET:-openparts}
   OPENPARTS_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
   OPENPARTS_S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+  OPENPARTS_S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:${S3_PORT:-3900}
   OPENPARTS_BUILD_TIMEOUT_S: ${OPENPARTS_BUILD_TIMEOUT_S:-120}
   OPENPARTS_BUILD_MEMORY_MB: ${OPENPARTS_BUILD_MEMORY_MB:-1024}
   OPENPARTS_BUILD_CPUS: ${OPENPARTS_BUILD_CPUS:-1}
   OPENPARTS_REPO_MAX_SIZE_MB: ${OPENPARTS_REPO_MAX_SIZE_MB:-50}
   OPENPARTS_ARTIFACT_MAX_SIZE_MB: ${OPENPARTS_ARTIFACT_MAX_SIZE_MB:-100}
   OPENPARTS_ALLOWED_GIT_HOSTS: ${OPENPARTS_ALLOWED_GIT_HOSTS:-github.com,gitlab.com,codeberg.org}
+  # Hôtes de développement (HTTP, réseau interne) : vide par défaut, « git-examples » pour make e2e.
+  OPENPARTS_INSECURE_GIT_HOSTS: ${OPENPARTS_INSECURE_GIT_HOSTS:-}
+
+# Limites du bac à sable, appliquées par le runner.
+x-build-limits: &build-limits
+  OPENPARTS_BUILD_TIMEOUT_S: ${OPENPARTS_BUILD_TIMEOUT_S:-120}
+  OPENPARTS_BUILD_MEMORY_MB: ${OPENPARTS_BUILD_MEMORY_MB:-1024}
+  OPENPARTS_BUILD_CPUS: ${OPENPARTS_BUILD_CPUS:-1}
+  OPENPARTS_ARTIFACT_MAX_SIZE_MB: ${OPENPARTS_ARTIFACT_MAX_SIZE_MB:-100}
 
 # Durcissement commun aux conteneurs applicatifs.
 x-hardening: &hardening
@@ -93,6 +103,9 @@ services:
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?}
     volumes:
       - garage-data:/var/lib/garage
+    ports:
+      # API S3 publiée en local : les URL de téléchargement signées pointent ici.
+      - "127.0.0.1:${S3_PORT:-3900}:3900"
     healthcheck:
       # /health ne répond 200 qu'une fois le layout appliqué par garage-init.
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3903/health"]
@@ -155,8 +168,14 @@ services:
       args:
         PACKAGE: openparts-worker
     image: openparts/worker:local
-    environment: *openparts-env
+    environment:
+      <<: *openparts-env
+      OPENPARTS_RUNNER_URL: http://runner:8080
+      OPENPARTS_RUNNER_TOKEN: ${OPENPARTS_RUNNER_TOKEN:?}
+      OPENPARTS_BUILDS_DIR: /builds
     <<: *hardening
+    volumes:
+      - builds:/builds
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -164,9 +183,106 @@ services:
         condition: service_completed_successfully
       valkey:
         condition: service_healthy
+      runner:
+        condition: service_healthy
     restart: unless-stopped
 
+  # Seul service qui parle à Docker, via le proxy de socket. Aucun secret de
+  # base de données ni de stockage : il ne fait qu'exécuter les builds.
+  runner:
+    image: openparts/worker:local
+    command:
+      - uvicorn
+      - openparts_worker.runner.app:create_app
+      - --factory
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --no-server-header
+    environment:
+      <<: *build-limits
+      OPENPARTS_RUNNER_TOKEN: ${OPENPARTS_RUNNER_TOKEN:?}
+      OPENPARTS_DOCKER_URL: http://socket-proxy:2375
+      OPENPARTS_BUILDS_VOLUME: openparts-builds
+      OPENPARTS_OPENSCAD_IMAGE: openparts/sandbox-openscad:local
+      OPENPARTS_SLICER_IMAGE: openparts/sandbox-slicer:local
+      OPENPARTS_SANDBOX_RUNTIME: ${OPENPARTS_SANDBOX_RUNTIME:-}
+    <<: *hardening
+    networks: [default, docker-api]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      socket-proxy:
+        condition: service_started
+      sandbox-openscad:
+        condition: service_completed_successfully
+      sandbox-slicer:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Proxy filtrant devant le socket Docker : conteneurs uniquement (ni exec, ni
+  # archive, ni images, ni volumes), sur un réseau interne joignable par le seul runner.
+  socket-proxy:
+    image: linuxserver/socket-proxy:3.4.7
+    environment:
+      CONTAINERS: 1
+      POST: 1
+      ALLOW_LOGS: 1
+      DISABLE_IPV6: 1
+      LOG_LEVEL: warning
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run
+    networks: [docker-api]
+    restart: unless-stopped
+
+  # Images des conteneurs de build : construites par « docker compose build »,
+  # ces services s'arrêtent aussitôt (le runner les lance à la demande).
+  sandbox-openscad:
+    build:
+      context: sandbox/openscad
+    image: openparts/sandbox-openscad:local
+    network_mode: none
+    restart: "no"
+
+  sandbox-slicer:
+    build:
+      context: sandbox/slicer
+    image: openparts/sandbox-slicer:local
+    network_mode: none
+    restart: "no"
+
+  # Dépôts git d'exemple (développement et tests de bout en bout uniquement).
+  git-examples:
+    profiles: [examples]
+    build:
+      context: git-examples
+    image: openparts/git-examples:local
+    volumes:
+      - ../examples:/examples:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+networks:
+  default:
+  docker-api:
+    internal: true
+
 volumes:
+  builds:
+    # Nom fixe : le runner le désigne aux conteneurs de build.
+    name: openparts-builds
   postgres-data:
   valkey-data:
   meili-data:

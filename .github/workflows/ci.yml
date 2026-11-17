@@ -65,6 +65,8 @@ jobs:
         run: make up
       - name: Test de fumée
         run: make smoke
+      - name: Bout en bout (3 pièces d'exemple)
+        run: make e2e
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --no-color

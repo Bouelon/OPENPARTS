@@ -38,7 +38,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # ---------------------------------------------------------------- base d'exécution
 FROM python:${PYTHON_VERSION}-slim AS runtime
-RUN useradd --system --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin openparts
+RUN useradd --system --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin openparts \
+    && install -d -o 10001 -g 10001 -m 0750 /builds
 COPY --from=build /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
