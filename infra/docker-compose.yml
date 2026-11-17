@@ -1,0 +1,173 @@
+# Pile OpenParts complète. Lancement depuis la racine du dépôt :
+#   make up            (crée .env avec des secrets aléatoires si besoin)
+#   docker compose up  (équivalent, une fois .env présent)
+#
+# Toutes les valeurs sensibles viennent de .env (voir .env.example).
+
+x-openparts-env: &openparts-env
+  OPENPARTS_ENVIRONMENT: ${OPENPARTS_ENVIRONMENT:-development}
+  OPENPARTS_LOG_LEVEL: ${OPENPARTS_LOG_LEVEL:-INFO}
+  OPENPARTS_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+  OPENPARTS_VALKEY_URL: redis://:${VALKEY_PASSWORD:?}@valkey:6379/0
+  OPENPARTS_MEILI_URL: http://meilisearch:7700
+  OPENPARTS_MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?}
+  OPENPARTS_S3_ENDPOINT_URL: http://garage:3900
+  OPENPARTS_S3_REGION: garage
+  OPENPARTS_S3_BUCKET: ${S3_BUCKET:-openparts}
+  OPENPARTS_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+  OPENPARTS_S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+  OPENPARTS_BUILD_TIMEOUT_S: ${OPENPARTS_BUILD_TIMEOUT_S:-120}
+  OPENPARTS_BUILD_MEMORY_MB: ${OPENPARTS_BUILD_MEMORY_MB:-1024}
+  OPENPARTS_BUILD_CPUS: ${OPENPARTS_BUILD_CPUS:-1}
+  OPENPARTS_REPO_MAX_SIZE_MB: ${OPENPARTS_REPO_MAX_SIZE_MB:-50}
+  OPENPARTS_ARTIFACT_MAX_SIZE_MB: ${OPENPARTS_ARTIFACT_MAX_SIZE_MB:-100}
+  OPENPARTS_ALLOWED_GIT_HOSTS: ${OPENPARTS_ALLOWED_GIT_HOSTS:-github.com,gitlab.com,codeberg.org}
+
+# Durcissement commun aux conteneurs applicatifs.
+x-hardening: &hardening
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+
+x-python-build: &python-build
+  context: ..
+  dockerfile: infra/python.Dockerfile
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:9.1
+    command:
+      - sh
+      - -c
+      - exec valkey-server --requirepass "$$VALKEY_PASSWORD" --appendonly yes --save 60 1
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD:?}
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli --no-auth-warning -a \"$$VALKEY_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.57
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?}
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - meili-data:/meili_data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:7700/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  garage:
+    build:
+      context: garage
+    image: openparts/garage:local
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?}
+    volumes:
+      - garage-data:/var/lib/garage
+    healthcheck:
+      # /health ne répond 200 qu'une fois le layout appliqué par garage-init.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3903/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  garage-init:
+    image: openparts/garage:local
+    command: ["garage-init"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      S3_BUCKET: ${S3_BUCKET:-openparts}
+    volumes:
+      - garage-data:/var/lib/garage:ro
+    depends_on:
+      garage:
+        condition: service_started
+    restart: "no"
+
+  migrate:
+    build:
+      <<: *python-build
+      target: api
+      args:
+        PACKAGE: openparts-api
+    image: openparts/api:local
+    command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
+    environment: *openparts-env
+    <<: *hardening
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: openparts/api:local
+    environment: *openparts-env
+    <<: *hardening
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      garage-init:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+      meilisearch:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      <<: *python-build
+      target: worker
+      args:
+        PACKAGE: openparts-worker
+    image: openparts/worker:local
+    environment: *openparts-env
+    <<: *hardening
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      garage-init:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  valkey-data:
+  meili-data:
+  garage-data:

@@ -1,0 +1,20 @@
+# Garage, nœud unique pour le développement local.
+# Les secrets (rpc_secret, admin_token) viennent des variables
+# GARAGE_RPC_SECRET et GARAGE_ADMIN_TOKEN, jamais de ce fichier.
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "lmdb"
+
+replication_factor = 1
+
+# Écoute en IPv4 : l'IPv6 n'est pas toujours disponible dans les conteneurs.
+rpc_bind_addr = "0.0.0.0:3901"
+rpc_public_addr = "garage:3901"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+
+[admin]
+api_bind_addr = "0.0.0.0:3903"

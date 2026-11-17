@@ -1,0 +1,57 @@
+# Commandes courantes d'OpenParts. « make help » liste les cibles.
+
+COMPOSE ?= docker compose
+UV ?= uv
+
+.DEFAULT_GOAL := help
+.PHONY: help env up down logs ps smoke install test test-fast lint fmt typecheck schema check clean
+
+help: ## Affiche cette aide
+	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-12s %s\n", $$1, $$2}'
+
+env: ## Crée .env avec des secrets aléatoires (si absent)
+	@infra/scripts/gen-env.sh
+
+up: env ## Construit et démarre toute la pile, attend qu'elle soit saine
+	$(COMPOSE) up --build --detach --wait
+	@echo "API : http://127.0.0.1:$${API_PORT:-8000}/health (documentation : /docs)"
+
+down: ## Arrête la pile (les données sont conservées)
+	$(COMPOSE) down
+
+logs: ## Suit les journaux de tous les services
+	$(COMPOSE) logs --follow
+
+ps: ## État des services
+	$(COMPOSE) ps
+
+smoke: ## Test de fumée sur la pile démarrée (/health, ping du worker)
+	@infra/scripts/smoke.sh
+
+install: ## Installe l'environnement de développement Python
+	$(UV) sync --all-packages
+
+test: ## Lance tous les tests (PostgreSQL via testcontainers ou OPENPARTS_TEST_DATABASE_URL)
+	$(UV) run pytest
+
+test-fast: ## Tests sans base de données
+	$(UV) run pytest -m "not db"
+
+lint: ## Vérifie le style (ruff)
+	$(UV) run ruff check .
+	$(UV) run ruff format --check .
+
+fmt: ## Formate le code (ruff)
+	$(UV) run ruff check --fix .
+	$(UV) run ruff format .
+
+typecheck: ## Vérifie les types (mypy strict)
+	$(UV) run mypy
+
+schema: ## Régénère spec/piece.schema.json depuis le modèle
+	$(UV) run openparts-manifest export-schema spec/piece.schema.json
+
+check: lint typecheck test ## Tout ce que vérifie la CI
+
+clean: ## Arrête la pile et SUPPRIME ses données (volumes)
+	$(COMPOSE) down --volumes --remove-orphans

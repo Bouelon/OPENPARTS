@@ -1,0 +1,6 @@
+# Point d'entrée Docker Compose : « docker compose up » depuis la racine.
+# La définition des services est dans infra/docker-compose.yml.
+name: openparts
+
+include:
+  - infra/docker-compose.yml

@@ -1,0 +1,17 @@
+# Contexte de build Docker : uniquement le code Python nécessaire aux images.
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+.env
+.env.*
+web
+examples
+docs
+infra
+*.md
+!README.md

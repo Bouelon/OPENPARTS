@@ -21,6 +21,9 @@ web/dist/
 .env.*
 !.env.example
 
+# Surcharges Docker Compose locales (proxy, ports…)
+compose.override.yaml
+
 # Éditeurs
 .idea/
 .vscode/
