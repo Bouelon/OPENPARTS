@@ -6,12 +6,15 @@ le démarrage échoue avec la liste des variables absentes.
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import (
     AnyUrl,
+    BaseModel,
+    ConfigDict,
     Field,
     PositiveFloat,
     PositiveInt,
@@ -27,6 +30,69 @@ PostgresAsyncUrl = Annotated[
 ]
 ValkeyUrl = Annotated[AnyUrl, UrlConstraints(allowed_schemes=["redis", "rediss"])]
 HttpUrl = Annotated[AnyUrl, UrlConstraints(allowed_schemes=["http", "https"])]
+
+
+ForgeKind = Literal["github", "gitlab", "forgejo"]
+_PROVIDER_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
+_API_PATHS: dict[str, str] = {"gitlab": "/api/v4", "forgejo": "/api/v1"}
+
+
+class OAuthProvider(BaseModel):
+    """Forge où l'on se connecte (OAuth2), et dont on peut prouver gérer les dépôts.
+
+    ``kind`` « forgejo » couvre aussi Gitea (même API). Exemple :
+    ``{"id": "codeberg", "kind": "forgejo", "host": "codeberg.org", "client_id": "…",
+    "client_secret": "…"}``.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(description="Identifiant court dans les adresses, par exemple « github ».")
+    kind: ForgeKind
+    host: str = Field(description="Hôte des dépôts de cette forge, par exemple github.com.")
+    name: str = ""
+    """Nom affiché ; l'hôte par défaut."""
+    url: HttpUrl | None = None
+    """Adresse web de la forge ; ``https://<hôte>`` par défaut."""
+    api_url: HttpUrl | None = None
+    """Adresse de l'API ; déduite de ``kind`` par défaut."""
+    client_id: str = Field(min_length=1)
+    client_secret: SecretStr
+
+    @field_validator("id")
+    @classmethod
+    def _check_id(cls, value: str) -> str:
+        if not _PROVIDER_ID_RE.match(value):
+            raise ValueError("identifiant de fournisseur : minuscules, chiffres et tirets")
+        return value
+
+    @field_validator("host")
+    @classmethod
+    def _lower_host(cls, value: str) -> str:
+        return value.strip().lower().rstrip(".")
+
+    @property
+    def label(self) -> str:
+        """Nom affiché."""
+        return self.name or self.host
+
+    @property
+    def web_url(self) -> str:
+        """Adresse web, sans « / » final."""
+        return (str(self.url) if self.url else f"https://{self.host}").rstrip("/")
+
+    @property
+    def api_base(self) -> str:
+        """Adresse de l'API, sans « / » final."""
+        if self.api_url is not None:
+            return str(self.api_url).rstrip("/")
+        if self.kind == "github":
+            return (
+                "https://api.github.com"
+                if self.host == "github.com"
+                else (f"{self.web_url}/api/v3")
+            )
+        return self.web_url + _API_PATHS[self.kind]
 
 
 class Settings(BaseSettings):
@@ -93,6 +159,36 @@ class Settings(BaseSettings):
     source_missing_after: PositiveInt = 3
     """Nombre d'échecs de suite avant d'afficher le dépôt d'origine comme introuvable."""
 
+    # Comptes (voir docs/architecture.md, « Comptes et propriété des pièces »)
+    secret_key: SecretStr | None = None
+    """Clé de signature des échanges OAuth ; sans elle, la connexion est désactivée."""
+    oauth_providers: tuple[OAuthProvider, ...] = ()
+    """Forges où l'on se connecte, en JSON (liste d'objets :class:`OAuthProvider`)."""
+    session_ttl_days: PositiveInt = 30
+    claim_ttl_h: PositiveInt = 168
+    """Durée de validité d'une vérification par tag."""
+    oauth_timeout_s: PositiveFloat = 10.0
+
+    @field_validator("secret_key", mode="before")
+    @classmethod
+    def _empty_secret_is_none(cls, value: object) -> object:
+        """Variable vide (Docker Compose) : connexion désactivée."""
+        return None if value == "" else value
+
+    @field_validator("oauth_providers", mode="before")
+    @classmethod
+    def _empty_providers(cls, value: object) -> object:
+        return () if value is None or value == "" else value
+
+    @property
+    def auth_enabled(self) -> bool:
+        """Vrai si la connexion est possible (clé et au moins un fournisseur)."""
+        return self.secret_key is not None and bool(self.oauth_providers)
+
+    def provider(self, provider_id: str) -> OAuthProvider | None:
+        """Fournisseur configuré par son identifiant."""
+        return next((p for p in self.oauth_providers if p.id == provider_id), None)
+
     @field_validator("allowed_git_hosts", "blocked_git_hosts", "insecure_git_hosts", mode="before")
     @classmethod
     def _split_hosts(cls, value: object) -> object:
@@ -100,6 +196,15 @@ class Settings(BaseSettings):
         if isinstance(value, str):
             return tuple(h.strip().lower() for h in value.split(",") if h.strip())
         return value
+
+    @model_validator(mode="after")
+    def _unique_providers(self) -> Self:
+        ids = [p.id for p in self.oauth_providers]
+        if len(set(ids)) != len(ids):
+            raise ValueError("oauth_providers : identifiants en double")
+        if self.secret_key is not None and len(self.secret_key.get_secret_value()) < 32:
+            raise ValueError("secret_key : 32 caractères au moins")
+        return self
 
     @model_validator(mode="after")
     def _no_insecure_hosts_in_production(self) -> Self:

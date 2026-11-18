@@ -78,3 +78,70 @@ def test_hotes_de_developpement_interdits_en_production(env: pytest.MonkeyPatch)
     env.setenv("OPENPARTS_ENVIRONMENT", "production")
     with pytest.raises(ValidationError, match="interdit en production"):
         Settings()
+
+
+PROVIDERS = (
+    '[{"id": "github", "kind": "github", "host": "GitHub.com", "client_id": "a",'
+    ' "client_secret": "s1"},'
+    ' {"id": "codeberg", "kind": "forgejo", "host": "codeberg.org", "name": "Codeberg",'
+    ' "client_id": "b", "client_secret": "s2"}]'
+)
+
+
+def test_forges_de_connexion(env: pytest.MonkeyPatch) -> None:
+    assert Settings().auth_enabled is False  # ni clé ni fournisseur
+    env.setenv("OPENPARTS_OAUTH_PROVIDERS", PROVIDERS)
+    assert Settings().auth_enabled is False  # pas de clé
+    env.setenv("OPENPARTS_SECRET_KEY", "c" * 32)
+    settings = Settings()
+    assert settings.auth_enabled is True
+    github = settings.provider("github")
+    assert github is not None
+    assert github.host == "github.com"
+    assert github.client_secret.get_secret_value() == "s1"
+    assert "s1" not in repr(settings)
+    assert settings.provider("codeberg") is not None
+    assert settings.provider("inconnu") is None
+
+
+@pytest.mark.parametrize(
+    ("variable", "value", "message"),
+    [
+        ("OPENPARTS_SECRET_KEY", "courte", "32 caractères"),
+        (
+            "OPENPARTS_OAUTH_PROVIDERS",
+            '[{"id": "Git Hub", "kind": "github", "host": "github.com", "client_id": "a",'
+            ' "client_secret": "s"}]',
+            "identifiant",
+        ),
+        (
+            "OPENPARTS_OAUTH_PROVIDERS",
+            '[{"id": "a", "kind": "bitbucket", "host": "b.org", "client_id": "a",'
+            ' "client_secret": "s"}]',
+            "kind",
+        ),
+        (
+            "OPENPARTS_OAUTH_PROVIDERS",
+            '[{"id": "a", "kind": "github", "host": "github.com", "client_id": "a",'
+            ' "client_secret": "s"}, {"id": "a", "kind": "gitlab", "host": "gitlab.com",'
+            ' "client_id": "b", "client_secret": "t"}]',
+            "en double",
+        ),
+    ],
+)
+def test_configuration_de_connexion_invalide(
+    env: pytest.MonkeyPatch, variable: str, value: str, message: str
+) -> None:
+    env.setenv(variable, value)
+    with pytest.raises(ValidationError, match=message):
+        Settings()
+
+
+def test_variables_de_connexion_vides(env: pytest.MonkeyPatch) -> None:
+    """Docker Compose passe des variables vides quand rien n'est configuré."""
+    env.setenv("OPENPARTS_SECRET_KEY", "")
+    env.setenv("OPENPARTS_OAUTH_PROVIDERS", "[]")
+    settings = Settings()
+    assert settings.secret_key is None
+    assert settings.oauth_providers == ()
+    assert settings.auth_enabled is False
