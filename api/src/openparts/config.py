@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     s3_public_endpoint_url: HttpUrl | None = None
     """Adresse du stockage vue par les navigateurs, pour signer les URL de téléchargement."""
     download_url_ttl_s: PositiveInt = 900
+    public_api_url: HttpUrl | None = None
+    """Adresse publique de l'API (par exemple https://openparts.example/api), pour des liens
+    de fichiers absolus quel que soit le client (navigateur ou rendu serveur du site)."""
 
     # Service d'exécution des builds (bac à sable), utilisé par le worker
     runner_url: HttpUrl = AnyUrl("http://runner:8080")

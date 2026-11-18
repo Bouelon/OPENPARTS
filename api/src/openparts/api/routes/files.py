@@ -18,6 +18,24 @@ router = APIRouter(prefix="/files", tags=["fichiers"])
 
 
 @router.get(
+    "/{artifact_id}/{filename}",
+    include_in_schema=False,
+    status_code=status.HTTP_307_TEMPORARY_REDIRECT,
+    response_class=RedirectResponse,
+)
+async def download_named_file(
+    artifact_id: uuid.UUID,
+    filename: str,
+    session: SessionDep,
+    resources: ResourcesDep,
+    inline: bool = False,
+) -> RedirectResponse:
+    """Même fichier que `/files/{id}`, avec son nom à la fin du chemin."""
+    del filename  # purement indicatif
+    return await download_file(artifact_id, session, resources, inline)
+
+
+@router.get(
     "/{artifact_id}",
     summary="Télécharger un fichier",
     status_code=status.HTTP_307_TEMPORARY_REDIRECT,
@@ -38,7 +56,10 @@ async def download_file(
     ] = False,
 ) -> RedirectResponse:
     """Redirige vers une URL signée. Le lien `/files/{id}` est stable et peut être
-    partagé ; l'URL signée, elle, expire (`OPENPARTS_DOWNLOAD_URL_TTL_S`)."""
+    partagé ; l'URL signée, elle, expire (`OPENPARTS_DOWNLOAD_URL_TTL_S`).
+
+    Le nom du fichier peut être ajouté au chemin (`/files/{id}/cale-v1.0.0.3mf`) :
+    il est ignoré par l'API, mais permet aux trancheurs de reconnaître le format."""
     artifact = await session.get(Artifact, artifact_id)
     if artifact is None or resources.storage is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "fichier introuvable")

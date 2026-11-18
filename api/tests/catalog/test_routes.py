@@ -263,3 +263,38 @@ async def test_recherche_indisponible(client: httpx.AsyncClient, search: Recordi
     response = await client.get("/search", params={"q": "cale"})
     assert response.status_code == 503
     assert response.json() == {"detail": "recherche indisponible"}
+
+
+async def test_liens_de_fichiers_nommes(client: httpx.AsyncClient, session: AsyncSession) -> None:
+    piece = await add_piece(session, "cale", [("v1.0.0", manifest("Cale", "1.0.0"))])
+    files = {
+        f["kind"]: f for f in (await client.get(f"/pieces/{piece.id}")).json()["latest"]["files"]
+    }
+    assert files["3mf"]["filename"] == "cale-v1.0.0.3mf"
+    assert files["3mf"]["url"].endswith(f"/files/{files['3mf']['id']}/cale-v1.0.0.3mf")
+    response = await client.get(files["3mf"]["url"])
+    assert response.status_code == 307
+    assert "nom=cale-v1.0.0.3mf" in response.headers["location"]
+
+
+async def test_adresse_publique_de_l_api(
+    connection: AsyncConnection, session: AsyncSession, search: RecordingSearch
+) -> None:
+    resources = Resources(
+        settings=make_settings(public_api_url="https://openparts.example/api"),
+        sessionmaker=async_sessionmaker(
+            bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
+        ),
+        storage=FakeStorage(),
+        search=search,  # type: ignore[arg-type]
+    )
+    app = create_app(resources=resources)
+    piece = await add_piece(session, "cale", [("v1.0.0", manifest("Cale", "1.0.0"))])
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://api:8000") as http:
+            body = (await http.get(f"/pieces/{piece.id}")).json()
+    assert body["latest"]["thumbnail_url"].startswith("https://openparts.example/api/files/")
+    assert all(
+        f["url"].startswith("https://openparts.example/api/files/") for f in body["latest"]["files"]
+    )

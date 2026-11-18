@@ -36,6 +36,8 @@ class VersionState:
 
     version: Version
     manifest: Manifest
+    piece_repo: str = ""
+    """Nom du dépôt, pour nommer les fichiers téléchargés."""
     build: BuildJob | None = None
     validation: BuildJob | None = None
     files: dict[ArtifactKind, Artifact] = field(default_factory=dict)
@@ -73,6 +75,12 @@ async def version_states(
     if not states:
         return states
     ids = list(states)
+    rows = await session.execute(
+        select(Piece.id, Piece.repo).where(Piece.id.in_({v.piece_id for v in versions}))
+    )
+    repos: dict[uuid.UUID, str] = {row[0]: row[1] for row in rows.all()}
+    for state in states.values():
+        state.piece_repo = repos.get(state.version.piece_id, "")
     jobs = await session.scalars(
         select(BuildJob)
         .where(BuildJob.version_id.in_(ids), BuildJob.kind.in_([JobKind.BUILD, JobKind.VALIDATE]))

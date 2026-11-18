@@ -67,7 +67,12 @@ class FileOut(_Out):
     content_type: str
     size_bytes: int
     sha256: str
-    url: str = Field(description="Lien stable ; redirige vers une URL signée de courte durée.")
+    filename: str = Field(
+        description="Nom proposé au téléchargement.", examples=["cale-v1.0.0.3mf"]
+    )
+    url: str = Field(
+        description="Lien stable, terminé par le nom du fichier ; redirige vers une URL signée."
+    )
 
 
 class BuildOut(_Out):

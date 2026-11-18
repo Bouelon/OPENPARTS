@@ -577,7 +577,7 @@
           "fichiers"
         ],
         "summary": "Télécharger un fichier",
-        "description": "Redirige vers une URL signée. Le lien `/files/{id}` est stable et peut être\npartagé ; l'URL signée, elle, expire (`OPENPARTS_DOWNLOAD_URL_TTL_S`).",
+        "description": "Redirige vers une URL signée. Le lien `/files/{id}` est stable et peut être\npartagé ; l'URL signée, elle, expire (`OPENPARTS_DOWNLOAD_URL_TTL_S`).\n\nLe nom du fichier peut être ajouté au chemin (`/files/{id}/cale-v1.0.0.3mf`) :\nil est ignoré par l'API, mais permet aux trancheurs de reconnaître le format.",
         "operationId": "download_file",
         "parameters": [
           {
@@ -1024,10 +1024,18 @@
             "type": "string",
             "title": "Sha256"
           },
+          "filename": {
+            "type": "string",
+            "title": "Filename",
+            "description": "Nom proposé au téléchargement.",
+            "examples": [
+              "cale-v1.0.0.3mf"
+            ]
+          },
           "url": {
             "type": "string",
             "title": "Url",
-            "description": "Lien stable ; redirige vers une URL signée de courte durée."
+            "description": "Lien stable, terminé par le nom du fichier ; redirige vers une URL signée."
           }
         },
         "type": "object",
@@ -1037,6 +1045,7 @@
           "content_type",
           "size_bytes",
           "sha256",
+          "filename",
           "url"
         ],
         "title": "FileOut",

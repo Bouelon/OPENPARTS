@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import uuid
 from typing import Annotated, Any
+from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import select
@@ -21,10 +22,11 @@ from openparts.api.catalog_schemas import (
     VersionDetail,
     VersionSummary,
 )
-from openparts.api.deps import SessionDep
+from openparts.api.deps import SessionDep, get_resources
 from openparts.api.schemas import ErrorOut
 from openparts.db.models import ArtifactKind, Piece
 from openparts.manifest import analyze_license
+from openparts.services.artifacts import download_filename
 from openparts.services.catalog import (
     ListSort,
     VersionState,
@@ -40,9 +42,22 @@ NOT_FOUND: dict[int | str, dict[str, Any]] = {
 }
 
 
-def file_url(request: Request, artifact_id: object, *, inline: bool = False) -> str:
-    """Lien stable vers un fichier (redirection vers une URL signée)."""
-    url = str(request.url_for("download_file", artifact_id=str(artifact_id)))
+def file_url(
+    request: Request, artifact_id: object, *, inline: bool = False, filename: str | None = None
+) -> str:
+    """Lien stable vers un fichier (redirection vers une URL signée).
+
+    Avec ``filename``, le lien se termine par le nom du fichier : les trancheurs
+    en déduisent le format. L'adresse publique de l'API est utilisée si elle
+    est configurée (``OPENPARTS_PUBLIC_API_URL``).
+    """
+    public = get_resources(request).settings.public_api_url
+    path = f"/files/{artifact_id}" + (f"/{quote(filename)}" if filename else "")
+    if public is not None:
+        url = str(public).rstrip("/") + path
+    else:
+        url = str(request.url_for("download_file", artifact_id=str(artifact_id)))
+        url += f"/{quote(filename)}" if filename else ""
     return f"{url}?inline=true" if inline else url
 
 
@@ -102,7 +117,12 @@ def version_detail(request: Request, state: VersionState) -> VersionDetail:
             content_type=artifact.content_type,
             size_bytes=artifact.size_bytes,
             sha256=artifact.sha256,
-            url=file_url(request, artifact.id),
+            filename=download_filename(state.piece_repo, state.version.tag, artifact.kind),
+            url=file_url(
+                request,
+                artifact.id,
+                filename=download_filename(state.piece_repo, state.version.tag, artifact.kind),
+            ),
         )
         for kind in (ArtifactKind.STL, ArtifactKind.THREEMF, ArtifactKind.PNG)
         if (artifact := state.files.get(kind)) is not None
