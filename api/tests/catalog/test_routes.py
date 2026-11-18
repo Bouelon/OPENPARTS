@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import AsyncIterator
 from typing import Any
@@ -9,10 +10,12 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker
 
 from openparts.api.app import create_app
 from openparts.api.deps import Resources
+from openparts.db.models import UpstreamState, Version
 from openparts.search import SearchError, SearchQuery, SearchResult
 from tests.fakes import FakeStorage
 from tests.helpers import make_settings
@@ -118,7 +121,7 @@ async def test_fiche(client: httpx.AsyncClient, session: AsyncSession) -> None:
     assert latest["validation"]["passed"] is True
     assert latest["validation"]["mesh"]["watertight"] is True
     assert latest["validation"]["slicing"]["print_time_s"] == 3723
-    assert [f["kind"] for f in latest["files"]] == ["stl", "3mf", "png"]
+    assert [f["kind"] for f in latest["files"]] == ["stl", "3mf", "png", "source"]
     assert all(f["url"].startswith("http://api.test/files/") for f in latest["files"])
 
     by_slug = await client.get("/pieces/by-slug/GitHub.com/atelier/Crochet")
@@ -161,7 +164,7 @@ async def test_versions(client: httpx.AsyncClient, session: AsyncSession) -> Non
     assert [(v["tag"], v["validated"]) for v in versions] == [("v1.1.0", True), ("v1.0.0", None)]
     detail = (await client.get(f"/pieces/{piece.id}/versions/v1.0.0")).json()
     assert detail["semver"] == "1.0.0"
-    assert detail["files"] == []
+    assert [f["kind"] for f in detail["files"]] == ["source"]  # source archivée, pas de build
     assert detail["build"] is None
     assert (await client.get(f"/pieces/{piece.id}/versions/v9.0.0")).status_code == 404
 
@@ -298,3 +301,68 @@ async def test_adresse_publique_de_l_api(
     assert all(
         f["url"].startswith("https://openparts.example/api/files/") for f in body["latest"]["files"]
     )
+    assert body["hook_url"] == "https://openparts.example/api/hooks/github.com/atelier/cale"
+
+
+# --------------------------------------------------------------------------- mémoire des pièces
+
+
+async def test_etat_du_depot_d_origine(client: httpx.AsyncClient, session: AsyncSession) -> None:
+    piece = await add_piece(
+        session,
+        "memoire",
+        [("v1.0.0", manifest("Cale", "1.0.0")), ("v1.1.0", manifest("Cale", "1.1.0"))],
+    )
+    body = (await client.get(f"/pieces/{piece.id}")).json()
+    assert body["source"] == {"status": "available", "checked_at": None, "unreachable_since": None}
+    assert body["hook_url"] == "http://api.test/hooks/github.com/atelier/memoire"
+    assert {v["upstream"] for v in body["versions"]} == {"present"}
+
+    since = dt.datetime(2026, 11, 1, tzinfo=dt.UTC)
+    piece.check_failures = 1
+    piece.unreachable_since = since
+    await session.commit()
+    body = (await client.get(f"/pieces/{piece.id}")).json()
+    assert body["source"]["status"] == "unreachable"
+
+    # Introuvable après 3 échecs de suite : la fiche reste publiée, avec la source.
+    piece.check_failures = 3
+    versions = list(await session.scalars(select(Version).where(Version.piece_id == piece.id)))
+    for version in versions:
+        version.upstream = UpstreamState.REMOVED
+    await session.commit()
+    body = (await client.get(f"/pieces/{piece.id}")).json()
+    assert body["source"]["status"] == "missing"
+    assert body["source"]["unreachable_since"].startswith("2026-11-01")
+    assert {v["upstream"] for v in body["versions"]} == {"removed"}
+    source = next(f for f in body["latest"]["files"] if f["kind"] == "source")
+    assert source["filename"] == "memoire-v1.1.0-source.tar.gz"
+    assert source["content_type"] == "application/gzip"
+    response = await client.get(source["url"])
+    assert response.status_code == 307
+    assert "nom=memoire-v1.1.0-source.tar.gz" in response.headers["location"]
+    listed = (await client.get("/pieces")).json()
+    assert [item["slug"] for item in listed["items"]] == ["github.com/atelier/memoire"]
+
+
+async def test_piece_retiree(client: httpx.AsyncClient, session: AsyncSession) -> None:
+    piece = await add_piece(session, "retiree", [("v1.0.0", manifest("Retirée", "1.0.0"))])
+    await add_piece(session, "visible", [("v1.0.0", manifest("Visible", "1.0.0"))])
+    files = (await client.get(f"/pieces/{piece.id}")).json()["latest"]["files"]
+    piece.hidden_at = dt.datetime.now(dt.UTC)
+    piece.hidden_reason = "demande de l'auteur"
+    await session.commit()
+
+    for path in (
+        f"/pieces/{piece.id}",
+        "/pieces/by-slug/github.com/atelier/retiree",
+        f"/pieces/{piece.id}/versions",
+        f"/pieces/{piece.id}/versions/v1.0.0",
+        files[0]["url"],
+    ):
+        response = await client.get(path)
+        assert response.status_code == 410, path
+        assert response.json()["detail"] == "pièce retirée du catalogue"
+    listed = (await client.get("/pieces")).json()
+    assert [item["name"] for item in listed["items"]] == ["Visible"]
+    assert listed["total"] == 1

@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from openparts.db.models import ArtifactKind, JobStatus
+from openparts.db.models import ArtifactKind, JobStatus, UpstreamState
 from openparts.manifest import Author, Material, Parameter, PrintSettings
 
 
@@ -126,6 +126,12 @@ class VersionSummary(_Out):
     semver: str
     commit_sha: str
     created_at: dt.datetime
+    upstream: UpstreamState = Field(
+        description=(
+            "Tag dans le dépôt d'origine : « present », « moved » (il désigne un autre commit) "
+            "ou « removed ». La version publiée et sa source archivée ne changent jamais."
+        )
+    )
     build_status: JobStatus | None
     validated: bool | None
     thumbnail_url: str | None
@@ -151,6 +157,20 @@ class VersionDetail(VersionSummary):
     files: list[FileOut]
 
 
+class SourceOut(_Out):
+    """État du dépôt d'origine de la pièce."""
+
+    status: Literal["available", "unreachable", "missing"] = Field(
+        description=(
+            "« available » : le dépôt répond ; « unreachable » : échec récent ; « missing » : "
+            "introuvable depuis plusieurs vérifications. La pièce reste publiée : la source de "
+            "chaque version est archivée (fichier de type « source »)."
+        )
+    )
+    checked_at: dt.datetime | None = Field(description="Dernier contact réussi avec le dépôt.")
+    unreachable_since: dt.datetime | None = Field(description="Début de la série d'échecs.")
+
+
 class PieceDetail(_Out):
     """Fiche d'une pièce : dernière version détaillée et historique des versions."""
 
@@ -164,10 +184,30 @@ class PieceDetail(_Out):
     forked_from_url: str | None
     created_at: dt.datetime
     indexed_at: dt.datetime | None
+    source: SourceOut
+    hook_url: str = Field(
+        description=(
+            "Adresse du webhook à déclarer dans la forge (événements « push » ou « tag ») : "
+            "chaque nouveau tag est indexé sans attendre la vérification périodique."
+        )
+    )
     latest: VersionDetail | None = Field(
         description="Dernière version (null : pas encore indexée)."
     )
     versions: list[VersionSummary] = Field(description="Toutes les versions, de la plus récente.")
+
+
+class HookOut(_Out):
+    """Suite donnée à un webhook."""
+
+    status: Literal["queued", "scheduled", "pending", "deferred", "pong"] = Field(
+        description=(
+            "« queued » : indexation lancée ; « scheduled » : lancée après le délai minimal "
+            "entre deux webhooks ; « pending » : une indexation attend déjà ; « deferred » : "
+            "relancée à la fin de l'indexation en cours ; « pong » : test de la forge."
+        )
+    )
+    job_id: uuid.UUID | None = None
 
 
 SortOption = Literal["relevance", "recent", "name"]

@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from openparts.api.catalog_schemas import (
     BuildOut,
@@ -18,6 +19,7 @@ from openparts.api.catalog_schemas import (
     PieceDetail,
     PieceList,
     SlicingOut,
+    SourceOut,
     ValidationOut,
     VersionDetail,
     VersionSummary,
@@ -31,15 +33,49 @@ from openparts.services.catalog import (
     ListSort,
     VersionState,
     list_pieces,
+    source_status,
     version_states,
     versions_of,
 )
 
 router = APIRouter(prefix="/pieces", tags=["catalogue"])
 
+
+async def piece_by_slug(session: AsyncSession, host: str, owner: str, repo: str) -> Piece | None:
+    """Pièce désignée par ``hôte/propriétaire/dépôt`` (insensible à la casse)."""
+    return await session.scalar(
+        select(Piece).where(
+            Piece.host == host.lower(), Piece.owner == owner.lower(), Piece.repo == repo.lower()
+        )
+    )
+
+
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
-    404: {"model": ErrorOut, "description": "Introuvable."}
+    404: {"model": ErrorOut, "description": "Introuvable."},
+    410: {"model": ErrorOut, "description": "Pièce retirée du catalogue."},
 }
+#: Message des pièces retirées (demande de l'auteur ou demande légale).
+HIDDEN_MESSAGE = "pièce retirée du catalogue"
+#: Fichiers proposés au téléchargement, dans l'ordre d'affichage.
+FILE_KINDS = (ArtifactKind.STL, ArtifactKind.THREEMF, ArtifactKind.PNG, ArtifactKind.SOURCE)
+
+
+def visible(piece: Piece | None) -> Piece:
+    """La pièce, ou une erreur 404 (inconnue) ou 410 (retirée)."""
+    if piece is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "pièce introuvable")
+    if piece.hidden_at is not None:
+        raise HTTPException(status.HTTP_410_GONE, HIDDEN_MESSAGE)
+    return piece
+
+
+def api_url(request: Request, path: str) -> str:
+    """Adresse absolue d'un chemin de l'API, publique si ``OPENPARTS_PUBLIC_API_URL`` est
+    configurée."""
+    public = get_resources(request).settings.public_api_url
+    if public is not None:
+        return str(public).rstrip("/") + path
+    return str(request.base_url).rstrip("/") + path
 
 
 def file_url(
@@ -82,6 +118,7 @@ def version_summary(request: Request, state: VersionState) -> VersionSummary:
         semver=version.semver,
         commit_sha=version.commit_sha,
         created_at=version.created_at,
+        upstream=version.upstream,
         build_status=state.build.status if state.build else None,
         validated=state.validated,
         thumbnail_url=file_url(request, thumbnail.id, inline=True) if thumbnail else None,
@@ -124,7 +161,7 @@ def version_detail(request: Request, state: VersionState) -> VersionDetail:
                 filename=download_filename(state.piece_repo, state.version.tag, artifact.kind),
             ),
         )
-        for kind in (ArtifactKind.STL, ArtifactKind.THREEMF, ArtifactKind.PNG)
+        for kind in FILE_KINDS
         if (artifact := state.files.get(kind)) is not None
     ]
     return VersionDetail(
@@ -152,6 +189,7 @@ async def piece_detail(request: Request, session: SessionDep, piece: Piece) -> P
     versions = (await versions_of(session, [piece.id]))[piece.id]
     states = await version_states(session, versions)
     ordered = [states[v.id] for v in versions]
+    settings = get_resources(request).settings
     return PieceDetail(
         id=piece.id,
         slug=piece.slug,
@@ -163,6 +201,12 @@ async def piece_detail(request: Request, session: SessionDep, piece: Piece) -> P
         forked_from_url=piece.forked_from_url,
         created_at=piece.created_at,
         indexed_at=piece.indexed_at,
+        source=SourceOut(
+            status=source_status(piece, settings.source_missing_after),
+            checked_at=piece.checked_at,
+            unreachable_since=piece.unreachable_since,
+        ),
+        hook_url=api_url(request, f"/hooks/{piece.slug}"),
         latest=version_detail(request, ordered[0]) if ordered else None,
         versions=[version_summary(request, state) for state in ordered],
     )
@@ -204,13 +248,7 @@ async def get_piece_by_slug(
 ) -> PieceDetail:
     """Fiche d'une pièce désignée par `hôte/propriétaire/dépôt`, par exemple
     `github.com/atelier/cale-de-porte` (adresses lisibles du site)."""
-    piece = await session.scalar(
-        select(Piece).where(
-            Piece.host == host.lower(), Piece.owner == owner.lower(), Piece.repo == repo.lower()
-        )
-    )
-    if piece is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "pièce introuvable")
+    piece = visible(await piece_by_slug(session, host, owner, repo))
     return await piece_detail(request, session, piece)
 
 
@@ -220,9 +258,7 @@ async def get_piece_by_slug(
 async def get_piece(request: Request, session: SessionDep, piece_id: uuid.UUID) -> PieceDetail:
     """Métadonnées, dernière version détaillée (paramètres, licence, validation,
     fichiers) et historique des versions."""
-    piece = await session.get(Piece, piece_id)
-    if piece is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "pièce introuvable")
+    piece = visible(await session.get(Piece, piece_id))
     return await piece_detail(request, session, piece)
 
 
@@ -236,8 +272,7 @@ async def list_versions(
     request: Request, session: SessionDep, piece_id: uuid.UUID
 ) -> list[VersionSummary]:
     """Toutes les versions (une par tag git), de la plus récente à la plus ancienne."""
-    if await session.get(Piece, piece_id) is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "pièce introuvable")
+    visible(await session.get(Piece, piece_id))
     versions = (await versions_of(session, [piece_id]))[piece_id]
     states = await version_states(session, versions)
     return [version_summary(request, states[v.id]) for v in versions]
@@ -253,6 +288,7 @@ async def get_version(
     request: Request, session: SessionDep, piece_id: uuid.UUID, tag: str
 ) -> VersionDetail:
     """Manifeste, build, validation et fichiers d'une version, désignée par son tag."""
+    visible(await session.get(Piece, piece_id))
     versions = (await versions_of(session, [piece_id]))[piece_id]
     version = next((v for v in versions if v.tag == tag), None)
     if version is None:

@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, JobStatus, Piece, Version
-from openparts.services.artifacts import parameters_hash
+from openparts.services.artifacts import SOURCE_PARAMETERS_HASH, parameters_hash
 
 SHA = hashlib.sha256(b"fichier").hexdigest()
 
@@ -53,8 +53,9 @@ async def add_piece(
     built: bool = True,
     validation: dict[str, Any] | None = VALIDATION,
     indexed_at: dt.datetime | None = None,
+    sources: bool = True,
 ) -> Piece:
-    """Pièce avec ses versions ; la dernière version est construite et validée."""
+    """Pièce avec ses versions (source archivée) ; la dernière est construite et validée."""
     piece = Piece(
         repo_url=f"https://github.com/atelier/{repo}", host="github.com", owner="atelier", repo=repo
     )
@@ -71,6 +72,19 @@ async def add_piece(
         session.add(version)
         records.append(version)
     await session.flush()
+    for version in records if sources else []:
+        session.add(
+            Artifact(
+                version_id=version.id,
+                kind=ArtifactKind.SOURCE,
+                parameters_hash=SOURCE_PARAMETERS_HASH,
+                storage_key=f"pieces/{piece.id}/{version.id}/source.tar.gz",
+                size_bytes=50,
+                sha256=SHA,
+                content_type="application/gzip",
+                meta={},
+            )
+        )
     if versions:
         latest = records[-1]
         content = versions[-1][1]

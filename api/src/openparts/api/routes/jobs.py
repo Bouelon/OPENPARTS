@@ -38,11 +38,18 @@ async def get_job(job_id: uuid.UUID, session: SessionDep, resources: ResourcesDe
     storage = resources.storage
     ttl = resources.settings.download_url_ttl_s
     piece = await session.get(Piece, job.piece_id)
-    version = await session.get(Version, job.version_id) if job.version_id else None
+    # Une indexation produit les archives de source de plusieurs versions.
+    versions = {
+        v.id: v
+        for v in await session.scalars(
+            select(Version).where(Version.id.in_({a.version_id for a in artifacts}))
+        )
+    }
     outputs: list[ArtifactOut] = []
     for artifact in artifacts:
         url = None
-        if storage is not None and piece is not None and version is not None:
+        version = versions.get(artifact.version_id)
+        if storage is not None and piece is not None and piece.hidden_at is None and version:
             name = download_filename(piece.repo, version.tag, artifact.kind)
             url = await asyncio.to_thread(storage.presigned_url, artifact.storage_key, name, ttl)
         outputs.append(

@@ -14,6 +14,7 @@ from openparts.services.catalog import (
     list_pieces,
     piece_documents,
     reindex_all,
+    source_status,
     sync_search,
     version_states,
     versions_of,
@@ -88,7 +89,12 @@ async def test_etat_d_une_version(session: AsyncSession) -> None:
     assert state.validation is not None
     assert state.validation.status is JobStatus.RUNNING
     assert state.validated is None  # validation en cours
-    assert set(state.files) == {ArtifactKind.STL, ArtifactKind.THREEMF, ArtifactKind.PNG}
+    assert set(state.files) == {
+        ArtifactKind.STL,
+        ArtifactKind.THREEMF,
+        ArtifactKind.PNG,
+        ArtifactKind.SOURCE,
+    }
 
 
 async def test_document_de_catalogue(session: AsyncSession) -> None:
@@ -169,6 +175,27 @@ async def test_synchronisation_de_l_index(session: AsyncSession) -> None:
     search.documents[str(empty.id)] = {"id": str(empty.id)}  # reste d'un ancien état
     await sync_search(session, search, [published.id, empty.id])  # type: ignore[arg-type]
     assert set(search.documents) == {str(published.id)}
+
+
+async def test_une_piece_retiree_sort_de_l_index(session: AsyncSession) -> None:
+    piece = await add_piece(session, "retiree", [("v1.0.0", manifest("Retirée", "1.0.0"))])
+    search = FakeSearch()
+    await sync_search(session, search, [piece.id])  # type: ignore[arg-type]
+    assert set(search.documents) == {str(piece.id)}
+    piece.hidden_at = dt.datetime.now(dt.UTC)
+    await session.commit()
+    await sync_search(session, search, [piece.id])  # type: ignore[arg-type]
+    assert search.documents == {}
+
+
+def test_etat_du_depot_d_origine() -> None:
+    piece = Piece(repo_url="https://a.org/b/c", host="a.org", owner="b", repo="c")
+    piece.check_failures = 0
+    assert source_status(piece, 3) == "available"
+    piece.check_failures = 2
+    assert source_status(piece, 3) == "unreachable"
+    piece.check_failures = 3
+    assert source_status(piece, 3) == "missing"
 
 
 async def test_echec_de_l_index_sans_erreur(session: AsyncSession) -> None:

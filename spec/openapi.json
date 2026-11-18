@@ -125,6 +125,16 @@
               }
             }
           },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "URL refusée.",
             "content": {
@@ -196,6 +206,16 @@
               }
             }
           },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -242,6 +262,16 @@
           },
           "404": {
             "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
             "content": {
               "application/json": {
                 "schema": {
@@ -308,6 +338,16 @@
               }
             }
           },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -363,6 +403,16 @@
           },
           "404": {
             "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
             "content": {
               "application/json": {
                 "schema": {
@@ -617,6 +667,16 @@
               }
             }
           },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -674,6 +734,97 @@
               }
             },
             "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hooks/{host}/{owner}/{repo}": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Webhook d'une forge",
+        "description": "Relit les tags du dépôt `hôte/propriétaire/dépôt` et indexe les nouvelles versions.\n\nÀ déclarer dans les réglages du dépôt sur la forge, pour les événements\n« push » ou « tag » (type de contenu indifférent, secret inutile). La pièce\ndoit déjà être enregistrée (`POST /pieces`).",
+        "operationId": "piece_hook",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Host"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Test de la forge (ping).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HookOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -805,7 +956,8 @@
           "stl",
           "3mf",
           "png",
-          "report"
+          "report",
+          "source"
         ],
         "title": "ArtifactKind",
         "description": "Type de fichier produit."
@@ -1094,6 +1246,40 @@
         ],
         "title": "HealthReport",
         "description": "État global de l'API et de ses dépendances."
+      },
+      "HookOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "scheduled",
+              "pending",
+              "deferred",
+              "pong"
+            ],
+            "title": "Status",
+            "description": "« queued » : indexation lancée ; « scheduled » : lancée après le délai minimal entre deux webhooks ; « pending » : une indexation attend déjà ; « deferred » : relancée à la fin de l'indexation en cours ; « pong » : test de la forge."
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HookOut",
+        "description": "Suite donnée à un webhook."
       },
       "JobDetail": {
         "properties": {
@@ -1718,6 +1904,14 @@
             ],
             "title": "Indexed At"
           },
+          "source": {
+            "$ref": "#/components/schemas/SourceOut"
+          },
+          "hook_url": {
+            "type": "string",
+            "title": "Hook Url",
+            "description": "Adresse du webhook à déclarer dans la forge (événements « push » ou « tag ») : chaque nouveau tag est indexé sans attendre la vérification périodique."
+          },
           "latest": {
             "anyOf": [
               {
@@ -1750,6 +1944,8 @@
           "forked_from_url",
           "created_at",
           "indexed_at",
+          "source",
+          "hook_url",
           "latest",
           "versions"
         ],
@@ -2126,6 +2322,54 @@
         "title": "SlicingOut",
         "description": "Estimation d'impression (profil générique, PLA 1,75 mm)."
       },
+      "SourceOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "unreachable",
+              "missing"
+            ],
+            "title": "Status",
+            "description": "« available » : le dépôt répond ; « unreachable » : échec récent ; « missing » : introuvable depuis plusieurs vérifications. La pièce reste publiée : la source de chaque version est archivée (fichier de type « source »)."
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At",
+            "description": "Dernier contact réussi avec le dépôt."
+          },
+          "unreachable_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unreachable Since",
+            "description": "Début de la série d'échecs."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "checked_at",
+          "unreachable_since"
+        ],
+        "title": "SourceOut",
+        "description": "État du dépôt d'origine de la pièce."
+      },
       "Supports": {
         "type": "string",
         "enum": [
@@ -2135,6 +2379,16 @@
         ],
         "title": "Supports",
         "description": "Besoin en supports d'impression."
+      },
+      "UpstreamState": {
+        "type": "string",
+        "enum": [
+          "present",
+          "moved",
+          "removed"
+        ],
+        "title": "UpstreamState",
+        "description": "État du tag d'une version dans le dépôt d'origine, à la dernière vérification."
       },
       "ValidationError": {
         "properties": {
@@ -2256,6 +2510,10 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "upstream": {
+            "$ref": "#/components/schemas/UpstreamState",
+            "description": "Tag dans le dépôt d'origine : « present », « moved » (il désigne un autre commit) ou « removed ». La version publiée et sa source archivée ne changent jamais."
           },
           "build_status": {
             "anyOf": [
@@ -2404,6 +2662,7 @@
           "semver",
           "commit_sha",
           "created_at",
+          "upstream",
           "build_status",
           "validated",
           "thumbnail_url",
@@ -2450,6 +2709,10 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "upstream": {
+            "$ref": "#/components/schemas/UpstreamState",
+            "description": "Tag dans le dépôt d'origine : « present », « moved » (il désigne un autre commit) ou « removed ». La version publiée et sa source archivée ne changent jamais."
+          },
           "build_status": {
             "anyOf": [
               {
@@ -2490,6 +2753,7 @@
           "semver",
           "commit_sha",
           "created_at",
+          "upstream",
           "build_status",
           "validated",
           "thumbnail_url"
@@ -2510,11 +2774,15 @@
     },
     {
       "name": "fichiers",
-      "description": "Téléchargement des fichiers produits (STL, 3MF, PNG)."
+      "description": "Téléchargement des fichiers produits (STL, 3MF, PNG) et des sources."
     },
     {
       "name": "pièces",
       "description": "Ajout d'une pièce depuis un dépôt git et suivi de ses jobs."
+    },
+    {
+      "name": "webhooks",
+      "description": "Signal des forges : un nouveau tag est indexé sans attendre."
     },
     {
       "name": "jobs",

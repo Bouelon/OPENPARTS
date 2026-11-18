@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal
 
 import semver
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 
 from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, JobStatus, Piece, Version
 from openparts.manifest import Manifest, analyze_license
@@ -28,6 +28,23 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 ListSort = Literal["recent", "name"]
+SourceStatus = Literal["available", "unreachable", "missing"]
+
+
+def source_status(piece: Piece, missing_after: int) -> SourceStatus:
+    """État du dépôt d'origine : joignable, injoignable depuis peu, ou introuvable.
+
+    « missing » après ``missing_after`` échecs de suite : la pièce reste publiée,
+    avec la source archivée de chaque version.
+    """
+    if piece.check_failures == 0:
+        return "available"
+    return "missing" if piece.check_failures >= missing_after else "unreachable"
+
+
+def published() -> ColumnElement[bool]:
+    """Condition SQL des pièces publiées : au moins une version, et non retirées."""
+    return Piece.name.is_not(None) & Piece.hidden_at.is_(None)
 
 
 @dataclass
@@ -96,7 +113,9 @@ async def version_states(
     artifacts = await session.scalars(select(Artifact).where(Artifact.version_id.in_(ids)))
     for artifact in artifacts:
         state = states[artifact.version_id]
-        if artifact.parameters_hash == parameters_hash(state.manifest.default_parameters()):
+        if artifact.kind is ArtifactKind.SOURCE or artifact.parameters_hash == parameters_hash(
+            state.manifest.default_parameters()
+        ):
             state.files[artifact.kind] = artifact
     return states
 
@@ -151,7 +170,8 @@ def piece_document(piece: Piece, latest: VersionState, versions_count: int) -> d
 async def piece_documents(
     session: AsyncSession, pieces: Sequence[Piece]
 ) -> dict[uuid.UUID, dict[str, Any]]:
-    """Documents des pièces qui ont au moins une version (dans l'ordre donné)."""
+    """Documents des pièces publiées : au moins une version, non retirées (dans l'ordre donné)."""
+    pieces = [p for p in pieces if p.hidden_at is None]
     grouped = await versions_of(session, [p.id for p in pieces])
     latest = [versions[0] for versions in grouped.values() if versions]
     states = await version_states(session, latest)
@@ -166,9 +186,9 @@ async def piece_documents(
 async def list_pieces(
     session: AsyncSession, *, page: int, per_page: int, sort: ListSort
 ) -> tuple[list[dict[str, Any]], int]:
-    """Page de pièces publiées (au moins une version) et nombre total."""
-    published = Piece.name.is_not(None)
-    total = await session.scalar(select(func.count()).select_from(Piece).where(published)) or 0
+    """Page de pièces publiées (au moins une version, non retirées) et nombre total."""
+    condition = published()
+    total = await session.scalar(select(func.count()).select_from(Piece).where(condition)) or 0
     order = (
         (Piece.indexed_at.desc().nulls_last(), Piece.id)
         if sort == "recent"
@@ -177,7 +197,7 @@ async def list_pieces(
     pieces = list(
         await session.scalars(
             select(Piece)
-            .where(published)
+            .where(condition)
             .order_by(*order)
             .offset((page - 1) * per_page)
             .limit(per_page)

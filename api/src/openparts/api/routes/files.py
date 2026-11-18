@@ -45,6 +45,7 @@ async def download_named_file(
             "description": "Redirection vers une URL signée du stockage, valable quelques minutes."
         },
         404: {"model": ErrorOut, "description": "Fichier introuvable."},
+        410: {"model": ErrorOut, "description": "Pièce retirée du catalogue."},
     },
 )
 async def download_file(
@@ -65,6 +66,8 @@ async def download_file(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "fichier introuvable")
     version = await session.get_one(Version, artifact.version_id)
     piece = await session.get_one(Piece, version.piece_id)
+    if piece.hidden_at is not None:
+        raise HTTPException(status.HTTP_410_GONE, "pièce retirée du catalogue")
     ttl = resources.settings.download_url_ttl_s
     url = await asyncio.to_thread(
         resources.storage.presigned_url,
