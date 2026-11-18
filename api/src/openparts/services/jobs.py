@@ -28,15 +28,17 @@ async def create_job(
     return job
 
 
-async def dispatch(session: AsyncSession, broker: dramatiq.Broker, job: BuildJob) -> None:
-    """Valide la transaction, puis envoie le job dans la file.
+async def dispatch(
+    session: AsyncSession, broker: dramatiq.Broker, job: BuildJob, *, delay_ms: int | None = None
+) -> None:
+    """Valide la transaction, puis envoie le job dans la file (après ``delay_ms``).
 
     L'ordre compte : le worker doit trouver le job en base quand il reçoit le
     message. Si l'envoi échoue, le job est marqué en échec.
     """
     await session.commit()
     try:
-        job.message_id = send_job(broker, job.kind, str(job.id))
+        job.message_id = send_job(broker, job.kind, str(job.id), delay_ms=delay_ms)
     except Exception:
         logger.exception("envoi du job %s impossible", job.id)
         job.status = JobStatus.FAILED
@@ -45,6 +47,20 @@ async def dispatch(session: AsyncSession, broker: dramatiq.Broker, job: BuildJob
         await session.commit()
         raise
     await session.commit()
+
+
+async def last_finished_job(session: AsyncSession, piece: Piece, kind: JobKind) -> BuildJob | None:
+    """Dernier job terminé du type donné pour cette pièce."""
+    return await session.scalar(
+        select(BuildJob)
+        .where(
+            BuildJob.piece_id == piece.id,
+            BuildJob.kind == kind,
+            BuildJob.finished_at.is_not(None),
+        )
+        .order_by(BuildJob.finished_at.desc())
+        .limit(1)
+    )
 
 
 async def active_job(session: AsyncSession, piece: Piece, kind: JobKind) -> BuildJob | None:

@@ -127,3 +127,49 @@ async def test_l_index_de_recherche_suit_chaque_job(monkeypatch: pytest.MonkeyPa
     context.search = None
     await actors.execute(context, "job-2", JobKind.BUILD, lambda *_: None)  # type: ignore[arg-type]
     assert synced == [["piece-1"]]
+
+
+@pytest.mark.parametrize(("kind", "expected"), [(JobKind.INDEX, 1), (JobKind.BUILD, 0)])
+async def test_relance_apres_une_indexation(
+    monkeypatch: pytest.MonkeyPatch, kind: JobKind, expected: int
+) -> None:
+    """Un webhook reçu pendant l'indexation relance une indexation à la fin de celle-ci."""
+    followed: list[object] = []
+
+    class Job:
+        piece_id = "piece-1"
+
+    class Piece:
+        slug = "codeberg.org/a/b"
+
+    piece = Piece()
+
+    class Session:
+        async def get_one(self, model: object, ident: object) -> Piece:
+            assert ident == "piece-1"
+            return piece
+
+    async def fake_run_job(session: object, job_id: str, job_kind: JobKind, body: object) -> Job:
+        return Job()
+
+    async def fake_follow_up(
+        session: object, broker: object, settings: object, item: Piece
+    ) -> None:
+        followed.append(item)
+        raise RuntimeError("file indisponible")  # journalisée, sans faire échouer l'acteur
+
+    @asynccontextmanager
+    async def fake_session() -> AsyncIterator[Session]:
+        yield Session()
+
+    monkeypatch.setattr(actors, "run_job", fake_run_job)
+    monkeypatch.setattr(actors, "follow_up_check", fake_follow_up)
+    context = WorkerContext(
+        settings=None,  # type: ignore[arg-type]
+        sessionmaker=fake_session,  # type: ignore[arg-type]
+        storage=None,  # type: ignore[arg-type]
+        broker=None,  # type: ignore[arg-type]
+        sandbox=None,
+    )
+    await actors.execute(context, "job-1", kind, lambda *_: None)  # type: ignore[arg-type]
+    assert followed == [piece] * expected

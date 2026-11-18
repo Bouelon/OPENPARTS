@@ -43,8 +43,11 @@ def create_broker(settings: Settings) -> RedisBroker:
     return RedisBroker(url=str(settings.valkey_url), namespace=NAMESPACE)  # type: ignore[no-untyped-call]
 
 
-def send_job(broker: dramatiq.Broker, kind: JobKind, job_id: str) -> str:
-    """Met le job en file et renvoie l'identifiant du message."""
+def send_job(
+    broker: dramatiq.Broker, kind: JobKind, job_id: str, *, delay_ms: int | None = None
+) -> str:
+    """Met le job en file (après ``delay_ms`` millisecondes) et renvoie l'identifiant du
+    message."""
     actor_name, queue = ACTORS[kind]
     message: dramatiq.Message[object] = dramatiq.Message(
         queue_name=queue.value,
@@ -53,4 +56,4 @@ def send_job(broker: dramatiq.Broker, kind: JobKind, job_id: str) -> str:
         kwargs={},
         options={},
     )
-    return broker.enqueue(message).message_id
+    return broker.enqueue(message, delay=delay_ms or None).message_id

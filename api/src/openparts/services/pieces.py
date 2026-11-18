@@ -1,22 +1,28 @@
-"""Enregistrement des pièces à partir d'une URL de dépôt."""
+"""Enregistrement des pièces et demandes de vérification de leur dépôt."""
 
 from __future__ import annotations
 
+import datetime as dt
+import math
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from openparts.db.models import BuildJob, JobKind, Piece
-from openparts.repo_url import RepoUrl, parse_repo_url
-from openparts.services.jobs import active_job, create_job, dispatch
+from openparts.db.models import BuildJob, JobKind, JobStatus, Piece
+from openparts.repo_url import RepoUrl, parse_configured_url
+from openparts.services.jobs import active_job, create_job, dispatch, last_finished_job
 
 if TYPE_CHECKING:
     import dramatiq
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from openparts.config import Settings
+
+
+class PieceHiddenError(Exception):
+    """La pièce a été retirée du catalogue : elle n'est plus indexée."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,13 +37,6 @@ class Registration:
     """Vrai si un nouveau job d'indexation a été mis en file."""
 
 
-def parse_settings_url(raw: str, settings: Settings) -> RepoUrl:
-    """Valide l'URL selon la configuration (hôtes autorisés)."""
-    return parse_repo_url(
-        raw, allowed_hosts=settings.allowed_git_hosts, insecure_hosts=settings.insecure_git_hosts
-    )
-
-
 async def register_piece(
     session: AsyncSession, broker: dramatiq.Broker, settings: Settings, raw_url: str
 ) -> Registration:
@@ -45,10 +44,13 @@ async def register_piece(
 
     Si une indexation est déjà en attente ou en cours, elle est renvoyée telle
     quelle : on n'empile pas les demandes.
-    Lève :class:`openparts.repo_url.RepoUrlError` si l'URL est refusée.
+    Lève :class:`openparts.repo_url.RepoUrlError` si l'URL est refusée, et
+    :class:`PieceHiddenError` si la pièce a été retirée du catalogue.
     """
-    repo = parse_settings_url(raw_url, settings)
+    repo = parse_configured_url(raw_url, settings)
     piece, created = await _get_or_create(session, repo)
+    if piece.hidden_at is not None:
+        raise PieceHiddenError
 
     running = await active_job(session, piece, JobKind.INDEX)
     if running is not None:
@@ -57,6 +59,64 @@ async def register_piece(
     job = await create_job(session, JobKind.INDEX, piece)
     await dispatch(session, broker, job)
     return Registration(piece=piece, job=job, created=created, queued=True)
+
+
+CheckStatus = Literal["queued", "scheduled", "pending", "deferred"]
+
+
+@dataclass(frozen=True, slots=True)
+class CheckRequest:
+    """Suite donnée à une demande de vérification (webhook)."""
+
+    status: CheckStatus
+    """``queued`` : indexation lancée ; ``scheduled`` : lancée après le délai minimal ;
+    ``pending`` : une indexation attend déjà ; ``deferred`` : relancée après celle en cours."""
+    job: BuildJob
+
+
+async def request_check(
+    session: AsyncSession,
+    broker: dramatiq.Broker,
+    settings: Settings,
+    piece: Piece,
+    *,
+    now: dt.datetime | None = None,
+) -> CheckRequest:
+    """Demande une nouvelle lecture des tags du dépôt, sans jamais empiler les indexations.
+
+    Une demande reçue pendant une indexation en cours est retenue : une
+    nouvelle indexation suit (:func:`follow_up_check`), pour ne pas manquer un
+    tag poussé entre-temps. Deux indexations déclenchées ainsi sont espacées
+    d'au moins ``OPENPARTS_HOOK_COOLDOWN_S``.
+    """
+    current = await active_job(session, piece, JobKind.INDEX)
+    if current is not None and current.status is JobStatus.QUEUED:
+        return CheckRequest("pending", current)
+    if current is not None:
+        piece.recheck_requested = True
+        await session.commit()
+        return CheckRequest("deferred", current)
+
+    now = now or dt.datetime.now(dt.UTC)
+    delay_s = 0.0
+    last = await last_finished_job(session, piece, JobKind.INDEX)
+    if last is not None and last.finished_at is not None:
+        delay_s = settings.hook_cooldown_s - (now - last.finished_at).total_seconds()
+    job = await create_job(session, JobKind.INDEX, piece)
+    delay_ms = math.ceil(delay_s * 1000) if delay_s > 0 else None
+    await dispatch(session, broker, job, delay_ms=delay_ms)
+    return CheckRequest("scheduled" if delay_ms else "queued", job)
+
+
+async def follow_up_check(
+    session: AsyncSession, broker: dramatiq.Broker, settings: Settings, piece: Piece
+) -> CheckRequest | None:
+    """Après une indexation : relance celle qui a été demandée pendant son exécution."""
+    if not piece.recheck_requested or piece.hidden_at is not None:
+        return None
+    piece.recheck_requested = False
+    await session.commit()
+    return await request_check(session, broker, settings, piece)
 
 
 async def _get_or_create(session: AsyncSession, repo: RepoUrl) -> tuple[Piece, bool]:

@@ -8,17 +8,22 @@ un job en échec se relance en réindexant la pièce.
 
 from __future__ import annotations
 
+import logging
+
 import dramatiq
 
-from openparts.db.models import JobKind
+from openparts.db.models import JobKind, Piece
 from openparts.queue import ACTORS, Queue
 from openparts.services.catalog import sync_search
+from openparts.services.pieces import follow_up_check
 from openparts_worker import valkey
 from openparts_worker.building import build_version as build_body
 from openparts_worker.context import WorkerContext, get_context
 from openparts_worker.indexing import index_piece as index_body
 from openparts_worker.jobs import JobBody, run_job
 from openparts_worker.validation import validate_version as validate_body
+
+logger = logging.getLogger(__name__)
 
 PING_PREFIX = "openparts:ping:"
 PING_TTL_S = 60
@@ -39,11 +44,22 @@ def ping(token: str) -> None:
 
 
 async def execute(context: WorkerContext, job_id: str, kind: JobKind, body: JobBody) -> None:
-    """Exécute le job, puis met à jour l'index de recherche de la pièce, quelle que soit l'issue."""
+    """Exécute le job, puis met à jour l'index de recherche de la pièce, quelle que soit l'issue.
+
+    Après une indexation, relance celle qu'un webhook a demandée pendant son exécution.
+    """
     async with context.sessionmaker() as session:
         job = await run_job(session, job_id, kind, body)
-        if job is not None and context.search is not None:
+        if job is None:
+            return
+        if context.search is not None:
             await sync_search(session, context.search, [job.piece_id])
+        if kind is JobKind.INDEX:
+            piece = await session.get_one(Piece, job.piece_id)
+            try:
+                await follow_up_check(session, context.broker, context.settings, piece)
+            except Exception:
+                logger.exception("relance de l'indexation de %s impossible", piece.slug)
 
 
 @dramatiq.actor(

@@ -16,7 +16,7 @@ from redis.asyncio import Redis
 from openparts import __version__
 from openparts.api import health
 from openparts.api.deps import Resources
-from openparts.api.routes import catalog, files, jobs, pieces, search
+from openparts.api.routes import catalog, files, hooks, jobs, pieces, search
 from openparts.config import Settings, get_settings
 from openparts.db import create_engine, create_sessionmaker
 from openparts.health import (
@@ -52,10 +52,17 @@ FastAPI, avec une liste dans `detail`.
 TAGS = [
     {"name": "catalogue", "description": "Liste des pièces, fiches et versions."},
     {"name": "recherche", "description": "Recherche plein texte et filtres (Meilisearch)."},
-    {"name": "fichiers", "description": "Téléchargement des fichiers produits (STL, 3MF, PNG)."},
+    {
+        "name": "fichiers",
+        "description": "Téléchargement des fichiers produits (STL, 3MF, PNG) et des sources.",
+    },
     {
         "name": "pièces",
         "description": "Ajout d'une pièce depuis un dépôt git et suivi de ses jobs.",
+    },
+    {
+        "name": "webhooks",
+        "description": "Signal des forges : un nouveau tag est indexé sans attendre.",
     },
     {
         "name": "jobs",
@@ -143,6 +150,7 @@ def create_app(settings: Settings | None = None, *, resources: Resources | None 
     app.include_router(search.router)
     app.include_router(files.router)
     app.include_router(pieces.router)
+    app.include_router(hooks.router)
     app.include_router(jobs.router)
     app.include_router(health.router)
     return app

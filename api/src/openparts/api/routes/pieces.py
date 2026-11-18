@@ -17,7 +17,7 @@ from openparts.api.schemas import (
 )
 from openparts.db.models import BuildJob, Piece
 from openparts.repo_url import RepoUrlError
-from openparts.services.pieces import register_piece
+from openparts.services.pieces import PieceHiddenError, register_piece
 
 router = APIRouter(prefix="/pieces", tags=["pièces"])
 
@@ -31,6 +31,7 @@ MAX_JOBS_LISTED = 100
     response_model=RegistrationOut,
     responses={
         200: {"model": RegistrationOut, "description": "Indexation déjà en cours."},
+        410: {"model": ErrorOut, "description": "Pièce retirée du catalogue."},
         422: {"model": ErrorOut, "description": "URL refusée."},
     },
 )
@@ -51,6 +52,8 @@ async def add_piece(
         )
     except RepoUrlError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    except PieceHiddenError as exc:
+        raise HTTPException(status.HTTP_410_GONE, "pièce retirée du catalogue") from exc
     if not registration.queued:
         response.status_code = status.HTTP_200_OK
     return RegistrationOut(
