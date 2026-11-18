@@ -1,0 +1,1002 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-18T08:58:09+00:00",
+  "title": "Design System: OpenParts",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Blanc",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "bg-dark"
+      },
+      "bg-subtle": {
+        "role": "neutral",
+        "displayName": "Gris brume",
+        "canonical": "#f5f7f9",
+        "oklch": "oklch(97.5% 0.003 247.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "bg-subtle-dark"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Blanc surface",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "surface-dark"
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Gris creusé",
+        "canonical": "#eef1f4",
+        "oklch": "oklch(95.7% 0.005 247.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "surface-sunken-dark"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Filet",
+        "canonical": "#d9dee4",
+        "oklch": "oklch(89.9% 0.010 252.8)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "border-dark"
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Filet appuyé",
+        "canonical": "#b9c1cb",
+        "oklch": "oklch(80.8% 0.017 253.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "border-strong-dark"
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Encre",
+        "canonical": "#1a1f25",
+        "oklch": "oklch(23.7% 0.014 253.1)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "text-dark"
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Encre douce",
+        "canonical": "#56606c",
+        "oklch": "oklch(48.5% 0.023 253.0)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "text-muted-dark"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Bleu atelier",
+        "canonical": "#1d5bc9",
+        "oklch": "oklch(50.0% 0.183 261.0)",
+        "tonalRamp": [
+          "oklch(15% 0.038 261.0)",
+          "oklch(26% 0.109 261.0)",
+          "oklch(38% 0.156 261.0)",
+          "oklch(49% 0.180 261.0)",
+          "oklch(61% 0.180 261.0)",
+          "oklch(72% 0.156 261.0)",
+          "oklch(84% 0.109 261.0)",
+          "oklch(95% 0.038 261.0)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "accent-dark"
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Bleu atelier appuyé",
+        "canonical": "#164aa6",
+        "oklch": "oklch(43.4% 0.158 261.0)",
+        "tonalRamp": [
+          "oklch(15% 0.033 261.0)",
+          "oklch(26% 0.094 261.0)",
+          "oklch(38% 0.135 261.0)",
+          "oklch(49% 0.156 261.0)",
+          "oklch(61% 0.156 261.0)",
+          "oklch(72% 0.135 261.0)",
+          "oklch(84% 0.094 261.0)",
+          "oklch(95% 0.033 261.0)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "accent-hover-dark"
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Voile bleu",
+        "canonical": "#e6eefc",
+        "oklch": "oklch(94.7% 0.021 261.8)",
+        "tonalRamp": [
+          "oklch(15% 0.021 261.8)",
+          "oklch(26% 0.021 261.8)",
+          "oklch(38% 0.021 261.8)",
+          "oklch(49% 0.021 261.8)",
+          "oklch(61% 0.021 261.8)",
+          "oklch(72% 0.021 261.8)",
+          "oklch(84% 0.021 261.8)",
+          "oklch(95% 0.021 261.8)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "accent-soft-dark"
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "Texte sur bleu",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "oklch(15% 0.000 89.9)",
+          "oklch(26% 0.000 89.9)",
+          "oklch(38% 0.000 89.9)",
+          "oklch(49% 0.000 89.9)",
+          "oklch(61% 0.000 89.9)",
+          "oklch(72% 0.000 89.9)",
+          "oklch(84% 0.000 89.9)",
+          "oklch(95% 0.000 89.9)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "on-accent-dark"
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Vert validée",
+        "canonical": "#17703f",
+        "oklch": "oklch(48.2% 0.113 153.7)",
+        "tonalRamp": [
+          "oklch(15% 0.024 153.7)",
+          "oklch(26% 0.067 153.7)",
+          "oklch(38% 0.096 153.7)",
+          "oklch(49% 0.111 153.7)",
+          "oklch(61% 0.111 153.7)",
+          "oklch(72% 0.096 153.7)",
+          "oklch(84% 0.067 153.7)",
+          "oklch(95% 0.024 153.7)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "success-dark"
+      },
+      "success-soft": {
+        "role": "tertiary",
+        "displayName": "Fond vert validée",
+        "canonical": "#e3f4ea",
+        "oklch": "oklch(95.2% 0.022 160.2)",
+        "tonalRamp": [
+          "oklch(15% 0.022 160.2)",
+          "oklch(26% 0.022 160.2)",
+          "oklch(38% 0.022 160.2)",
+          "oklch(49% 0.022 160.2)",
+          "oklch(61% 0.022 160.2)",
+          "oklch(72% 0.022 160.2)",
+          "oklch(84% 0.022 160.2)",
+          "oklch(95% 0.022 160.2)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "success-soft-dark"
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Ambre à vérifier",
+        "canonical": "#7f5300",
+        "oklch": "oklch(47.9% 0.102 73.8)",
+        "tonalRamp": [
+          "oklch(15% 0.021 73.8)",
+          "oklch(26% 0.061 73.8)",
+          "oklch(38% 0.087 73.8)",
+          "oklch(49% 0.100 73.8)",
+          "oklch(61% 0.100 73.8)",
+          "oklch(72% 0.087 73.8)",
+          "oklch(84% 0.061 73.8)",
+          "oklch(95% 0.021 73.8)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "warning-dark"
+      },
+      "warning-soft": {
+        "role": "tertiary",
+        "displayName": "Fond ambre",
+        "canonical": "#fcf1d6",
+        "oklch": "oklch(96.0% 0.037 88.5)",
+        "tonalRamp": [
+          "oklch(15% 0.008 88.5)",
+          "oklch(26% 0.022 88.5)",
+          "oklch(38% 0.032 88.5)",
+          "oklch(49% 0.037 88.5)",
+          "oklch(61% 0.037 88.5)",
+          "oklch(72% 0.032 88.5)",
+          "oklch(84% 0.022 88.5)",
+          "oklch(95% 0.008 88.5)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "warning-soft-dark"
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Rouge échec",
+        "canonical": "#b2271b",
+        "oklch": "oklch(50.0% 0.177 29.7)",
+        "tonalRamp": [
+          "oklch(15% 0.037 29.7)",
+          "oklch(26% 0.106 29.7)",
+          "oklch(38% 0.151 29.7)",
+          "oklch(49% 0.174 29.7)",
+          "oklch(61% 0.174 29.7)",
+          "oklch(72% 0.151 29.7)",
+          "oklch(84% 0.106 29.7)",
+          "oklch(95% 0.037 29.7)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "danger-dark"
+      },
+      "danger-soft": {
+        "role": "tertiary",
+        "displayName": "Fond rouge",
+        "canonical": "#fdeceb",
+        "oklch": "oklch(95.6% 0.019 21.6)",
+        "tonalRamp": [
+          "oklch(15% 0.019 21.6)",
+          "oklch(26% 0.019 21.6)",
+          "oklch(38% 0.019 21.6)",
+          "oklch(49% 0.019 21.6)",
+          "oklch(61% 0.019 21.6)",
+          "oklch(72% 0.019 21.6)",
+          "oklch(84% 0.019 21.6)",
+          "oklch(95% 0.019 21.6)"
+        ],
+        "theme": "light",
+        "darkCounterpart": "danger-soft-dark"
+      },
+      "viewer-bg": {
+        "role": "neutral",
+        "displayName": "Gris plateau",
+        "canonical": "#eef1f4",
+        "oklch": "oklch(95.7% 0.005 247.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "light",
+        "darkCounterpart": "viewer-bg-dark"
+      },
+      "thumb-bg": {
+        "role": "neutral",
+        "displayName": "Gris vignette",
+        "canonical": "#f8f8f8",
+        "oklch": "oklch(97.9% 0.000 89.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ]
+      },
+      "model": {
+        "role": "secondary",
+        "displayName": "Bleu acier de la pièce",
+        "canonical": "#4a78b8",
+        "oklch": "oklch(56.9% 0.112 256.9)",
+        "tonalRamp": [
+          "oklch(15% 0.023 256.9)",
+          "oklch(26% 0.067 256.9)",
+          "oklch(38% 0.096 256.9)",
+          "oklch(49% 0.110 256.9)",
+          "oklch(61% 0.110 256.9)",
+          "oklch(72% 0.096 256.9)",
+          "oklch(84% 0.067 256.9)",
+          "oklch(95% 0.023 256.9)"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "Blanc (sombre)",
+        "canonical": "#0f1318",
+        "oklch": "oklch(18.5% 0.012 254.1)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "bg"
+      },
+      "bg-subtle-dark": {
+        "role": "neutral",
+        "displayName": "Gris brume (sombre)",
+        "canonical": "#151a20",
+        "oklch": "oklch(21.5% 0.014 253.1)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "bg-subtle"
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Blanc surface (sombre)",
+        "canonical": "#171c23",
+        "oklch": "oklch(22.5% 0.016 256.8)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "surface"
+      },
+      "surface-sunken-dark": {
+        "role": "neutral",
+        "displayName": "Gris creusé (sombre)",
+        "canonical": "#1d242c",
+        "oklch": "oklch(25.7% 0.018 252.0)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "surface-sunken"
+      },
+      "border-dark": {
+        "role": "neutral",
+        "displayName": "Filet (sombre)",
+        "canonical": "#2b333d",
+        "oklch": "oklch(31.8% 0.021 254.1)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "border"
+      },
+      "border-strong-dark": {
+        "role": "neutral",
+        "displayName": "Filet appuyé (sombre)",
+        "canonical": "#3d4753",
+        "oklch": "oklch(39.4% 0.024 253.1)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "border-strong"
+      },
+      "text-dark": {
+        "role": "neutral",
+        "displayName": "Encre (sombre)",
+        "canonical": "#e7eaee",
+        "oklch": "oklch(93.6% 0.006 255.5)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "text"
+      },
+      "text-muted-dark": {
+        "role": "neutral",
+        "displayName": "Encre douce (sombre)",
+        "canonical": "#9ea8b4",
+        "oklch": "oklch(72.7% 0.021 252.9)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "text-muted"
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Bleu atelier (sombre)",
+        "canonical": "#78a6ff",
+        "oklch": "oklch(73.0% 0.139 262.7)",
+        "tonalRamp": [
+          "oklch(15% 0.029 262.7)",
+          "oklch(26% 0.083 262.7)",
+          "oklch(38% 0.119 262.7)",
+          "oklch(49% 0.137 262.7)",
+          "oklch(61% 0.137 262.7)",
+          "oklch(72% 0.119 262.7)",
+          "oklch(84% 0.083 262.7)",
+          "oklch(95% 0.029 262.7)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "accent"
+      },
+      "accent-hover-dark": {
+        "role": "primary",
+        "displayName": "Bleu atelier appuyé (sombre)",
+        "canonical": "#9bbcff",
+        "oklch": "oklch(79.6% 0.102 264.0)",
+        "tonalRamp": [
+          "oklch(15% 0.021 264.0)",
+          "oklch(26% 0.061 264.0)",
+          "oklch(38% 0.088 264.0)",
+          "oklch(49% 0.101 264.0)",
+          "oklch(61% 0.101 264.0)",
+          "oklch(72% 0.088 264.0)",
+          "oklch(84% 0.061 264.0)",
+          "oklch(95% 0.021 264.0)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "accent-hover"
+      },
+      "accent-soft-dark": {
+        "role": "primary",
+        "displayName": "Voile bleu (sombre)",
+        "canonical": "#1b2a45",
+        "oklch": "oklch(28.6% 0.054 261.5)",
+        "tonalRamp": [
+          "oklch(15% 0.011 261.5)",
+          "oklch(26% 0.032 261.5)",
+          "oklch(38% 0.046 261.5)",
+          "oklch(49% 0.053 261.5)",
+          "oklch(61% 0.053 261.5)",
+          "oklch(72% 0.046 261.5)",
+          "oklch(84% 0.032 261.5)",
+          "oklch(95% 0.011 261.5)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "accent-soft"
+      },
+      "on-accent-dark": {
+        "role": "primary",
+        "displayName": "Texte sur bleu (sombre)",
+        "canonical": "#0b1424",
+        "oklch": "oklch(19.2% 0.035 261.3)",
+        "tonalRamp": [
+          "oklch(15% 0.007 261.3)",
+          "oklch(26% 0.021 261.3)",
+          "oklch(38% 0.030 261.3)",
+          "oklch(49% 0.035 261.3)",
+          "oklch(61% 0.035 261.3)",
+          "oklch(72% 0.030 261.3)",
+          "oklch(84% 0.021 261.3)",
+          "oklch(95% 0.007 261.3)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "on-accent"
+      },
+      "success-dark": {
+        "role": "tertiary",
+        "displayName": "Vert validée (sombre)",
+        "canonical": "#5cc98d",
+        "oklch": "oklch(75.6% 0.134 156.9)",
+        "tonalRamp": [
+          "oklch(15% 0.028 156.9)",
+          "oklch(26% 0.080 156.9)",
+          "oklch(38% 0.114 156.9)",
+          "oklch(49% 0.132 156.9)",
+          "oklch(61% 0.132 156.9)",
+          "oklch(72% 0.114 156.9)",
+          "oklch(84% 0.080 156.9)",
+          "oklch(95% 0.028 156.9)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "success"
+      },
+      "success-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Fond vert validée (sombre)",
+        "canonical": "#15291f",
+        "oklch": "oklch(26.0% 0.032 161.3)",
+        "tonalRamp": [
+          "oklch(15% 0.007 161.3)",
+          "oklch(26% 0.019 161.3)",
+          "oklch(38% 0.028 161.3)",
+          "oklch(49% 0.032 161.3)",
+          "oklch(61% 0.032 161.3)",
+          "oklch(72% 0.028 161.3)",
+          "oklch(84% 0.019 161.3)",
+          "oklch(95% 0.007 161.3)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "success-soft"
+      },
+      "warning-dark": {
+        "role": "tertiary",
+        "displayName": "Ambre à vérifier (sombre)",
+        "canonical": "#f0bd52",
+        "oklch": "oklch(82.5% 0.136 83.2)",
+        "tonalRamp": [
+          "oklch(15% 0.029 83.2)",
+          "oklch(26% 0.081 83.2)",
+          "oklch(38% 0.116 83.2)",
+          "oklch(49% 0.134 83.2)",
+          "oklch(61% 0.134 83.2)",
+          "oklch(72% 0.116 83.2)",
+          "oklch(84% 0.081 83.2)",
+          "oklch(95% 0.029 83.2)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "warning"
+      },
+      "warning-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Fond ambre (sombre)",
+        "canonical": "#2c2312",
+        "oklch": "oklch(26.2% 0.032 82.5)",
+        "tonalRamp": [
+          "oklch(15% 0.007 82.5)",
+          "oklch(26% 0.019 82.5)",
+          "oklch(38% 0.027 82.5)",
+          "oklch(49% 0.031 82.5)",
+          "oklch(61% 0.031 82.5)",
+          "oklch(72% 0.027 82.5)",
+          "oklch(84% 0.019 82.5)",
+          "oklch(95% 0.007 82.5)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "warning-soft"
+      },
+      "danger-dark": {
+        "role": "tertiary",
+        "displayName": "Rouge échec (sombre)",
+        "canonical": "#ff8278",
+        "oklch": "oklch(74.6% 0.154 26.1)",
+        "tonalRamp": [
+          "oklch(15% 0.032 26.1)",
+          "oklch(26% 0.092 26.1)",
+          "oklch(38% 0.132 26.1)",
+          "oklch(49% 0.151 26.1)",
+          "oklch(61% 0.151 26.1)",
+          "oklch(72% 0.132 26.1)",
+          "oklch(84% 0.092 26.1)",
+          "oklch(95% 0.032 26.1)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "danger"
+      },
+      "danger-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Fond rouge (sombre)",
+        "canonical": "#331816",
+        "oklch": "oklch(24.7% 0.044 25.2)",
+        "tonalRamp": [
+          "oklch(15% 0.009 25.2)",
+          "oklch(26% 0.026 25.2)",
+          "oklch(38% 0.037 25.2)",
+          "oklch(49% 0.043 25.2)",
+          "oklch(61% 0.043 25.2)",
+          "oklch(72% 0.037 25.2)",
+          "oklch(84% 0.026 25.2)",
+          "oklch(95% 0.009 25.2)"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "danger-soft"
+      },
+      "viewer-bg-dark": {
+        "role": "neutral",
+        "displayName": "Gris plateau (sombre)",
+        "canonical": "#1b2129",
+        "oklch": "oklch(24.5% 0.018 255.7)",
+        "tonalRamp": [
+          "#0f1318",
+          "#171c23",
+          "#2b333d",
+          "#56606c",
+          "#9ea8b4",
+          "#d9dee4",
+          "#eef1f4",
+          "#f5f7f9"
+        ],
+        "theme": "dark",
+        "lightCounterpart": "viewer-bg"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Titre de page unique (h1) ; 1,75rem, 2,25rem dès 48rem."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Titres de section de la fiche et « Dernières pièces »."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Titre de carte pièce, de filtre, h3."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Introduction de l'accueil, encre douce, 40rem au plus ; texte du grand champ de recherche."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texte courant ; description limitée à 65ch."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Métadonnées, faits, tableaux, fil d'Ariane, pied de page, pastilles."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Boutons, navigation, légendes de facettes, titres de groupes de filtres."
+      },
+      "badge": {
+        "displayName": "Badge",
+        "purpose": "Verdicts de validation et licences."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Valeurs mesurées des listes de faits, en chiffres tabulaires."
+      },
+      "brand": {
+        "displayName": "Brand",
+        "purpose": "Mot-symbole OpenParts, seul usage du poids 750."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Code, versions, noms de paramètres, chemins et commits (0,92em)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-raised",
+        "value": "0 1px 2px rgb(16 24 40 / 6%), 0 4px 12px rgb(16 24 40 / 8%)",
+        "purpose": "Panneaux flottants seulement (menu « Ouvrir dans le trancheur »)."
+      },
+      {
+        "name": "shadow-raised-dark",
+        "value": "0 1px 2px rgb(0 0 0 / 30%), 0 6px 16px rgb(0 0 0 / 35%)",
+        "purpose": "Même rôle en thème sombre."
+      },
+      {
+        "name": "focus-ring",
+        "value": "outline: 3px solid var(--accent); outline-offset: 2px",
+        "purpose": "Focus clavier de tout élément interactif."
+      },
+      {
+        "name": "search-focus-halo",
+        "value": "0 0 0 3px var(--accent-soft)",
+        "purpose": "Champ de recherche focalisé, avec bordure bleue."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Courbe unique des transitions d'état."
+      },
+      {
+        "name": "duration-state",
+        "value": "150ms",
+        "purpose": "Fond et bordure des boutons, cartes et champs ; rotation du chevron du menu."
+      },
+      {
+        "name": "duration-poster",
+        "value": "250ms",
+        "purpose": "Effacement de l'affiche de la visionneuse quand la scène 3D est prête."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce) { transition-duration: 0.01ms; animation-duration: 0.01ms }",
+        "purpose": "Mouvement réduit respecté globalement."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "30rem",
+        "purpose": "Sous ce seuil, le bouton du grand champ ne garde que son icône."
+      },
+      {
+        "name": "sm",
+        "value": "37.5rem",
+        "purpose": "Sous ce seuil, les actions de la fiche prennent toute la largeur."
+      },
+      {
+        "name": "table-stack",
+        "value": "40rem",
+        "purpose": "Sous ce seuil, les tableaux s'empilent ligne par ligne."
+      },
+      {
+        "name": "md",
+        "value": "48rem",
+        "purpose": "Gouttière 2rem, h1 2,25rem, champ compact aligné à droite dans la barre."
+      },
+      {
+        "name": "lg",
+        "value": "64rem",
+        "purpose": "Barre latérale de filtres (15rem) et fiche en deux colonnes 7/5."
+      },
+      {
+        "name": "page-width",
+        "value": "75rem",
+        "purpose": "Largeur maximale du conteneur."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "L'unique action principale d'une zone : Rechercher, Télécharger le 3MF.",
+      "html": "<button class=\"ds-btn ds-btn-primary\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3.5v11.5M7 10.5l5 5 5-5M5 20.5h14\"/></svg>Télécharger le 3MF</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--border-strong, #b9c1cb); border-radius: 8px; background: var(--surface, #ffffff); color: var(--text, #1a1f25); font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer; transition: background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn:hover { background: var(--surface-sunken, #eef1f4); } .ds-btn:focus-visible { outline: 3px solid var(--accent, #1d5bc9); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.55; cursor: not-allowed; } .ds-btn-primary { background: var(--accent, #1d5bc9); border-color: var(--accent, #1d5bc9); color: var(--on-accent, #ffffff); } .ds-btn-primary:hover { background: var(--accent-hover, #164aa6); border-color: var(--accent-hover, #164aa6); }"
+    },
+    {
+      "name": "Bouton secondaire",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Actions d'accompagnement : Ouvrir dans le trancheur, Recentrer, Filtres, Effacer les filtres.",
+      "html": "<button class=\"ds-btn\" type=\"button\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/></svg>Ouvrir dans le trancheur<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 9.5l6 6 6-6\"/></svg></button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--border-strong, #b9c1cb); border-radius: 8px; background: var(--surface, #ffffff); color: var(--text, #1a1f25); font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); font-weight: 600; font-size: 0.875rem; text-decoration: none; cursor: pointer; transition: background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), border-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-btn:hover { background: var(--surface-sunken, #eef1f4); } .ds-btn:focus-visible { outline: 3px solid var(--accent, #1d5bc9); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.55; cursor: not-allowed; }"
+    },
+    {
+      "name": "Champ de recherche",
+      "kind": "input",
+      "refersTo": "input-search-large",
+      "description": "Grand champ de l'accueil et de /recherche, loupe à gauche, bouton principal intégré ; focus par bordure bleue et halo.",
+      "html": "<form class=\"ds-search\" role=\"search\"><span class=\"ds-search__icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20.5 20.5l-4.6-4.6\"/></svg></span><input class=\"ds-search__input\" type=\"search\" placeholder=\"Crochet, boîte, PETG…\" aria-label=\"Rechercher une pièce\"><button class=\"ds-search__submit\" type=\"submit\">Rechercher</button></form>",
+      "css": ".ds-search { position: relative; display: flex; align-items: center; width: 100%; max-width: 44rem; border: 1px solid var(--border-strong, #b9c1cb); border-radius: 8px; background: var(--surface, #ffffff); font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); transition: border-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-search:focus-within { border-color: var(--accent, #1d5bc9); box-shadow: 0 0 0 3px var(--accent-soft, #e6eefc); } .ds-search__icon { position: absolute; left: 0.75rem; display: inline-flex; color: var(--text-muted, #56606c); pointer-events: none; } .ds-search__input { flex: 1; min-width: 0; min-height: 3.25rem; padding: 0 0.5rem 0 2.375rem; border: 0; background: transparent; color: var(--text, #1a1f25); font: inherit; font-size: 1.125rem; } .ds-search__input::placeholder { color: var(--text-muted, #56606c); } .ds-search__input:focus { outline: none; } .ds-search__submit { min-height: 2.75rem; margin: 0.25rem; padding: 0 1.5rem; border: 1px solid var(--accent, #1d5bc9); border-radius: 8px; background: var(--accent, #1d5bc9); color: var(--on-accent, #ffffff); font: inherit; font-weight: 600; font-size: 0.875rem; cursor: pointer; transition: background-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-search__submit:hover { background: var(--accent-hover, #164aa6); border-color: var(--accent-hover, #164aa6); } .ds-search__submit:focus-visible { outline: 3px solid var(--accent, #1d5bc9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Pastille de filtre",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Filtres rapides (matière, usage) avec compteur tabulaire, et filtres actifs refermables.",
+      "html": "<div class=\"ds-chips\"><a class=\"ds-chip\" href=\"#\">PETG <span class=\"ds-chip__count\">2</span></a><a class=\"ds-chip\" href=\"#\">crochet <span class=\"ds-chip__count\">1</span></a><button class=\"ds-chip\" type=\"button\">PLA <svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); } .ds-chip { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2rem; padding: 0 0.75rem; border: 1px solid var(--border, #d9dee4); border-radius: 999px; background: var(--surface, #ffffff); color: var(--text, #1a1f25); font: inherit; font-size: 0.875rem; text-decoration: none; white-space: nowrap; cursor: pointer; } .ds-chip:hover { border-color: var(--accent, #1d5bc9); color: var(--accent, #1d5bc9); } .ds-chip:focus-visible { outline: 3px solid var(--accent, #1d5bc9); outline-offset: 2px; } .ds-chip__count { color: var(--text-muted, #56606c); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Badge de validation",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Verdict de la validation automatique : Validée, À vérifier, Non validée ; le neutre sert aussi aux licences.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge ds-badge--success\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6.5L9.5 17 4 11.5\"/></svg>Validée</span><span class=\"ds-badge ds-badge--warning\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3.5l9 16H3z\"/><path d=\"M12 10v4M12 17.25v.01\"/></svg>À vérifier</span><span class=\"ds-badge ds-badge--neutral\">Non validée</span><span class=\"ds-badge ds-badge--neutral\">Licence libre · CC-BY-SA-4.0</span></div>",
+      "css": ".ds-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); } .ds-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border-radius: 6px; font-size: 0.8125rem; font-weight: 600; line-height: 1.4; white-space: nowrap; } .ds-badge--success { background: var(--success-soft, #e3f4ea); color: var(--success, #17703f); } .ds-badge--warning { background: var(--warning-soft, #fcf1d6); color: var(--warning, #7f5300); } .ds-badge--danger { background: var(--danger-soft, #fdeceb); color: var(--danger, #b2271b); } .ds-badge--neutral { background: var(--surface-sunken, #eef1f4); color: var(--text-muted, #56606c); }"
+    },
+    {
+      "name": "Carte pièce",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Vignette carrée sur gris vignette, titre, version et matières, verdict et faits ; toute la carte est cliquable, le lien du titre seul focalisable.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card__media\"><svg viewBox=\"0 0 100 100\" aria-hidden=\"true\"><path d=\"M30 20h22v62H30z\" fill=\"#4a78b8\"/><path d=\"M52 60h18v22H52z\" fill=\"#4a78b8\" opacity=\".8\"/></svg></div><div class=\"ds-card__body\"><h3 class=\"ds-card__title\"><a class=\"ds-card__link\" href=\"#\">Crochet mural à visser</a></h3><p class=\"ds-card__meta\"><code>v2.0.0</code> · PETG, ASA, PLA</p><div class=\"ds-card__facts\"><span class=\"ds-badge\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6.5L9.5 17 4 11.5\"/></svg>Validée</span><span class=\"ds-card__fact\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg>1 h 09 min</span><span class=\"ds-card__fact\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3.5v5.5\"/></svg>12,2 g</span></div></div></article>",
+      "css": ".ds-card { position: relative; display: flex; flex-direction: column; max-width: 17rem; border: 1px solid var(--border, #d9dee4); border-radius: 8px; background: var(--surface, #ffffff); overflow: hidden; font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); color: var(--text, #1a1f25); transition: border-color 150ms var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)); } .ds-card:hover { border-color: var(--border-strong, #b9c1cb); } .ds-card:focus-within { border-color: var(--accent, #1d5bc9); } .ds-card__media { aspect-ratio: 1; padding: 6%; background: var(--thumb-bg, #f8f8f8); } .ds-card__media svg { width: 100%; height: 100%; } .ds-card__body { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 0.75rem 1rem; } .ds-card__title { margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.3; letter-spacing: -0.01em; } .ds-card__link { color: inherit; text-decoration: none; } .ds-card__link::after { content: ''; position: absolute; inset: 0; } .ds-card__link:focus-visible { outline: none; } .ds-card__meta { margin: 0; color: var(--text-muted, #56606c); font-size: 0.875rem; } .ds-card__meta code { font-family: var(--font-mono, ui-monospace, Menlo, monospace); font-size: 0.92em; } .ds-card__facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.5rem; font-size: 0.875rem; } .ds-card__fact { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--text-muted, #56606c); font-variant-numeric: tabular-nums; } .ds-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem; border-radius: 6px; background: var(--success-soft, #e3f4ea); color: var(--success, #17703f); font-size: 0.8125rem; font-weight: 600; line-height: 1.4; }"
+    },
+    {
+      "name": "Barre supérieure",
+      "kind": "nav",
+      "refersTo": "nav-link",
+      "description": "Barre collante presque opaque : marque, lien Catalogue souligné en bleu quand actif, champ compact à droite hors accueil et /recherche.",
+      "html": "<header class=\"ds-header\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-brand__mark\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z\"/><path d=\"M3.5 7.25L12 12l8.5-4.75M12 12v9.5\"/></svg></span>OpenParts</a><a class=\"ds-nav-link is-active\" href=\"#\" aria-current=\"page\">Catalogue</a><form class=\"ds-header__search\" role=\"search\"><span class=\"ds-header__icon\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"M20.5 20.5l-4.6-4.6\"/></svg></span><input type=\"search\" placeholder=\"Rechercher une pièce\" aria-label=\"Rechercher une pièce\"></form></header>",
+      "css": ".ds-header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; min-height: 3.5rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--border, #d9dee4); background: color-mix(in srgb, var(--bg, #ffffff) 92%, transparent); backdrop-filter: saturate(1.4) blur(8px); font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); } .ds-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text, #1a1f25); font-weight: 750; font-size: 1.125rem; letter-spacing: -0.02em; text-decoration: none; } .ds-brand__mark { display: inline-flex; color: var(--accent, #1d5bc9); } .ds-nav-link { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--text-muted, #56606c); font-weight: 600; font-size: 0.875rem; text-decoration: none; } .ds-nav-link:hover, .ds-nav-link.is-active { color: var(--text, #1a1f25); } .ds-nav-link.is-active { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.5em; text-decoration-color: var(--accent, #1d5bc9); } .ds-brand:focus-visible, .ds-nav-link:focus-visible { outline: 3px solid var(--accent, #1d5bc9); outline-offset: 2px; border-radius: 2px; } .ds-header__search { position: relative; display: flex; align-items: center; flex: 0 1 22rem; margin-left: auto; border: 1px solid var(--border-strong, #b9c1cb); border-radius: 8px; background: var(--surface, #ffffff); } .ds-header__search:focus-within { border-color: var(--accent, #1d5bc9); box-shadow: 0 0 0 3px var(--accent-soft, #e6eefc); } .ds-header__icon { position: absolute; left: 0.75rem; display: inline-flex; color: var(--text-muted, #56606c); } .ds-header__search input { flex: 1; min-width: 0; min-height: 2.5rem; padding: 0 0.5rem 0 2.375rem; border: 0; background: transparent; color: var(--text, #1a1f25); font: inherit; } .ds-header__search input:focus { outline: none; }"
+    },
+    {
+      "name": "Fiche de faits",
+      "kind": "custom",
+      "refersTo": "table-head",
+      "description": "Signature : ce que la validation a mesuré, libellé doux à gauche, valeur en 600 et chiffres tabulaires, lignes à filet.",
+      "html": "<dl class=\"ds-facts\"><div class=\"ds-facts__row\"><dt>Dimensions</dt><dd>24 × 35 × 70 mm</dd></div><div class=\"ds-facts__row\"><dt>Temps estimé</dt><dd>1 h 09 min</dd></div><div class=\"ds-facts__row\"><dt>Filament estimé</dt><dd>12,2 g</dd></div><div class=\"ds-facts__row\"><dt>Matières conseillées</dt><dd>PETG, ASA, PLA</dd></div></dl>",
+      "css": ".ds-facts { display: grid; max-width: 28rem; margin: 0; border-top: 1px solid var(--border, #d9dee4); font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); } .ds-facts__row { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border, #d9dee4); font-size: 0.875rem; } .ds-facts__row dt { color: var(--text-muted, #56606c); } .ds-facts__row dd { margin: 0; color: var(--text, #1a1f25); font-weight: 600; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Menu trancheur",
+      "kind": "custom",
+      "refersTo": "menu-panel",
+      "description": "Seul panneau flottant du système, donc seul porteur de l'ombre shadow-raised ; éléments de 44 px et note d'aide.",
+      "html": "<div class=\"ds-menu\" role=\"menu\"><a class=\"ds-menu__item\" role=\"menuitem\" href=\"#\">OrcaSlicer</a><a class=\"ds-menu__item\" role=\"menuitem\" href=\"#\">Bambu Studio</a><a class=\"ds-menu__item\" role=\"menuitem\" href=\"#\">PrusaSlicer</a><p class=\"ds-menu__note\">PrusaSlicer n'ouvre que les sites approuvés par Prusa : téléchargez le 3MF s'il refuse.</p></div>",
+      "css": ".ds-menu { width: min(20rem, 100%); padding: 0.5rem; border: 1px solid var(--border, #d9dee4); border-radius: 8px; background: var(--surface, #ffffff); box-shadow: var(--shadow-raised, 0 1px 2px rgb(16 24 40 / 6%), 0 4px 12px rgb(16 24 40 / 8%)); font-family: var(--font, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif); } .ds-menu__item { display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 6px; color: var(--text, #1a1f25); font-weight: 600; text-decoration: none; } .ds-menu__item:hover, .ds-menu__item:focus-visible { background: var(--surface-sunken, #eef1f4); outline: none; } .ds-menu__note { margin: 0.5rem 0.75rem; color: var(--text-muted, #56606c); font-size: 0.8125rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Le catalogue d'atelier",
+    "overview": "OpenParts est le standard de la catégorie (MakerWorld, Thingiverse, GitHub) exécuté sans défaut : un catalogue d'atelier bien tenu, où chaque pièce est posée sur fond blanc, étiquetée, mesurée, et où rien ne parle plus fort que la pièce elle-même. Le système ne cherche pas d'univers propre ; sa personnalité tient à la propreté de l'exécution : une police système, une encre neutre, un seul bleu, des bordures fines au lieu d'ombres, des données alignées en chiffres tabulaires.\n\nLa densité est celle d'un outil, pas d'une vitrine. La recherche vient d'abord, la grille de vignettes carrées ensuite, puis la fiche complète : visionneuse 3D, verdict de validation, faits mesurés, paramètres, versions, licence. Les couleurs d'état (vert, ambre, rouge) n'apparaissent que là où elles portent un verdict ; tout le reste est gris ardoise et blanc. Le thème sombre suit la préférence du système et redéfinit chaque jeton, sans changer la structure.\n\nRejet confirmé : la page d'accueil promotionnelle à grand visuel qui repousse la recherche sous la ligne de flottaison.",
+    "keyCharacteristics": [
+      "Fond blanc, encre neutre ardoise, un seul accent bleu pour actions, liens, sélection et focus.",
+      "Police système unique ; monospace réservée au code, aux versions et aux noms de paramètres ; chiffres tabulaires pour les données.",
+      "Vignettes carrées sur fond gris très clair, la pièce toujours dans le même bleu acier, de la carte à la visionneuse.",
+      "Coins de 8 px, bordures de 1 px, aucune ombre décorative.",
+      "Thèmes clair et sombre complets, pilotés par `prefers-color-scheme`.",
+      "Cibles tactiles de 44 px (2,75rem) pour toute action principale."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Le bleu d'accent est la seule couleur qui signifie « on peut agir ici » : actions, liens, sélection, focus. Il n'habille jamais un fond, un titre ou une illustration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Verdict Color Rule",
+        "body": "Vert, ambre et rouge ne s'emploient que pour un verdict de validation ou un avis, toujours en texte foncé sur fond doux de la même teinte, toujours accompagnés d'un libellé (et d'une icône quand il y en a une). Une couleur d'état sans sens à porter est une erreur.",
+        "section": "colors"
+      },
+      {
+        "name": "The Steel Part Rule",
+        "body": "La pièce imprimable garde le même bleu acier (`model`) sur fond gris vignette, de la carte de la grille à la visionneuse : le visiteur reconnaît l'objet, pas l'interface.",
+        "section": "colors"
+      },
+      {
+        "name": "The Platform Face Rule",
+        "body": "Une seule famille, la police système ; aucune fonte web. Le contraste vient du poids et de la taille.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Data Rule",
+        "body": "Tout nombre comparé d'une ligne à l'autre (dimensions, durées, masses, compteurs de facettes, volumes) s'affiche en chiffres tabulaires.",
+        "section": "typography"
+      },
+      {
+        "name": "The Code Is Mono Rule",
+        "body": "La monospace (0,92em) marque exclusivement ce qui vient du code : version, nom de paramètre, chemin de fichier, commit.",
+        "section": "typography"
+      },
+      {
+        "name": "The Search First Rule",
+        "body": "La recherche est toujours à portée du premier écran : grand champ en tête de l'accueil et de /recherche, champ compact dans la barre supérieure ailleurs, jamais les deux en même temps.",
+        "section": "layout"
+      },
+      {
+        "name": "The Border Before Shadow Rule",
+        "body": "Au repos, tout est plat et délimité par un filet de 1 px. L'ombre est réservée aux panneaux qui flottent (menus) ; une carte, un bouton ou un bloc n'en portent jamais.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Visible Focus Rule",
+        "body": "Tout élément focalisable au clavier montre un contour bleu de 3 px décalé de 2 px ; la carte entière passe en bordure bleue quand son lien a le focus.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Eight Pixel Rule",
+        "body": "Un conteneur prend 8 px, un élément qu'il contient prend 6 px, une pastille de filtre est une pilule. Aucun autre rayon.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** réserver le bleu d'accent (`accent`) aux actions, liens, sélection et focus, et n'avoir qu'un bouton principal par zone.",
+      "**Do** montrer chaque verdict de validation par un badge doux libellé (Validée, À vérifier, Non validée), jamais par la couleur seule.",
+      "**Do** délimiter cartes, champs et tableaux par un filet de 1 px (`border`) et des coins de 8 px.",
+      "**Do** afficher dimensions, durées, masses et compteurs en chiffres tabulaires.",
+      "**Do** garder la pièce en bleu acier (`model`) sur gris vignette (`thumb-bg`), de la carte à la visionneuse.",
+      "**Do** donner 2,75rem de haut à tout bouton, lien de navigation, élément de menu ou case de pagination.",
+      "**Do** redéfinir pour le thème sombre chaque nouveau jeton de surface, de texte ou d'état (seules les couleurs fixées par le rendu du worker, `model` et `thumb-bg`, n'en ont pas), et respecter `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "**Don't** pousser la recherche sous un grand visuel promotionnel en tête de l'accueil.",
+      "**Don't** poser une ombre sur une carte, un bouton ou un bloc : l'ombre `shadow-raised` est réservée aux panneaux flottants.",
+      "**Don't** employer le vert, l'ambre ou le rouge hors d'un verdict ou d'un avis.",
+      "**Don't** introduire une fonte web ou une seconde famille de texte ; la monospace reste réservée au code.",
+      "**Don't** utiliser un autre rayon que 6 px, 8 px ou la pilule des pastilles.",
+      "**Don't** remplacer une icône au trait par un caractère Unicode ou un emoji."
+    ]
+  }
+}

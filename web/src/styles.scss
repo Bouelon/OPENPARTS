@@ -350,11 +350,17 @@ a.chip:hover {
   background: var(--bg-subtle);
 }
 
-.notice--warning,
-.notice[role='alert'] {
+.notice--warning {
   border-color: color-mix(in srgb, var(--warning) 45%, transparent);
   background: var(--warning-soft);
   color: var(--warning);
+}
+
+/* Échec (service indisponible) : rouge, réservé à l'échec. */
+.notice[role='alert'] {
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .empty {

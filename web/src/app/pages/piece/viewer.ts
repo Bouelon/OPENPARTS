@@ -136,7 +136,7 @@ async function createScene(host: HTMLElement, url: string, name: string): Promis
   scene.background = new THREE.Color(colour('--viewer-bg', '#eef1f4'));
 
   const material = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(colour('--model', '#3c6fd0')),
+    color: new THREE.Color(colour('--model', '#4a78b8')),
     roughness: 0.55,
     metalness: 0.05,
   });
