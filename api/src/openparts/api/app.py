@@ -16,6 +16,7 @@ from redis.asyncio import Redis
 from openparts import __version__
 from openparts.api import health
 from openparts.api.deps import Resources
+from openparts.api.ratelimit import RateLimiter, RateLimitMiddleware, parse_networks, rules_from
 from openparts.api.routes import auth, catalog, files, hooks, jobs, manage, pieces, search
 from openparts.config import Settings, get_settings
 from openparts.db import create_engine, create_sessionmaker
@@ -86,7 +87,9 @@ async def open_resources(settings: Settings) -> AsyncIterator[Resources]:
         engine = create_engine(settings)
         stack.push_async_callback(engine.dispose)
         valkey = Redis.from_url(
-            str(settings.valkey_url), socket_connect_timeout=settings.health_timeout_s
+            str(settings.valkey_url),
+            socket_connect_timeout=settings.health_timeout_s,
+            socket_timeout=settings.health_timeout_s,
         )
         stack.push_async_callback(valkey.aclose)
         meili = await stack.enter_async_context(
@@ -119,6 +122,10 @@ async def open_resources(settings: Settings) -> AsyncIterator[Resources]:
             storage=storage,
             search=search_index,
             forge_http=forge_http,
+            rate_limiter=(
+                RateLimiter(valkey, rules_from(settings)) if settings.rate_limit_enabled else None
+            ),
+            trusted_proxies=parse_networks(settings.trusted_proxies),
             health_checks={
                 "database": database_check(engine),
                 "valkey": valkey_check(valkey),
@@ -157,6 +164,7 @@ def create_app(settings: Settings | None = None, *, resources: Resources | None 
         generate_unique_id_function=lambda route: route.name,
         lifespan=lifespan,
     )
+    app.add_middleware(RateLimitMiddleware)
     app.include_router(manage.router)  # avant le catalogue : chemins plus précis
     app.include_router(catalog.router)
     app.include_router(search.router)

@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     import httpx
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+    from openparts.api.ratelimit import Network, RateLimiter
     from openparts.config import Settings
     from openparts.health import HealthCheck
     from openparts.search import SearchIndex
@@ -30,6 +31,9 @@ class Resources:
     search: SearchIndex | None = None
     forge_http: httpx.AsyncClient | None = None
     """Client HTTP des échanges OAuth avec les forges configurées."""
+    rate_limiter: RateLimiter | None = None
+    """Limite de débit (None : désactivée)."""
+    trusted_proxies: tuple[Network, ...] = ()
     health_checks: Mapping[str, HealthCheck] = field(default_factory=dict)
 
 

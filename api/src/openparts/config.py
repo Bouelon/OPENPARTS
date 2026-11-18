@@ -6,6 +6,7 @@ le démarrage échoue avec la liste des variables absentes.
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -169,6 +170,26 @@ class Settings(BaseSettings):
     """Durée de validité d'une vérification par tag."""
     oauth_timeout_s: PositiveFloat = 10.0
 
+    # Limite de débit par adresse IP (voir docs/architecture.md, « Limite de débit »)
+    rate_limit_enabled: bool = True
+    rate_limit_read_per_min: PositiveInt = 300
+    """Lectures : catalogue, recherche, fiches, téléchargements."""
+    rate_limit_write_per_hour: PositiveInt = 30
+    """Ajouts de pièces et actions qui modifient."""
+    rate_limit_auth_per_min: PositiveInt = 20
+    """Départs et retours de connexion OAuth."""
+    rate_limit_hook_per_min: PositiveInt = 120
+    """Webhooks des forges."""
+    trusted_proxies: Annotated[tuple[str, ...], NoDecode] = (
+        "127.0.0.0/8",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "::1/128",
+        "fc00::/7",
+    )
+    """Proxys dont l'en-tête X-Forwarded-For est cru (Caddy, rendu serveur du site)."""
+
     @field_validator("secret_key", mode="before")
     @classmethod
     def _empty_secret_is_none(cls, value: object) -> object:
@@ -188,6 +209,23 @@ class Settings(BaseSettings):
     def provider(self, provider_id: str) -> OAuthProvider | None:
         """Fournisseur configuré par son identifiant."""
         return next((p for p in self.oauth_providers if p.id == provider_id), None)
+
+    @field_validator("trusted_proxies", mode="before")
+    @classmethod
+    def _split_networks(cls, value: object) -> object:
+        if isinstance(value, str):
+            return tuple(v.strip() for v in value.split(",") if v.strip())
+        return value
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _check_networks(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for network in value:
+            try:
+                ipaddress.ip_network(network, strict=False)
+            except ValueError as exc:
+                raise ValueError(f"trusted_proxies : réseau invalide « {network} »") from exc
+        return value
 
     @field_validator("allowed_git_hosts", "blocked_git_hosts", "insecure_git_hosts", mode="before")
     @classmethod

@@ -145,3 +145,12 @@ def test_variables_de_connexion_vides(env: pytest.MonkeyPatch) -> None:
     assert settings.secret_key is None
     assert settings.oauth_providers == ()
     assert settings.auth_enabled is False
+
+
+def test_proxys_de_confiance(env: pytest.MonkeyPatch) -> None:
+    assert "172.16.0.0/12" in Settings().trusted_proxies
+    env.setenv("OPENPARTS_TRUSTED_PROXIES", "10.0.0.0/8, 203.0.113.10")
+    assert Settings().trusted_proxies == ("10.0.0.0/8", "203.0.113.10")
+    env.setenv("OPENPARTS_TRUSTED_PROXIES", "10.0.0.0/8,pas-un-reseau")
+    with pytest.raises(ValidationError, match="réseau invalide"):
+        Settings()
