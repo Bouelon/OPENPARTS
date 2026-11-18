@@ -3,6 +3,8 @@
 - :class:`Piece` : un dépôt git de pièce, identifié par ``hôte/propriétaire/dépôt``.
 - :class:`Version` : une version publiée, une par tag git, avec son manifeste.
 - :class:`BuildJob` : une tâche (indexation, build, validation), son statut et son journal.
+- :class:`Account`, :class:`UserSession` : comptes (connexion OAuth sur une forge) et sessions.
+- :class:`PieceClaim` : un compte qui gère une pièce (preuve par la forge ou par un tag).
 - :class:`Artifact` : un fichier produit (STL, 3MF, vignette, rapport) dans le stockage objet,
   ou l'archive de la source d'une version.
 
@@ -91,6 +93,47 @@ class UpstreamState(StrEnum):
     """Le tag n'existe plus dans le dépôt."""
 
 
+class ClaimMethod(StrEnum):
+    """Preuve qu'un compte gère le dépôt d'une pièce."""
+
+    FORGE = "forge"
+    """Droits d'administration lus par l'API de la forge, après connexion OAuth."""
+    TAG = "tag"
+    """Tag ``openparts-verify-<code>`` poussé dans le dépôt (toute forge)."""
+
+
+class Account(UuidPrimaryKey, Base):
+    """Un compte : une identité sur une forge, obtenue par connexion OAuth."""
+
+    __tablename__ = "accounts"
+    __table_args__ = (UniqueConstraint("provider", "provider_user_id"),)
+
+    provider: Mapped[str] = mapped_column(String(32))
+    """Identifiant du fournisseur configuré (``OPENPARTS_OAUTH_PROVIDERS``)."""
+    provider_user_id: Mapped[str] = mapped_column(String(64))
+    login: Mapped[str] = mapped_column(String(100))
+    name: Mapped[str | None] = mapped_column(String(200))
+    avatar_url: Mapped[str | None] = mapped_column(String(500))
+    profile_url: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    last_login_at: Mapped[dt.datetime | None]
+
+
+class UserSession(UuidPrimaryKey, Base):
+    """Session de connexion ; seule l'empreinte du jeton (cookie) est stockée."""
+
+    __tablename__ = "sessions"
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    expires_at: Mapped[dt.datetime]
+
+    account: Mapped[Account] = relationship()
+
+
 class Piece(UuidPrimaryKey, Timestamps, Base):
     """Une pièce : un dépôt git public contenant un ``piece.yaml``."""
 
@@ -133,6 +176,10 @@ class Piece(UuidPrimaryKey, Timestamps, Base):
     # Retrait (demande de l'auteur ou demande légale) : la pièce n'est plus publiée.
     hidden_at: Mapped[dt.datetime | None]
     hidden_reason: Mapped[str | None] = mapped_column(Text)
+    hidden_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="SET NULL")
+    )
+    """Compte qui a retiré la pièce ; vide : retrait par l'administration."""
 
     versions: Mapped[list[Version]] = relationship(
         back_populates="piece", cascade="all, delete-orphan", passive_deletes=True
@@ -250,3 +297,29 @@ class Artifact(UuidPrimaryKey, Base):
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
 
     version: Mapped[Version] = relationship(back_populates="artifacts")
+
+
+class PieceClaim(UuidPrimaryKey, Base):
+    """Un compte gère une pièce : revendication en attente, ou vérifiée."""
+
+    __tablename__ = "piece_claims"
+    __table_args__ = (
+        UniqueConstraint("piece_id", "account_id"),
+        UniqueConstraint("code"),
+    )
+
+    piece_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("pieces.id", ondelete="CASCADE"), index=True
+    )
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), index=True
+    )
+    method: Mapped[ClaimMethod] = mapped_column(_enum(ClaimMethod, "claim_method"))
+    code: Mapped[str | None] = mapped_column(String(32))
+    """Code du tag à pousser (méthode « tag »)."""
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    expires_at: Mapped[dt.datetime | None]
+    """Fin de validité d'une revendication en attente."""
+    verified_at: Mapped[dt.datetime | None]
+
+    account: Mapped[Account] = relationship()

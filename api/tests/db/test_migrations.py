@@ -14,7 +14,15 @@ from tests.conftest import alembic_config, run_alembic
 
 pytestmark = pytest.mark.db
 
-TABLES = {"pieces", "versions", "build_jobs", "artifacts"}
+TABLES = {
+    "pieces",
+    "versions",
+    "build_jobs",
+    "artifacts",
+    "accounts",
+    "sessions",
+    "piece_claims",
+}
 
 
 def _tables(connection: Connection) -> set[str]:
