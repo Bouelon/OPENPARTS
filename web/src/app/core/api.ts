@@ -32,6 +32,11 @@ export class ApiError extends Error {
   get notFound(): boolean {
     return this.status === 404;
   }
+
+  /** Pièce retirée du catalogue (demande de l'auteur ou demande légale). */
+  get gone(): boolean {
+    return this.status === 410;
+  }
 }
 
 /** Paramètres de requête stables (clés triées, valeurs vides ignorées). */

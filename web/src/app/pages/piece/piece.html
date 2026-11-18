@@ -15,6 +15,16 @@
       </p>
     }
 
+    @if (sourceMissing()) {
+      <p class="notice notice--warning" role="status">
+        <op-icon name="alert" />
+        <span>
+          Le dépôt d'origine est introuvable{{ missingSince() }}. OpenParts conserve chaque version
+          publiée et sa source : vous pouvez toujours l'imprimer, la télécharger et la modifier.
+        </span>
+      </p>
+    }
+
     @if (version) {
       <div class="piece__top">
         <div class="piece__viewer">
@@ -81,7 +91,7 @@
               <op-slicer-menu [fileUrl]="threemf.url" />
             </div>
             <ul class="files">
-              @for (file of files().all; track file.id) {
+              @for (file of files().built; track file.id) {
                 <li>
                   <a [href]="file.url" download>
                     <op-icon name="file" /> {{ file.filename }}
@@ -106,17 +116,30 @@
             </p>
           }
 
-          <p class="source">
+          <div class="source">
             <op-icon name="code" />
-            <span>
-              Source :
-              <a [href]="piece.repo_url" rel="noopener">{{ piece.slug }}</a>
-              <span class="muted">
-                (commit <span class="mono">{{ version.commit_sha.slice(0, 10) }}</span>, fichier
-                <span class="mono">{{ version.entrypoint }}</span>)
-              </span>
-            </span>
-          </p>
+            <div>
+              <p>
+                Source :
+                @if (sourceMissing()) {
+                  <span class="mono">{{ piece.slug }}</span>
+                  <span class="muted">(dépôt introuvable)</span>
+                } @else {
+                  <a [href]="piece.repo_url" rel="noopener">{{ piece.slug }}</a>
+                }
+                <span class="muted">
+                  (commit <span class="mono">{{ version.commit_sha.slice(0, 10) }}</span>, fichier
+                  <span class="mono">{{ version.entrypoint }}</span>)
+                </span>
+              </p>
+              @if (files().source; as source) {
+                <p>
+                  <a [href]="source.url" download>Télécharger la source de cette version</a>
+                  <span class="muted num"> · {{ formatBytes(source.size_bytes) }}, archive .tar.gz</span>
+                </p>
+              }
+            </div>
+          </div>
         </div>
       </div>
 
@@ -214,9 +237,24 @@
                 @if (item.tag === piece.latest?.tag) {
                   <span class="badge badge--neutral">Dernière</span>
                 }
+                @if (upstreamBadge(item.upstream); as badge) {
+                  <span class="badge badge--warning">
+                    {{ badge.label }}<span class="visually-hidden"> : {{ badge.detail }}</span>
+                  </span>
+                }
               </li>
             }
           </ol>
+          <details class="hook">
+            <summary>Vous êtes l'auteur ? Publiez les nouvelles versions sans attendre</summary>
+            <p class="muted small">
+              OpenParts relit ce dépôt régulièrement. Pour qu'un nouveau tag soit publié aussitôt,
+              ajoutez ce webhook dans les réglages du dépôt (GitHub, GitLab, Forgejo, Gitea…),
+              pour les événements « push » ou « tag ». Ni secret ni type de contenu particulier :
+              OpenParts relit lui-même les tags du dépôt.
+            </p>
+            <code class="hook__url">{{ piece.hook_url }}</code>
+          </details>
         </section>
 
         <section class="section" aria-labelledby="titre-licence">
@@ -259,6 +297,12 @@
     @if (error.notFound) {
       <h1>Pièce introuvable</h1>
       <p class="muted">Cette pièce n'existe pas ou n'est plus dans le catalogue.</p>
+    } @else if (error.gone) {
+      <h1>Pièce retirée</h1>
+      <p class="muted">
+        Cette pièce a été retirée du catalogue, à la demande de son auteur ou pour une raison
+        légale.
+      </p>
     } @else {
       <h1>Pièce momentanément indisponible</h1>
       <p class="muted">Le catalogue ne répond pas. Réessayez dans un instant.</p>

@@ -23,6 +23,18 @@
   gap: var(--space-5);
 }
 
+/* Avis en tête de fiche : icône et texte sur la même ligne, espace avant la pièce. */
+.piece > .notice {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  margin: 0 0 var(--space-5);
+
+  op-icon {
+    flex: none;
+    margin-top: 0.15rem;
+  }
+}
+
 .piece__summary {
   display: grid;
   align-content: start;
@@ -93,6 +105,11 @@
   gap: var(--space-2);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+
+  > div {
+    display: grid;
+    gap: var(--space-1);
+  }
 
   op-icon {
     margin-top: 0.15rem;
@@ -206,4 +223,31 @@
     position: sticky;
     top: 5rem;
   }
+}
+
+.hook {
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+
+  summary {
+    min-height: 2.75rem;
+    padding: var(--space-2) 0;
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  p {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.hook__url {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  overflow-wrap: anywhere;
+  user-select: all;
 }

@@ -9,7 +9,7 @@ export type ClientOptions = {
  *
  * Type de fichier produit.
  */
-export type ArtifactKind = 'stl' | '3mf' | 'png' | 'report';
+export type ArtifactKind = 'stl' | '3mf' | 'png' | 'report' | 'source';
 
 /**
  * ArtifactOut
@@ -198,6 +198,24 @@ export type HealthReport = {
     checks: {
         [key: string]: CheckReport;
     };
+};
+
+/**
+ * HookOut
+ *
+ * Suite donnée à un webhook.
+ */
+export type HookOut = {
+    /**
+     * Status
+     *
+     * « queued » : indexation lancée ; « scheduled » : lancée après le délai minimal entre deux webhooks ; « pending » : une indexation attend déjà ; « deferred » : relancée à la fin de l'indexation en cours ; « pong » : test de la forge.
+     */
+    status: 'queued' | 'scheduled' | 'pending' | 'deferred' | 'pong';
+    /**
+     * Job Id
+     */
+    job_id?: string | null;
 };
 
 /**
@@ -558,6 +576,13 @@ export type PieceDetail = {
      * Indexed At
      */
     indexed_at: string | null;
+    source: SourceOut;
+    /**
+     * Hook Url
+     *
+     * Adresse du webhook à déclarer dans la forge (événements « push » ou « tag ») : chaque nouveau tag est indexé sans attendre la vérification périodique.
+     */
+    hook_url: string;
     /**
      * Dernière version (null : pas encore indexée).
      */
@@ -785,11 +810,44 @@ export type SlicingOut = {
 };
 
 /**
+ * SourceOut
+ *
+ * État du dépôt d'origine de la pièce.
+ */
+export type SourceOut = {
+    /**
+     * Status
+     *
+     * « available » : le dépôt répond ; « unreachable » : échec récent ; « missing » : introuvable depuis plusieurs vérifications. La pièce reste publiée : la source de chaque version est archivée (fichier de type « source »).
+     */
+    status: 'available' | 'unreachable' | 'missing';
+    /**
+     * Checked At
+     *
+     * Dernier contact réussi avec le dépôt.
+     */
+    checked_at: string | null;
+    /**
+     * Unreachable Since
+     *
+     * Début de la série d'échecs.
+     */
+    unreachable_since: string | null;
+};
+
+/**
  * Supports
  *
  * Besoin en supports d'impression.
  */
 export type Supports = 'none' | 'buildplate' | 'everywhere';
+
+/**
+ * UpstreamState
+ *
+ * État du tag d'une version dans le dépôt d'origine, à la dernière vérification.
+ */
+export type UpstreamState = 'present' | 'moved' | 'removed';
 
 /**
  * ValidationError
@@ -868,6 +926,10 @@ export type VersionDetail = {
      * Created At
      */
     created_at: string;
+    /**
+     * Tag dans le dépôt d'origine : « present », « moved » (il désigne un autre commit) ou « removed ». La version publiée et sa source archivée ne changent jamais.
+     */
+    upstream: UpstreamState;
     build_status: JobStatus | null;
     /**
      * Validated
@@ -956,6 +1018,10 @@ export type VersionSummary = {
      * Created At
      */
     created_at: string;
+    /**
+     * Tag dans le dépôt d'origine : « present », « moved » (il désigne un autre commit) ou « removed ». La version publiée et sa source archivée ne changent jamais.
+     */
+    upstream: UpstreamState;
     build_status: JobStatus | null;
     /**
      * Validated
@@ -1020,6 +1086,10 @@ export type AddPieceData = {
 
 export type AddPieceErrors = {
     /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
      * URL refusée.
      */
     422: ErrorOut;
@@ -1066,6 +1136,10 @@ export type GetPieceBySlugErrors = {
      */
     404: ErrorOut;
     /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -1100,6 +1174,10 @@ export type GetPieceErrors = {
      */
     404: ErrorOut;
     /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -1133,6 +1211,10 @@ export type ListVersionsErrors = {
      * Introuvable.
      */
     404: ErrorOut;
+    /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
     /**
      * Validation Error
      */
@@ -1173,6 +1255,10 @@ export type GetVersionErrors = {
      * Introuvable.
      */
     404: ErrorOut;
+    /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
     /**
      * Validation Error
      */
@@ -1295,6 +1381,10 @@ export type DownloadFileErrors = {
      */
     404: ErrorOut;
     /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
      * Validation Error
      */
     422: HttpValidationError;
@@ -1337,6 +1427,56 @@ export type ListPieceJobsResponses = {
 };
 
 export type ListPieceJobsResponse = ListPieceJobsResponses[keyof ListPieceJobsResponses];
+
+export type PieceHookData = {
+    body?: never;
+    path: {
+        /**
+         * Host
+         */
+        host: string;
+        /**
+         * Owner
+         */
+        owner: string;
+        /**
+         * Repo
+         */
+        repo: string;
+    };
+    query?: never;
+    url: '/hooks/{host}/{owner}/{repo}';
+};
+
+export type PieceHookErrors = {
+    /**
+     * Introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PieceHookError = PieceHookErrors[keyof PieceHookErrors];
+
+export type PieceHookResponses = {
+    /**
+     * Test de la forge (ping).
+     */
+    200: HookOut;
+    /**
+     * Successful Response
+     */
+    202: HookOut;
+};
+
+export type PieceHookResponse = PieceHookResponses[keyof PieceHookResponses];
 
 export type GetJobData = {
     body?: never;

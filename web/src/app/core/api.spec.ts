@@ -69,3 +69,12 @@ describe('client de l’API', () => {
     }
   });
 });
+
+describe('ApiError', () => {
+  it('distingue une pièce introuvable d’une pièce retirée', () => {
+    expect(new ApiError(404, 'x').notFound).toBe(true);
+    expect(new ApiError(410, 'x').gone).toBe(true);
+    expect(new ApiError(410, 'x').notFound).toBe(false);
+    expect(new ApiError(502, 'x').gone).toBe(false);
+  });
+});

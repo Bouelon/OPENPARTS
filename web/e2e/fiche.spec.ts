@@ -28,6 +28,24 @@ test.describe('fiche d’une pièce', () => {
     }
   });
 
+  test('source archivée et webhook pour les auteurs', async ({ page, request }) => {
+    await page.goto(CROCHET);
+    const source = page.getByRole('link', { name: 'Télécharger la source de cette version' });
+    const href = await source.evaluate((a) => (a as HTMLAnchorElement).href);
+    expect(href).toMatch(/\/api\/files\/[0-9a-f-]+\/crochet-mural-v2\.0\.0-source\.tar\.gz$/);
+    const archive = await request.get(href);
+    expect(archive.status()).toBe(200);
+    expect([...(await archive.body()).subarray(0, 2)]).toEqual([0x1f, 0x8b]); // gzip
+    // Dépôt joignable : pas d'avertissement, lien vers le dépôt d'origine.
+    await expect(page.getByText('Le dépôt d\'origine est introuvable')).toHaveCount(0);
+    await expect(page.locator('.source a[rel="noopener"]')).toHaveText('git-examples/openparts/crochet-mural');
+
+    await page.getByText('Vous êtes l\'auteur ?').click();
+    await expect(page.locator('.hook__url')).toHaveText(
+      'http://localhost:8080/api/hooks/git-examples/openparts/crochet-mural',
+    );
+  });
+
   test('menu « Ouvrir dans le trancheur »', async ({ page }) => {
     await page.goto(CROCHET);
     const threemf = await page.getByRole('link', { name: 'Télécharger le 3MF' }).getAttribute('href');

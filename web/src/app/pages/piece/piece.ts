@@ -27,6 +27,7 @@ import {
   formatVolume,
 } from '../../core/format';
 import { Seo } from '../../core/seo';
+import { upstreamBadge } from '../../core/upstream';
 import { Icon } from '../../shared/icon';
 import { ValidationBadge } from '../../shared/validation-badge';
 import { SlicerMenu } from './slicer-menu';
@@ -99,7 +100,13 @@ export class PiecePage {
   protected readonly files = computed(() => {
     const files = this.version()?.files ?? [];
     const byKind = (kind: FileOut['kind']): FileOut | null => files.find((f) => f.kind === kind) ?? null;
-    return { stl: byKind('stl'), threemf: byKind('3mf'), png: byKind('png'), all: files };
+    return {
+      stl: byKind('stl'),
+      threemf: byKind('3mf'),
+      png: byKind('png'),
+      source: byKind('source'),
+      built: files.filter((f) => f.kind !== 'source'),
+    };
   });
 
   protected readonly facts = computed(() => {
@@ -163,7 +170,15 @@ export class PiecePage {
     return license && SPDX_ID.test(license) ? `https://spdx.org/licenses/${license}.html` : null;
   });
 
+  /** Le dépôt d'origine ne répond plus depuis plusieurs vérifications. */
+  protected readonly sourceMissing = computed(() => this.view()?.piece.source.status === 'missing');
+  protected readonly missingSince = computed(() => {
+    const since = this.view()?.piece.source.unreachable_since;
+    return since ? ` depuis le ${formatDate(since)}` : '';
+  });
+
   protected readonly typeLabels = PARAMETER_TYPES;
+  protected readonly upstreamBadge = upstreamBadge;
   protected readonly formatDate = formatDate;
   protected readonly formatBytes = formatBytes;
 
@@ -182,10 +197,14 @@ export class PiecePage {
         });
       } else if (data.state === 'error') {
         if (this.response) {
-          this.response.status = data.error.notFound ? 404 : 502;
+          this.response.status = data.error.notFound ? 404 : data.error.gone ? 410 : 502;
         }
         seo.set({
-          title: data.error.notFound ? 'Pièce introuvable' : 'Erreur',
+          title: data.error.notFound
+            ? 'Pièce introuvable'
+            : data.error.gone
+              ? 'Pièce retirée'
+              : 'Erreur',
           description: 'Cette pièce n’existe pas ou plus dans le catalogue.',
           path: '/',
           noindex: true,
