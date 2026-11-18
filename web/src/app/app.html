@@ -1,0 +1,44 @@
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<header class="site-header">
+  <div class="page site-header__inner">
+    <a class="brand" routerLink="/" aria-label="OpenParts, accueil">
+      <op-icon class="brand__mark" name="cube" />
+      <span class="brand__name">OpenParts</span>
+    </a>
+    <nav class="site-nav" aria-label="Navigation principale">
+      <a
+        routerLink="/recherche"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+        class="site-nav__link"
+        >Catalogue</a
+      >
+    </nav>
+    @if (showHeaderSearch()) {
+      <div class="site-header__search">
+        <op-search-box size="compact" inputId="recherche-en-tete" placeholder="Rechercher une pièce" />
+      </div>
+    }
+  </div>
+</header>
+
+<main id="contenu" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div class="page site-footer__inner">
+    <p>
+      <strong>OpenParts</strong> : pièces imprimables en 3D, construites et vérifiées à partir de
+      leur code source.
+    </p>
+    <ul class="site-footer__links">
+      <li>
+        <a [href]="config.sourceUrl" rel="noopener">Code source de la plateforme (AGPL-3.0)</a>
+      </li>
+      <li><a [href]="config.sourceUrl + '/blob/main/THIRD_PARTY.md'" rel="noopener">Logiciels tiers</a></li>
+      <li><a href="/api/docs">API</a></li>
+    </ul>
+  </div>
+</footer>
