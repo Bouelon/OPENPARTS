@@ -36,6 +36,12 @@ x-openparts-env: &openparts-env
   # Comptes : clé de signature et forges de connexion (vides : connexion désactivée).
   OPENPARTS_SECRET_KEY: ${OPENPARTS_SECRET_KEY:-}
   OPENPARTS_OAUTH_PROVIDERS: ${OPENPARTS_OAUTH_PROVIDERS:-[]}
+  # Limite de débit par adresse IP (compteurs dans Valkey).
+  OPENPARTS_RATE_LIMIT_ENABLED: ${OPENPARTS_RATE_LIMIT_ENABLED:-true}
+  OPENPARTS_RATE_LIMIT_READ_PER_MIN: ${OPENPARTS_RATE_LIMIT_READ_PER_MIN:-300}
+  OPENPARTS_RATE_LIMIT_WRITE_PER_HOUR: ${OPENPARTS_RATE_LIMIT_WRITE_PER_HOUR:-30}
+  OPENPARTS_RATE_LIMIT_AUTH_PER_MIN: ${OPENPARTS_RATE_LIMIT_AUTH_PER_MIN:-20}
+  OPENPARTS_RATE_LIMIT_HOOK_PER_MIN: ${OPENPARTS_RATE_LIMIT_HOOK_PER_MIN:-120}
   # Hôtes de développement (HTTP, réseau interne) : vide par défaut, « git-examples » pour make e2e.
   OPENPARTS_INSECURE_GIT_HOSTS: ${OPENPARTS_INSECURE_GIT_HOSTS:-}
 
@@ -230,6 +236,9 @@ services:
       OPENPARTS_SOURCE_URL: ${OPENPARTS_SOURCE_URL:-https://github.com/Bouelon/OPENPARTS}
       # Hôtes acceptés par le rendu serveur (protection contre les requêtes forgées).
       NG_ALLOWED_HOSTS: ${NG_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      # Adresse du visiteur transmise par Caddy, puis par le rendu serveur à l'API
+      # (limite de débit par visiteur). Le site n'est joignable que par Caddy.
+      NG_TRUST_PROXY_HEADERS: x-forwarded-for
     <<: *hardening
     depends_on:
       api:

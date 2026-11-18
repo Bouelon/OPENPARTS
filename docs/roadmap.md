@@ -21,6 +21,8 @@
       déclarés par l'administrateur), preuve de gestion d'un dépôt par la
       forge ou par un tag (toute forge), relecture, retrait et republication
       par l'auteur, relation de fork sur la fiche. *Terminée.*
+   3. *Limite de débit* par adresse IP devant l'API, adresse du visiteur
+      transmise par Caddy et par le rendu serveur. *Terminée.*
 
 ## Hors périmètre du MVP
 
@@ -73,8 +75,6 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
   chaque dépôt soumis à [Software Heritage](https://www.softwareheritage.org/)
   (« Save code now »), l'archive mondiale du code source, pour une copie
   indépendante d'OpenParts.
-- **Limite de débit** devant l'API (webhooks, ajout de pièces), par adresse,
-  avant l'ouverture publique.
 - **Dépôts sous un sous-chemin** (`https://exemple.org/git/propriétaire/dépôt`) :
   le MVP exige `/propriétaire/dépôt` à la racine de la forge.
 - **Profils d'imprimante** : estimations de temps et de filament par modèle

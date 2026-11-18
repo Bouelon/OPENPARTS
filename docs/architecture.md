@@ -326,6 +326,51 @@ connues d'une pièce nouvellement indexée lui sont reliées. La fiche montre
 l'origine (lien interne, ou lien externe si elle n'est pas au catalogue) et
 la liste des dérivées publiées.
 
+## Limite de débit
+
+Chaque adresse IP a un plafond par catégorie de requêtes, compté dans Valkey
+(fenêtres fixes, partagées entre les instances de l'API) :
+
+| Catégorie | Requêtes | Plafond par défaut | Variable |
+|---|---|---|---|
+| Lectures | catalogue, recherche, fiches, `/files` | 300 par minute | `OPENPARTS_RATE_LIMIT_READ_PER_MIN` |
+| Écritures | `POST /pieces`, gestion, déconnexion | 30 par heure | `OPENPARTS_RATE_LIMIT_WRITE_PER_HOUR` |
+| Connexion | départs et retours OAuth | 20 par minute | `OPENPARTS_RATE_LIMIT_AUTH_PER_MIN` |
+| Webhooks | `POST /hooks/…` | 120 par minute | `OPENPARTS_RATE_LIMIT_HOOK_PER_MIN` |
+
+Au-delà : réponse 429, en-tête `Retry-After`, message en français. Les sondes
+de santé ne sont jamais limitées. Les webhooks ont un plafond large par
+adresse, car une forge comme GitHub envoie ceux de nombreux dépôts depuis peu
+d'adresses ; la protection fine est par pièce (une indexation en attente,
+délai minimal entre deux).
+
+**Adresse du client.** L'API est derrière Caddy, et le rendu serveur du site
+l'appelle pour le compte des visiteurs :
+
+```text
+visiteur ──▶ Caddy ──X-Forwarded-For: visiteur──▶ web (rendu) ──même en-tête──▶ API
+                   └─────────────X-Forwarded-For: visiteur─────────────────────▶ API
+```
+
+- Caddy remplace l'en-tête `X-Forwarded-For` reçu du client par son adresse
+  réelle (aucun proxy de confiance configuré chez lui) : un client ne peut pas
+  choisir son compteur ;
+- le serveur de rendu recopie l'en-tête dans ses appels à l'API ; Angular
+  l'accepte grâce à `NG_TRUST_PROXY_HEADERS=x-forwarded-for` (le site n'est
+  joignable que par Caddy) ;
+- l'API ne croit l'en-tête que s'il vient d'un proxy de confiance
+  (`OPENPARTS_TRUSTED_PROXIES`, réseaux privés par défaut), et retient
+  l'adresse la plus à droite qui n'en soit pas un. Une requête dont toute la
+  chaîne est interne (sondes, développement local) n'est pas limitée ;
+- les adresses IPv6 sont comptées par réseau /64.
+
+Si Valkey ne répond pas, les requêtes passent, avec un avertissement dans le
+journal : mieux vaut un site ouvert qu'un site arrêté. Les téléchargements
+eux-mêmes (URL signées, servies par le stockage) ne passent pas par l'API :
+seul le lien `/files/…` qui y mène est compté. Derrière un autre proxy (CDN,
+répartiteur de charge), ajoutez ses adresses à `OPENPARTS_TRUSTED_PROXIES` et
+configurez-le pour qu'il transmette l'adresse du client.
+
 ## Données
 
 | Table | Contenu |
@@ -467,9 +512,9 @@ La configuration refuse de démarrer s'ils sont définis en production.
   production, utiliser gVisor (`runsc`) ou des machines dédiées aux builds.
 - Le webhook n'est pas authentifié : n'importe qui peut demander la relecture
   d'une pièce enregistrée. C'est sans effet sur le contenu (les tags sont
-  relus dans le dépôt) et borné (une indexation en attente par pièce, délai
-  minimal entre deux) ; une limite de débit par adresse, devant l'API,
-  reste à ajouter avant l'ouverture publique.
+  relus dans le dépôt) et borné : une indexation en attente par pièce, délai
+  minimal entre deux, et limite de débit par adresse (voir « Limite de
+  débit »).
 
 ## Choix techniques de la phase 2
 
