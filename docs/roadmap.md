@@ -11,15 +11,23 @@
    par URL signée, recherche Meilisearch (texte et filtres). *Terminée.*
 4. **Frontend** : Angular avec rendu serveur, visionneuse three.js, mise en
    page mobile d'abord, « Ouvrir dans le trancheur ». *Terminée.*
-5. **Comptes et webhooks** : OAuth GitHub, reconstruction à chaque nouveau
-   tag, relation de fork sur la fiche.
+5. **Forges, comptes et webhooks**, en deux étapes :
+   1. *Toutes les forges et mémoire des pièces* : toute forge publique en
+      https (GitHub, GitLab, Codeberg, Forgejo et Gitea auto-hébergés…),
+      webhook générique et vérification périodique des tags, archive de la
+      source de chaque version, état du dépôt d'origine et des tags sur la
+      fiche, retrait d'une pièce par l'administrateur. *Terminée.*
+   2. *Comptes et forks* : connexion OAuth (GitHub, GitLab.com, Codeberg, et
+      les instances Forgejo, Gitea ou GitLab déclarées par l'administrateur),
+      preuve de propriété d'un dépôt, retrait demandé par l'auteur lui-même,
+      relation de fork sur la fiche.
 
 ## Hors périmètre du MVP
 
 Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
 
 - **Forge git intégrée** : héberger les dépôts sur la plateforme au lieu de
-  pointer vers GitHub, GitLab ou Codeberg.
+  pointer vers la forge de chaque auteur (GitHub, GitLab, Codeberg, Forgejo…).
 - **Interactions sociales** : commentaires, likes, favoris, suivi d'auteurs.
 - **Paiement** : pièces payantes, dons, rémunération des auteurs.
 - **Autres moteurs CAO** : CadQuery et build123d. Ils exécutent du Python
@@ -56,5 +64,13 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
     l'utilisateur (côté serveur, ou dans son trancheur) ;
   - sécurité : confirmation explicite avant toute impression, jamais
     d'impression déclenchée sans l'utilisateur devant la machine.
+- **Deuxième mémoire chez Software Heritage** : demander l'archivage de
+  chaque dépôt soumis à [Software Heritage](https://www.softwareheritage.org/)
+  (« Save code now »), l'archive mondiale du code source, pour une copie
+  indépendante d'OpenParts.
+- **Limite de débit** devant l'API (webhooks, ajout de pièces), par adresse,
+  avant l'ouverture publique.
+- **Dépôts sous un sous-chemin** (`https://exemple.org/git/propriétaire/dépôt`) :
+  le MVP exige `/propriétaire/dépôt` à la racine de la forge.
 - **Profils d'imprimante** : estimations de temps et de filament par modèle
   d'imprimante et par matière (le MVP utilise un profil générique PLA).

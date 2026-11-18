@@ -279,7 +279,7 @@ Une palette d'outil : blanc et gris ardoise pour la structure, un bleu franc pou
 
 ### Tertiary
 - **Vert validée** (`success`, sur `success-soft`) : verdict « Validée » et liste des contrôles réussis.
-- **Ambre à vérifier** (`warning`, sur `warning-soft`) : verdict « À vérifier », problèmes détectés, avis et erreurs de chargement.
+- **Ambre à vérifier** (`warning`, sur `warning-soft`) : verdict « À vérifier », problèmes détectés, avis (dépôt d'origine introuvable, tag déplacé ou supprimé) et erreurs de chargement.
 - **Rouge échec** (`danger`, sur `danger-soft`) : réservé à l'échec franc ; défini avec son badge mais pas encore employé dans les écrans livrés.
 
 ### Neutral
@@ -369,6 +369,7 @@ Une seule famille de formes, sobre et ferme.
 ### Badges
 - **Style:** rectangle à coins de 6 px, 0,8125rem en 600, fond doux et texte foncé de la même teinte.
 - **Verdicts:** « Validée » (vert, coche), « À vérifier » (ambre, triangle), « Non validée » (neutre, sans icône). Le badge neutre sert aussi à la licence et à « Dernière ».
+- **État du tag:** « Tag déplacé » et « Tag supprimé » en ambre, dans l'historique des versions ; l'explication complète suit l'étiquette, masquée à l'écran et lue par les lecteurs d'écran. Rien n'est affiché pour un tag présent.
 
 ### Cards / Containers
 - **Corner Style:** 8 px, contenu rogné.
@@ -395,6 +396,11 @@ La liste de faits mesurés est la preuve du produit : grille deux colonnes (libe
 
 ### Visionneuse 3D (Signature)
 Scène carrée à coins de 8 px et filet, fond gris plateau, pièce en bleu acier sur une grille de plateau tracée avec les deux gris de filet. Une affiche (la vignette PNG) occupe la scène jusqu'au chargement puis s'efface en 250 ms. Légende d'usage en body-sm et bouton secondaire Recentrer sous la scène.
+
+### Mémoire des pièces
+- **Dépôt introuvable:** avis ambre en tête de fiche, une phrase qui rassure (la pièce reste imprimable et téléchargeable) ; le nom du dépôt n'est plus un lien.
+- **Source archivée:** lien texte « Télécharger la source de cette version » sous la ligne Source, suivi de la taille et du format en encre douce. Proposé même si le build a échoué.
+- **Webhook pour les auteurs:** divulgation `<details>` fermée sous l'historique des versions, résumé en lien bleu de 44 px de haut ; adresse en monospace sur fond brume, filet et coins de 6 px, sélectionnable d'un clic.
 
 ### Icons
 Jeu d'icônes au trait dessinées pour OpenParts : grille 24 × 24, trait 1,75, extrémités et jonctions arrondies, couleur héritée du texte, 18 px par défaut (14–15 px dans les badges et faits, 24–32 px pour la marque et les états vides). Décoratives : toujours doublées d'un libellé.

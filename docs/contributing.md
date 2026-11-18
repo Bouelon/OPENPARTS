@@ -38,6 +38,14 @@ n'est pas construite (`docker compose build sandbox-openscad`).
 make e2e   # pile complète + les 3 pièces d'exemple, de l'URL aux fichiers
 ```
 
+Commandes d'administration, dans le conteneur de l'API :
+
+```sh
+docker compose exec api openparts-admin retirer github.com/atelier/cale --raison "demande de l'auteur"
+docker compose exec api openparts-admin republier github.com/atelier/cale
+docker compose exec api openparts-search reindex
+```
+
 ### Site (web/)
 
 ```sh

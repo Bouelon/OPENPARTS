@@ -44,6 +44,7 @@ depuis le dépôt git et le manifeste.
 |---|---|---|
 | `api` | API HTTP (FastAPI), documentation OpenAPI sur `/docs` | `infra/python.Dockerfile`, cible `api` |
 | `worker` | Tâches Dramatiq : indexation, build, validation | `infra/python.Dockerfile`, cible `worker` |
+| `scheduler` | Relit régulièrement les tags de chaque pièce (forges sans webhook, dépôts disparus) | image `worker` |
 | `runner` | Exécute les builds dans des conteneurs jetables ; seul à parler à Docker | image `worker` |
 | `socket-proxy` | Filtre l'API Docker : conteneurs uniquement | `linuxserver/socket-proxy:3.4.7` |
 | `sandbox-openscad` | Image du conteneur de build (construite, puis arrêtée) | `infra/sandbox/openscad` |
@@ -68,7 +69,8 @@ api/src/openparts/
   repo_url.py      validation des URL de dépôt, résolution DNS vérifiée
   search.py        index Meilisearch (réglages, mises à jour, recherche)
   queue.py         file Dramatiq partagée (envoi par nom d'acteur)
-  services/        catalogue, enregistrement des pièces, jobs, conventions des fichiers
+  services/        catalogue, enregistrement des pièces, vérifications, jobs, fichiers
+  admin_cli.py     commande openparts-admin (retrait d'une pièce)
   storage.py       stockage S3, URL signées
   health.py        vérifications de santé des dépendances
   api/             application FastAPI, routes et schémas
@@ -76,8 +78,10 @@ api/migrations/    migrations Alembic
 worker/src/openparts_worker/
   actors.py        acteurs Dramatiq (index_piece, build_version, validate_version)
   jobs.py          cycle de vie d'un job : statut, journal, erreurs lisibles
-  indexing.py      une version par tag git
-  building.py      build OpenSCAD, envoi des fichiers
+  indexing.py      une version par tag git, source archivée, état du dépôt
+  archive.py       archive reproductible de la source (tar.gz), extraction contrôlée
+  building.py      build OpenSCAD depuis la source archivée, envoi des fichiers
+  scheduler.py     vérification périodique des dépôts
   validation.py    trimesh, puis PrusaSlicer
   git.py           accès git (sous-processus isolé : gitfetch.py)
   sandbox.py       client du runner
@@ -93,25 +97,32 @@ avec un seul fichier de verrouillage, `uv.lock`.
 ## De l'URL aux fichiers
 
 ```text
-POST /pieces ──▶ job index ──▶ une Version par nouveau tag ──▶ job build ──▶ job validate
-                                (manifeste validé)              (OpenSCAD)    (trimesh, PrusaSlicer)
+POST /pieces ─┐
+webhook ──────┼─▶ job index ──▶ une Version par nouveau tag ──▶ job build ──▶ job validate
+planificateur ┘   (tags lus)    (manifeste validé,              (OpenSCAD,    (trimesh,
+                                 source archivée)                sans réseau)  PrusaSlicer)
 ```
 
 1. **`POST /pieces`** valide l'URL, crée la pièce si besoin et met en file un
    job `index`. Si une indexation est déjà en attente ou en cours, elle est
    renvoyée telle quelle (réponse 200 au lieu de 202).
-2. **Indexation** (`index_piece`) : liste des tags distants ; chaque tag de
-   version (`v1.2.0` ou `1.2.0`) pas encore connu est cloné en profondeur 1.
-   Le manifeste est validé, sa `version` doit être celle du tag et son point
-   d'entrée doit exister. Chaque tag valide donne une `Version` (immuable) et
-   un job `build`. Les erreurs sont rapportées tag par tag dans le résultat.
-   Au plus `OPENPARTS_MAX_TAGS_PER_INDEX` nouveaux tags (les plus récents) par
-   indexation.
-3. **Build** (`build_version`) : nouveau clone du tag, dont le commit doit
-   être celui enregistré (un tag déplacé est refusé), puis OpenSCAD dans le
-   bac à sable avec les valeurs par défaut des paramètres. Le STL (moteur
-   Manifold) est produit d'abord ; le 3MF et la vignette PNG (512 × 512, rendu
-   sans écran) en sont dérivés. Les fichiers sont contrôlés (présence, taille),
+2. **Indexation** (`index_piece`) : liste des tags distants ; le contact,
+   réussi ou non, est enregistré sur la pièce (voir « Mémoire des pièces »).
+   L'état du tag de chaque version connue est mis à jour (présent, déplacé,
+   supprimé). Chaque tag de version (`v1.2.0` ou `1.2.0`) pas encore connu est
+   cloné en profondeur 1. Le manifeste est validé, sa `version` doit être
+   celle du tag et son point d'entrée doit exister. Chaque tag valide donne
+   une `Version` (immuable), l'**archive de sa source** dans le stockage
+   objet et un job `build`. Les erreurs sont rapportées tag par tag dans le
+   résultat. Au plus `OPENPARTS_MAX_TAGS_PER_INDEX` nouveaux tags (les plus
+   récents) par indexation.
+3. **Build** (`build_version`) : la source archivée est extraite (empreinte
+   SHA-256 vérifiée, mêmes contrôles qu'après un clone), puis OpenSCAD tourne
+   dans le bac à sable avec les valeurs par défaut des paramètres. Le build ne
+   contacte jamais le dépôt : il construit exactement l'arbre indexé, même si
+   le tag a été déplacé ou le dépôt supprimé depuis. Le STL (moteur Manifold)
+   est produit d'abord ; le 3MF et la vignette PNG (512 × 512, rendu sans
+   écran) en sont dérivés. Les fichiers sont contrôlés (présence, taille),
    envoyés dans le stockage et enregistrés comme `Artifact`.
 4. **Validation** (`validate_version`) : trimesh mesure le STL (étanchéité,
    orientation des faces, volume, surface, dimensions, triangles) et vérifie
@@ -126,7 +137,66 @@ Chaque job a un statut, un journal horodaté (tronqué au milieu au-delà de
 fichiers produits, avec une URL de téléchargement signée (15 min par défaut).
 
 Les jobs ne sont pas relancés automatiquement : un job en échec se relance en
-renvoyant `POST /pieces`.
+renvoyant `POST /pieces` (ou par le webhook).
+
+## Forges et nouveaux tags
+
+OpenParts n'héberge pas les dépôts : chaque auteur garde le sien sur la forge
+de son choix (GitHub, GitLab, Codeberg, Forgejo ou Gitea auto-hébergé…).
+Toute forge publique en https est acceptée (`OPENPARTS_ALLOWED_GIT_HOSTS=*`,
+valeur par défaut) ; une liste restreint le choix, et
+`OPENPARTS_BLOCKED_GIT_HOSTS` écarte une instance abusive (sous-domaines
+compris). La forge doit être joignable depuis Internet : une instance visible
+seulement chez soi ne peut pas être lue, l'auteur publie alors un miroir sur
+une forge publique.
+
+Les nouveaux tags sont détectés de deux façons, qui marchent pour toutes les
+forges :
+
+- **webhook** (`POST /hooks/{hôte}/{propriétaire}/{dépôt}`, adresse affichée
+  sur la fiche) : instantané. Ce n'est qu'un signal « relis le dépôt » : son
+  contenu n'est pas lu et n'a pas besoin d'être signé, puisque la plateforme
+  relit elle-même les tags dans le dépôt, seule source de vérité. Un appel
+  forgé ne peut rien publier. Les indexations ne s'empilent pas : une seule
+  en attente par pièce ; une demande reçue pendant une indexation en cours
+  est relancée à la fin de celle-ci (pour ne pas manquer un tag poussé
+  entre-temps), et deux indexations déclenchées ainsi sont espacées d'au
+  moins `OPENPARTS_HOOK_COOLDOWN_S` (message différé de Dramatiq) ;
+- **vérification périodique** (service `scheduler`) : chaque pièce publiée
+  sans indexation depuis `OPENPARTS_RECHECK_INTERVAL_H` (6 h) est relue, les
+  moins récemment vérifiées d'abord, `OPENPARTS_RECHECK_BATCH` au plus par
+  passage. Un verrou PostgreSQL garantit qu'une seule instance travaille. Le
+  planificateur ne parle qu'à la base et à la file, jamais aux forges.
+
+## Mémoire des pièces
+
+La source reste chez l'auteur ; OpenParts en garde une copie pour que le
+catalogue ne perde rien si un dépôt disparaît.
+
+- **Archive de la source** : à l'indexation, l'arbre du dépôt au tag (sans
+  historique git, après contrôles de taille et de liens) est archivé en
+  `tar.gz` reproductible (ordre, dates et propriétaires fixes : même arbre,
+  même empreinte). Clé : `pieces/<pièce>/<version>/source.tar.gz`, fichier de
+  type `source`. Elle se télécharge depuis la fiche, et le build part d'elle.
+  Les versions indexées avant l'archivage des sources sont archivées au
+  passage suivant, si leur tag désigne toujours le même commit.
+- **État du dépôt d'origine** : chaque indexation note le dernier contact
+  réussi (`checked_at`) ou compte l'échec (`check_failures`,
+  `unreachable_since`). Après `OPENPARTS_SOURCE_MISSING_AFTER` échecs de
+  suite (3, soit 12 à 18 h sans réponse avec la vérification périodique), la
+  fiche indique que le dépôt d'origine est introuvable. La pièce reste
+  publiée, avec la source archivée de chaque version. Le premier contact
+  réussi efface l'avertissement.
+- **État des tags** (`versions.upstream`) : `present`, `moved` (le tag
+  désigne un autre commit) ou `removed`. Une version publiée ne change
+  jamais : un tag réécrit ne la remplace pas ; publiez un nouveau tag.
+- **Retrait** : supprimer son dépôt ne retire pas une pièce, puisque sa
+  licence permet de la redistribuer (les licences « pas de modification »
+  sont refusées). Le retrait se fait sur demande de l'auteur ou sur demande
+  légale, par `openparts-admin retirer hôte/propriétaire/dépôt --raison "…"`
+  (`republier` l'annule). Une pièce retirée disparaît de la liste et de la
+  recherche ; sa fiche, ses versions et ses fichiers répondent 410, et elle
+  n'est plus indexée. Ses données restent en base.
 
 ## Consultation (API)
 
@@ -203,10 +273,10 @@ les sites qu'il a approuvés : le menu le dit et propose le téléchargement.
 
 | Table | Contenu |
 |---|---|
-| `pieces` | Un dépôt git, identifié par `hôte/propriétaire/dépôt` (URL unique). Nom, description, licence et tags recopiés de la dernière version. Lien de fork. |
-| `versions` | Une version par tag git : tag, semver, SHA du commit, manifeste validé (JSONB). Tag et semver uniques par pièce. |
+| `pieces` | Un dépôt git, identifié par `hôte/propriétaire/dépôt` (URL unique). Nom, description, licence et tags recopiés de la dernière version. Lien de fork. Suivi du dépôt (dernier contact, échecs de suite, vérification demandée) et retrait éventuel (date, raison). |
+| `versions` | Une version par tag git : tag, semver, SHA du commit, manifeste validé (JSONB), état du tag dans le dépôt d'origine. Tag et semver uniques par pièce. |
 | `build_jobs` | Une tâche (`index`, `build`, `validate`), son statut (`queued`, `running`, `succeeded`, `failed`), son journal, son erreur lisible et son résultat structuré. Un build ou une validation exige une version. |
-| `artifacts` | Un fichier produit (`stl`, `3mf`, `png`) : clé dans le stockage objet, taille, SHA-256, empreinte des paramètres utilisés. |
+| `artifacts` | Un fichier produit (`stl`, `3mf`, `png`) ou l'archive de la source d'une version (`source`) : clé dans le stockage objet, taille, SHA-256, empreinte des paramètres utilisés. |
 
 Clé de stockage : `pieces/<pièce>/<version>/<empreinte des paramètres>/piece.<ext>`.
 L'empreinte des paramètres (`parameters_hash`, SHA-256 du JSON canonique des
@@ -277,9 +347,11 @@ Chaque build et chaque tranchage tournent dans un conteneur jetable :
 ### Accès aux dépôts git
 
 - **URL validée** à l'ajout et revalidée à chaque job : `https` obligatoire,
-  hôte dans `OPENPARTS_ALLOWED_GIT_HOSTS` (github.com, gitlab.com,
-  codeberg.org par défaut), ni identifiants, ni port, ni paramètres, ni
-  fragment, chemin `/propriétaire/dépôt` ;
+  nom de domaine public (ni adresse IP, ni nom local comme `localhost`,
+  `nas.lan` ou `*.home.arpa`), forge autorisée (`OPENPARTS_ALLOWED_GIT_HOSTS` :
+  toute forge publique par défaut, ou une liste) et non bloquée
+  (`OPENPARTS_BLOCKED_GIT_HOSTS`), ni identifiants, ni port, ni paramètres,
+  ni fragment, chemin `/propriétaire/dépôt` ;
 - **résolution DNS vérifiée** : toutes les adresses de l'hôte doivent être
   publiques (ni privées, ni locales, ni réservées, ni `169.254.169.254`), puis
   l'adresse vérifiée est **imposée** au client git : pas de « DNS rebinding »,
@@ -291,7 +363,17 @@ Chaque build et chaque tranchage tournent dans un conteneur jetable :
 - **arborescence contrôlée** après clone : taille totale
   (`OPENPARTS_REPO_MAX_SIZE_MB`), 5 000 fichiers au plus, **liens symboliques
   refusés** (un `piece.yaml` pointant vers un fichier du worker ne peut pas
-  être lu) ; le dossier `.git` est supprimé avant le build.
+  être lu) ; le dossier `.git` est supprimé avant l'archivage ;
+- **archive de la source extraite sous contrôle** avant le build : empreinte
+  SHA-256 vérifiée, fichiers et dossiers ordinaires seulement (ni lien, ni
+  périphérique), aucun chemin absolu ni `..`, mêmes limites de taille et de
+  nombre de fichiers qu'après un clone.
+
+L'ouverture à toutes les forges ne change pas la protection du réseau
+interne : elle repose sur la résolution DNS vérifiée et imposée, pas sur la
+liste des hôtes. Le risque nouveau est l'abus (une instance qui sert des
+dépôts énormes ou lents) : il est borné par les limites de taille et de
+durée, et `OPENPARTS_BLOCKED_GIT_HOSTS` écarte l'instance.
 
 Les hôtes de développement (`OPENPARTS_INSECURE_GIT_HOSTS`) acceptent HTTP,
 un port et le réseau interne ; ils servent aux dépôts d'exemple et aux tests.
@@ -323,6 +405,11 @@ La configuration refuse de démarrer s'ils sont définis en production.
   seulement avec son jeton.
 - En développement, le conteneur de build partage le noyau de l'hôte. En
   production, utiliser gVisor (`runsc`) ou des machines dédiées aux builds.
+- Le webhook n'est pas authentifié : n'importe qui peut demander la relecture
+  d'une pièce enregistrée. C'est sans effet sur le contenu (les tags sont
+  relus dans le dépôt) et borné (une indexation en attente par pièce, délai
+  minimal entre deux) ; une limite de débit par adresse, devant l'API,
+  reste à ajouter avant l'ouverture publique.
 
 ## Choix techniques de la phase 2
 

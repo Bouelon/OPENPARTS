@@ -10,10 +10,13 @@ valide les fichiers produits et les expose dans un site de consultation.
 **La source paramétrique est la vérité** : les fichiers STL et 3MF ne sont
 qu'un cache, régénérable à tout moment.
 
-> **État : phase 4 (site).** Une URL de dépôt suffit : la plateforme indexe
-> chaque tag, construit la pièce dans un bac à sable, la valide et la publie
-> sur le site, avec visionneuse 3D, téléchargements et ouverture dans le
-> trancheur. Les comptes et webhooks arrivent en phase 5 (voir
+> **État : phase 5, étape 1 (toutes les forges, mémoire des pièces).** Une
+> URL de dépôt suffit, sur n'importe quelle forge publique : la plateforme
+> indexe chaque tag, archive sa source, construit la pièce dans un bac à
+> sable, la valide et la publie sur le site, avec visionneuse 3D,
+> téléchargements et ouverture dans le trancheur. Les nouveaux tags arrivent
+> par webhook ou par vérification périodique, et une pièce reste disponible
+> si son dépôt disparaît. Les comptes et les forks arrivent à l'étape 2 (voir
 > [la feuille de route](docs/roadmap.md)).
 
 ## Installation
@@ -63,7 +66,7 @@ docs/      architecture, guide du contributeur, feuille de route
 |---|---|
 | FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2 | API et modèle de données |
 | PostgreSQL 18 | Pièces, versions, jobs, fichiers produits |
-| Valkey 9 et Dramatiq 2 | File de tâches |
+| Valkey 9 et Dramatiq 2 | File de tâches, vérification périodique des dépôts |
 | Meilisearch | Recherche |
 | Garage (local), Cloudflare R2 (production) | Stockage objet S3 |
 | OpenSCAD 2026.11 (Manifold), trimesh, PrusaSlicer 2.9 | Build et validation, dans des conteneurs jetables |
@@ -74,7 +77,9 @@ Détails, modèle de données et sécurité : [docs/architecture.md](docs/archit
 
 ## Ajouter une pièce
 
-1. Créez un dépôt git public sur github.com, gitlab.com ou codeberg.org.
+1. Créez un dépôt git public sur la forge de votre choix : GitHub, GitLab,
+   Codeberg, ou votre propre instance Forgejo ou Gitea, pourvu qu'elle soit
+   joignable depuis Internet en https.
 2. Ajoutez votre fichier OpenSCAD, par exemple `src/piece.scad`. Les
    paramètres modifiables sont des variables de premier niveau.
 3. Ajoutez un fichier `piece.yaml` à la racine :
@@ -116,10 +121,25 @@ Détails, modèle de données et sécurité : [docs/architecture.md](docs/archit
    curl http://localhost:8080/api/jobs/<id du job>                # journal, résultat, liens de téléchargement
    ```
 
-   Chaque tag de version donne une version, construite (STL, 3MF, vignette
-   PNG) puis validée (étanchéité, dimensions, temps et filament estimés). Les
-   versions sont immuables : pour corriger, publiez un nouveau tag, puis
-   renvoyez la même requête `POST /pieces`.
+   Chaque tag de version donne une version : sa source est archivée, puis
+   elle est construite (STL, 3MF, vignette PNG) et validée (étanchéité,
+   dimensions, temps et filament estimés). Les versions sont immuables : pour
+   corriger, publiez un nouveau tag.
+
+7. Facultatif : pour qu'un nouveau tag soit publié aussitôt, ajoutez dans
+   les réglages du dépôt un webhook vers l'adresse affichée sur la fiche
+   (rubrique « Vous êtes l'auteur ? »), pour les événements « push » ou
+   « tag », sans secret :
+
+   ```text
+   https://<site>/api/hooks/github.com/vous/cale-de-porte
+   ```
+
+   Sans webhook, OpenParts relit le dépôt toutes les 6 heures.
+
+Si le dépôt disparaît, la pièce reste dans le catalogue : la source de chaque
+version est archivée et téléchargeable sur la fiche. Pour retirer une pièce,
+voir [docs/architecture.md](docs/architecture.md#mémoire-des-pièces).
 
 Des pièces complètes servent d'exemple dans [examples/](examples/).
 

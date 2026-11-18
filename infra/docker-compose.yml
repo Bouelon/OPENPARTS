@@ -26,7 +26,13 @@ x-openparts-env: &openparts-env
   OPENPARTS_BUILD_CPUS: ${OPENPARTS_BUILD_CPUS:-1}
   OPENPARTS_REPO_MAX_SIZE_MB: ${OPENPARTS_REPO_MAX_SIZE_MB:-50}
   OPENPARTS_ARTIFACT_MAX_SIZE_MB: ${OPENPARTS_ARTIFACT_MAX_SIZE_MB:-100}
-  OPENPARTS_ALLOWED_GIT_HOSTS: ${OPENPARTS_ALLOWED_GIT_HOSTS:-github.com,gitlab.com,codeberg.org}
+  # Forges acceptées : « * » pour toute forge publique, ou une liste ; forges bloquées.
+  OPENPARTS_ALLOWED_GIT_HOSTS: ${OPENPARTS_ALLOWED_GIT_HOSTS:-*}
+  OPENPARTS_BLOCKED_GIT_HOSTS: ${OPENPARTS_BLOCKED_GIT_HOSTS:-}
+  # Suivi des dépôts : vérification périodique des tags, webhooks, dépôt introuvable.
+  OPENPARTS_RECHECK_INTERVAL_H: ${OPENPARTS_RECHECK_INTERVAL_H:-6}
+  OPENPARTS_HOOK_COOLDOWN_S: ${OPENPARTS_HOOK_COOLDOWN_S:-60}
+  OPENPARTS_SOURCE_MISSING_AFTER: ${OPENPARTS_SOURCE_MISSING_AFTER:-3}
   # Hôtes de développement (HTTP, réseau interne) : vide par défaut, « git-examples » pour make e2e.
   OPENPARTS_INSECURE_GIT_HOSTS: ${OPENPARTS_INSECURE_GIT_HOSTS:-}
 
@@ -186,6 +192,28 @@ services:
         condition: service_healthy
       runner:
         condition: service_healthy
+    restart: unless-stopped
+
+  # Planificateur : relit régulièrement les tags de chaque pièce (forges sans webhook,
+  # dépôts disparus). Ne parle qu'à la base et à la file ; jamais aux forges.
+  scheduler:
+    image: openparts/worker:local
+    command: ["python", "-m", "openparts_worker.scheduler"]
+    environment: *openparts-env
+    <<: *hardening
+    healthcheck:
+      test: ["CMD", "python", "-m", "openparts_worker.scheduler", "--check"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+      worker:
+        condition: service_started
     restart: unless-stopped
 
   # Site public : Angular avec rendu côté serveur.

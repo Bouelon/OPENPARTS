@@ -6,8 +6,9 @@ Pour chaque pièce d'exemple servie par ``git-examples`` :
 1. ``POST /pieces`` avec l'URL du dépôt ;
 2. attente de la fin de tous les jobs (indexation, builds, validations) ;
 3. vérifications : tous les jobs ont réussi, chaque tag a donné une version
-   construite et validée, chaque fichier se télécharge via son URL signée et
-   son SHA-256 correspond.
+   construite et validée, avec sa source archivée ; chaque fichier se
+   télécharge via son URL signée et son SHA-256 correspond ;
+4. consultation, recherche, puis webhook (nouvelle lecture du dépôt).
 
 Aucune dépendance hors bibliothèque standard. Usage : ``make e2e``.
 """
@@ -77,6 +78,15 @@ def check_piece(name: str, versions: int) -> list[str]:
             problems.append(f"{name} : job {job['kind']} en échec : {job['error']}")
             print(detail["log"][-3000:], file=sys.stderr)
 
+    indexes = [request("GET", f"/jobs/{j['id']}") for j in jobs if j["kind"] == "index"]
+    sources = [a for job in indexes for a in job["artifacts"] if a["kind"] == "source"]
+    if len(sources) != versions:
+        problems.append(f"{name} : {len(sources)} source(s) archivée(s), {versions} attendue(s)")
+    for artifact in sources:
+        content = download(artifact["download_url"])
+        if hashlib.sha256(content).hexdigest() != artifact["sha256"] or content[:2] != b"\x1f\x8b":
+            problems.append(f"{name} : archive de la source incorrecte")
+
     builds = [request("GET", f"/jobs/{j['id']}") for j in jobs if j["kind"] == "build"]
     validations = [request("GET", f"/jobs/{j['id']}") for j in jobs if j["kind"] == "validate"]
     if len(builds) != versions or len(validations) != versions:
@@ -138,6 +148,18 @@ def check_catalog() -> list[str]:
     cale = request("GET", f"/pieces/{slugs['cale-de-porte']['id']}")
     if [v["tag"] for v in cale["versions"]] != ["v1.1.0", "v1.0.0"]:
         problems.append(f"catalogue : versions de la cale inattendues : {cale['versions']}")
+    if cale["source"]["status"] != "available" or {v["upstream"] for v in cale["versions"]} != {
+        "present"
+    }:
+        problems.append(f"catalogue : état du dépôt inattendu : {cale['source']}")
+    if "source" not in {f["kind"] for f in cale["latest"]["files"]}:
+        problems.append("catalogue : la source archivée n'est pas proposée sur la fiche")
+
+    # Webhook : n'importe quelle forge, sans secret ; une nouvelle lecture est programmée.
+    hook = cale["hook_url"].removeprefix(cale["hook_url"].split("/hooks/")[0])
+    answer = request("POST", hook, {"ref": "refs/tags/v1.1.0"})
+    if answer["status"] not in {"queued", "scheduled", "pending", "deferred"}:
+        problems.append(f"webhook : réponse inattendue : {answer}")
 
     def names(query: str) -> set[str]:
         return {i["slug"].rsplit("/", 1)[-1] for i in request("GET", f"/search?{query}")["items"]}
@@ -172,8 +194,8 @@ def main() -> int:
         print("\n".join(["ÉCHEC du test de bout en bout :", *problems]), file=sys.stderr)
         return 1
     print(
-        "test de bout en bout réussi : les 3 pièces sont construites, validées, "
-        "consultables, trouvables et téléchargeables"
+        "test de bout en bout réussi : les 3 pièces sont construites, validées, archivées, "
+        "consultables, trouvables et téléchargeables ; le webhook relance une lecture"
     )
     return 0
 
