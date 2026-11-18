@@ -6,6 +6,7 @@ Chaque requête compte dans une seule catégorie, avec son propre plafond :
 - ``read`` : lectures (catalogue, recherche, fiches, téléchargements) ;
 - ``write`` : ajout d'une pièce et actions qui modifient (plafond horaire) ;
 - ``auth`` : départs et retours de connexion OAuth ;
+- ``variant`` : demandes de variantes (personnalisateur, plafond horaire) ;
 - ``hook`` : webhooks des forges (une forge comme GitHub envoie depuis peu
   d'adresses pour beaucoup de dépôts : plafond large, la protection fine est
   par pièce, voir :func:`openparts.services.pieces.request_check`).
@@ -49,7 +50,7 @@ Receive = Callable[[], Awaitable[Message]]
 Send = Callable[[Message], Awaitable[None]]
 ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 
-Category = Literal["read", "write", "auth", "hook"]
+Category = Literal["read", "write", "auth", "hook", "variant"]
 KEY_PREFIX = "openparts:rl"
 IPV6_PREFIX = 64
 
@@ -79,6 +80,7 @@ def rules_from(settings: Settings) -> dict[Category, Rule]:
         "write": Rule(settings.rate_limit_write_per_hour, 3600),
         "auth": Rule(settings.rate_limit_auth_per_min, 60),
         "hook": Rule(settings.rate_limit_hook_per_min, 60),
+        "variant": Rule(settings.rate_limit_variant_per_hour, 3600),
     }
 
 
@@ -91,7 +93,7 @@ def category_of(method: str, path: str) -> Category | None:
     if path.startswith(("/auth/login/", "/auth/callback/")):
         return "auth"
     if method not in {"GET", "HEAD", "OPTIONS"}:
-        return "write"
+        return "variant" if path.endswith("/variants") else "write"
     return "read"
 
 

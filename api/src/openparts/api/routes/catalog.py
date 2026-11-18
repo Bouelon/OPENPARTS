@@ -27,7 +27,7 @@ from openparts.api.catalog_schemas import (
 )
 from openparts.api.deps import SessionDep, get_resources
 from openparts.api.schemas import ErrorOut
-from openparts.db.models import ArtifactKind, Piece
+from openparts.db.models import Artifact, ArtifactKind, BuildJob, Piece
 from openparts.manifest import analyze_license
 from openparts.services.accounts import managers
 from openparts.services.artifacts import download_filename
@@ -134,45 +134,64 @@ def version_summary(request: Request, state: VersionState) -> VersionSummary:
     )
 
 
+def build_out(job: BuildJob | None) -> BuildOut | None:
+    """Dernier build."""
+    if job is None:
+        return None
+    return BuildOut(job_id=job.id, status=job.status, error=job.error, finished_at=job.finished_at)
+
+
+def validation_out(job: BuildJob | None) -> ValidationOut | None:
+    """Dernière validation."""
+    if job is None:
+        return None
+    result = job.result or {}
+    return ValidationOut(
+        job_id=job.id,
+        status=job.status,
+        passed=result.get("passed"),
+        issues=list(result.get("issues") or []),
+        mesh=MeshOut.model_validate(result["mesh"]) if result.get("mesh") else None,
+        slicing=SlicingOut.model_validate(result["slicing"]) if result.get("slicing") else None,
+    )
+
+
+def files_out(
+    request: Request,
+    repo: str,
+    tag: str,
+    files: dict[ArtifactKind, Artifact],
+    variant: str | None = None,
+) -> list[FileOut]:
+    """Fichiers téléchargeables, dans l'ordre d'affichage."""
+    outputs: list[FileOut] = []
+    for kind in FILE_KINDS:
+        artifact = files.get(kind)
+        if artifact is None:
+            continue
+        name = download_filename(
+            repo, tag, kind, variant=None if kind is ArtifactKind.SOURCE else variant
+        )
+        outputs.append(
+            FileOut(
+                id=artifact.id,
+                kind=artifact.kind,
+                content_type=artifact.content_type,
+                size_bytes=artifact.size_bytes,
+                sha256=artifact.sha256,
+                filename=name,
+                url=file_url(request, artifact.id, filename=name),
+            )
+        )
+    return outputs
+
+
 def version_detail(request: Request, state: VersionState) -> VersionDetail:
     """Version complète."""
     manifest = state.manifest
-    validation = None
-    if state.validation is not None:
-        result = state.validation.result or {}
-        validation = ValidationOut(
-            job_id=state.validation.id,
-            status=state.validation.status,
-            passed=result.get("passed"),
-            issues=list(result.get("issues") or []),
-            mesh=MeshOut.model_validate(result["mesh"]) if result.get("mesh") else None,
-            slicing=SlicingOut.model_validate(result["slicing"]) if result.get("slicing") else None,
-        )
-    build = None
-    if state.build is not None:
-        build = BuildOut(
-            job_id=state.build.id,
-            status=state.build.status,
-            error=state.build.error,
-            finished_at=state.build.finished_at,
-        )
-    files = [
-        FileOut(
-            id=artifact.id,
-            kind=artifact.kind,
-            content_type=artifact.content_type,
-            size_bytes=artifact.size_bytes,
-            sha256=artifact.sha256,
-            filename=download_filename(state.piece_repo, state.version.tag, artifact.kind),
-            url=file_url(
-                request,
-                artifact.id,
-                filename=download_filename(state.piece_repo, state.version.tag, artifact.kind),
-            ),
-        )
-        for kind in FILE_KINDS
-        if (artifact := state.files.get(kind)) is not None
-    ]
+    build = build_out(state.build)
+    validation = validation_out(state.validation)
+    files = files_out(request, state.piece_repo, state.version.tag, state.files)
     return VersionDetail(
         **version_summary(request, state).model_dump(),
         name=manifest.name,

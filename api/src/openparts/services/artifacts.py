@@ -56,7 +56,14 @@ def source_key(piece_id: object, version_id: object) -> str:
     return f"pieces/{piece_id}/{version_id}/{SOURCE_FILE.filename}"
 
 
-def download_filename(repo: str, tag: str, kind: ArtifactKind) -> str:
-    """Nom proposé au téléchargement, par exemple ``cale-de-porte-v1.0.0.stl``."""
+def download_filename(
+    repo: str, tag: str, kind: ArtifactKind, *, variant: str | None = None
+) -> str:
+    """Nom proposé au téléchargement, par exemple ``cale-de-porte-v1.0.0.stl``.
+
+    Une variante ajoute le début de l'empreinte de ses valeurs :
+    ``cale-de-porte-v1.0.0-3f9a1c2e.stl``.
+    """
     suffix = {ArtifactKind.PNG: "-vignette", ArtifactKind.SOURCE: "-source"}.get(kind, "")
-    return f"{repo}-{tag}{suffix}.{_EXTENSIONS[kind]}"
+    marker = f"-{variant[:8]}" if variant else ""
+    return f"{repo}-{tag}{marker}{suffix}.{_EXTENSIONS[kind]}"

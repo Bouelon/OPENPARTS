@@ -461,6 +461,191 @@
         }
       }
     },
+    "/pieces/{piece_id}/versions/{tag}/variants": {
+      "post": {
+        "tags": [
+          "variantes"
+        ],
+        "summary": "Demander une variante",
+        "description": "Construit la version avec ces valeurs (dans les limites du manifeste).\n\nRéponse 200 si la variante est déjà prête, 202 sinon : suivez-la avec\n`GET …/variants/{parameters_hash}`. Les valeurs absentes gardent leur\nvaleur par défaut ; les valeurs par défaut désignent la version elle-même.",
+        "operationId": "create_variant",
+        "parameters": [
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Piece Id"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tag"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VariantIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Variante déjà prête.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Valeurs refusées.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Trop de variantes en construction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/{piece_id}/versions/{tag}/variants/{parameters_hash}": {
+      "get": {
+        "tags": [
+          "variantes"
+        ],
+        "summary": "État d'une variante",
+        "description": "Valeurs, construction, validation et fichiers d'une variante déjà demandée.",
+        "operationId": "get_variant",
+        "parameters": [
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Piece Id"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tag"
+            }
+          },
+          {
+            "name": "parameters_hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Parameters Hash"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VariantOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pieces": {
       "get": {
         "tags": [
@@ -3432,6 +3617,125 @@
         "title": "ValidationOut",
         "description": "Dernière validation d'une version."
       },
+      "VariantIn": {
+        "properties": {
+          "parameters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Parameters",
+            "examples": [
+              {
+                "largeur": 40,
+                "stries": false
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parameters"
+        ],
+        "title": "VariantIn",
+        "description": "Valeurs demandées ; les paramètres absents gardent leur valeur par défaut."
+      },
+      "VariantOut": {
+        "properties": {
+          "parameters_hash": {
+            "type": "string",
+            "title": "Parameters Hash",
+            "description": "Empreinte des valeurs (identifiant de la variante)."
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters",
+            "description": "Valeurs complètes utilisées."
+          },
+          "reference": {
+            "type": "boolean",
+            "title": "Reference",
+            "description": "Vrai pour les valeurs par défaut de la version."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "building",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Erreur lisible, si la construction a échoué."
+          },
+          "build": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BuildOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileOut"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parameters_hash",
+          "parameters",
+          "reference",
+          "status",
+          "error",
+          "build",
+          "validation",
+          "files"
+        ],
+        "title": "VariantOut",
+        "description": "Variante d'une version : valeurs, état de construction et fichiers."
+      },
       "VersionDetail": {
         "properties": {
           "id": {
@@ -3716,6 +4020,10 @@
     {
       "name": "recherche",
       "description": "Recherche plein texte et filtres (Meilisearch)."
+    },
+    {
+      "name": "variantes",
+      "description": "Personnalisateur : une version construite avec d'autres valeurs."
     },
     {
       "name": "fichiers",

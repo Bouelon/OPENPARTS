@@ -123,7 +123,11 @@ async def version_states(
         state.piece_repo = repos.get(state.version.piece_id, "")
     jobs = await session.scalars(
         select(BuildJob)
-        .where(BuildJob.version_id.in_(ids), BuildJob.kind.in_([JobKind.BUILD, JobKind.VALIDATE]))
+        .where(
+            BuildJob.version_id.in_(ids),
+            BuildJob.kind.in_([JobKind.BUILD, JobKind.VALIDATE]),
+            BuildJob.parameters_hash.is_(None),  # build de référence, pas les variantes
+        )
         .order_by(BuildJob.created_at, BuildJob.id)
     )
     for job in jobs:  # du plus ancien au plus récent : le dernier l'emporte

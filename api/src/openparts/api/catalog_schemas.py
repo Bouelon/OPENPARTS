@@ -207,6 +207,29 @@ class PieceDetail(_Out):
     versions: list[VersionSummary] = Field(description="Toutes les versions, de la plus récente.")
 
 
+class VariantIn(BaseModel):
+    """Valeurs demandées ; les paramètres absents gardent leur valeur par défaut."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    parameters: dict[str, bool | int | float | str] = Field(
+        max_length=100, examples=[{"largeur": 40, "stries": False}]
+    )
+
+
+class VariantOut(_Out):
+    """Variante d'une version : valeurs, état de construction et fichiers."""
+
+    parameters_hash: str = Field(description="Empreinte des valeurs (identifiant de la variante).")
+    parameters: dict[str, Any] = Field(description="Valeurs complètes utilisées.")
+    reference: bool = Field(description="Vrai pour les valeurs par défaut de la version.")
+    status: Literal["ready", "building", "failed"]
+    error: str | None = Field(description="Erreur lisible, si la construction a échoué.")
+    build: BuildOut | None
+    validation: ValidationOut | None
+    files: list[FileOut]
+
+
 class HookOut(_Out):
     """Suite donnée à un webhook."""
 

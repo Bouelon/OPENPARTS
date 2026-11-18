@@ -31,6 +31,13 @@ def test_nom_de_telechargement() -> None:
     assert download_filename("cale", "v1.0.0", ArtifactKind.STL) == "cale-v1.0.0.stl"
     assert download_filename("cale", "1.0.0", ArtifactKind.PNG) == "cale-1.0.0-vignette.png"
     assert download_filename("cale", "v2.0.0", ArtifactKind.SOURCE) == "cale-v2.0.0-source.tar.gz"
+    variant = "3f9a1c2e" + "0" * 56
+    assert download_filename("cale", "v1.0.0", ArtifactKind.STL, variant=variant) == (
+        "cale-v1.0.0-3f9a1c2e.stl"
+    )
+    assert download_filename("cale", "v1.0.0", ArtifactKind.PNG, variant=variant) == (
+        "cale-v1.0.0-3f9a1c2e-vignette.png"
+    )
 
 
 def test_archive_de_la_source() -> None:

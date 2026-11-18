@@ -180,6 +180,12 @@ class Settings(BaseSettings):
     """Départs et retours de connexion OAuth."""
     rate_limit_hook_per_min: PositiveInt = 120
     """Webhooks des forges."""
+    rate_limit_variant_per_hour: PositiveInt = 60
+    """Demandes de variantes (personnalisateur)."""
+
+    # Personnalisateur : variantes construites à la demande
+    variant_queue_limit: PositiveInt = 20
+    """Variantes en construction en même temps, sur toute la plateforme."""
     trusted_proxies: Annotated[tuple[str, ...], NoDecode] = (
         "127.0.0.0/8",
         "10.0.0.0/8",

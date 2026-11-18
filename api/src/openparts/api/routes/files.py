@@ -11,8 +11,9 @@ from fastapi.responses import RedirectResponse
 
 from openparts.api.deps import ResourcesDep, SessionDep
 from openparts.api.schemas import ErrorOut
-from openparts.db.models import Artifact, Piece, Version
-from openparts.services.artifacts import download_filename
+from openparts.db.models import Artifact, ArtifactKind, Piece, Version
+from openparts.manifest import Manifest
+from openparts.services.artifacts import download_filename, parameters_hash
 
 router = APIRouter(prefix="/files", tags=["fichiers"])
 
@@ -69,10 +70,14 @@ async def download_file(
     if piece.hidden_at is not None:
         raise HTTPException(status.HTTP_410_GONE, "pièce retirée du catalogue")
     ttl = resources.settings.download_url_ttl_s
+    reference = parameters_hash(Manifest.model_validate(version.manifest).default_parameters())
+    variant = None
+    if artifact.kind is not ArtifactKind.SOURCE and artifact.parameters_hash != reference:
+        variant = artifact.parameters_hash
     url = await asyncio.to_thread(
         resources.storage.presigned_url,
         artifact.storage_key,
-        download_filename(piece.repo, version.tag, artifact.kind),
+        download_filename(piece.repo, version.tag, artifact.kind, variant=variant),
         ttl,
         inline=inline,
     )

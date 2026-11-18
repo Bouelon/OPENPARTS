@@ -17,7 +17,17 @@ from openparts import __version__
 from openparts.api import health
 from openparts.api.deps import Resources
 from openparts.api.ratelimit import RateLimiter, RateLimitMiddleware, parse_networks, rules_from
-from openparts.api.routes import auth, catalog, files, hooks, jobs, manage, pieces, search
+from openparts.api.routes import (
+    auth,
+    catalog,
+    files,
+    hooks,
+    jobs,
+    manage,
+    pieces,
+    search,
+    variants,
+)
 from openparts.config import Settings, get_settings
 from openparts.db import create_engine, create_sessionmaker
 from openparts.health import (
@@ -53,6 +63,10 @@ FastAPI, avec une liste dans `detail`.
 TAGS = [
     {"name": "catalogue", "description": "Liste des pièces, fiches et versions."},
     {"name": "recherche", "description": "Recherche plein texte et filtres (Meilisearch)."},
+    {
+        "name": "variantes",
+        "description": "Personnalisateur : une version construite avec d'autres valeurs.",
+    },
     {
         "name": "fichiers",
         "description": "Téléchargement des fichiers produits (STL, 3MF, PNG) et des sources.",
@@ -166,6 +180,7 @@ def create_app(settings: Settings | None = None, *, resources: Resources | None 
     )
     app.add_middleware(RateLimitMiddleware)
     app.include_router(manage.router)  # avant le catalogue : chemins plus précis
+    app.include_router(variants.router)
     app.include_router(catalog.router)
     app.include_router(search.router)
     app.include_router(files.router)

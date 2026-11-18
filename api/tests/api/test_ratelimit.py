@@ -27,6 +27,7 @@ RULES = {
     "write": Rule(2, 3600),
     "auth": Rule(2, 60),
     "hook": Rule(5, 60),
+    "variant": Rule(5, 3600),
 }
 
 
@@ -43,6 +44,8 @@ RULES = {
         ("GET", "/auth/callback/github", "auth"),
         ("GET", "/auth/me", "read"),
         ("POST", "/hooks/github.com/a/b", "hook"),
+        ("POST", "/pieces/1/versions/v1.0.0/variants", "variant"),
+        ("GET", "/pieces/1/versions/v1.0.0/variants/abc", "read"),
         ("GET", "/health", None),
         ("GET", "/health/live", None),
         ("GET", "/healthz", "read"),
