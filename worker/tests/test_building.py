@@ -3,45 +3,60 @@
 from __future__ import annotations
 
 import hashlib
+import tempfile
+from pathlib import Path
 
 import pytest
 from dramatiq.brokers.stub import StubBroker
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes import FakeStorage
 
 from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, JobStatus, Piece, Version
 from openparts.queue import Queue
-from openparts.services.artifacts import parameters_hash
+from openparts.services.artifacts import SOURCE_PARAMETERS_HASH, parameters_hash, source_key
+from openparts_worker.archive import make_archive, sha256_of
 from openparts_worker.building import build_version
 from openparts_worker.context import WorkerContext
 from openparts_worker.jobs import run_job
-from worker.tests.gitserver import GitServer, Snapshot
+from worker.tests.gitserver import GitServer
 from worker.tests.jobfixtures import FakeSandbox
-from worker.tests.test_indexing import files, resolver
+from worker.tests.test_indexing import files
 
 pytestmark = pytest.mark.db
 
 
+def archive_of(content: dict[str, bytes], dest: Path) -> None:
+    """Archive de source comme celle de l'indexation."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "src"
+        for name, data in content.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_bytes(data)
+        make_archive(root, dest, "cale-v1.0.0")
+
+
 async def setup_version(
     session: AsyncSession,
-    git_server: GitServer,
+    context: WorkerContext,
     name: str,
     *,
     print_settings: dict[str, object] | None = None,
+    content: dict[str, bytes] | None = None,
+    archive: bytes | None = None,
 ) -> tuple[Piece, Version, BuildJob]:
-    url = git_server.add("bd", name, [Snapshot(files("1.0.0"), ["v1.0.0"])])
-    from openparts.repo_url import parse_repo_url  # noqa: PLC0415
-    from openparts_worker.git import GitLimits, list_tags  # noqa: PLC0415
-
-    repo = parse_repo_url(url, allowed_hosts=(), insecure_hosts=("gitlocal",))
-    [tag] = await list_tags(repo, "127.0.0.1", GitLimits(30, 10_000_000))
-    piece = Piece(repo_url=url, host="gitlocal", owner="bd", repo=name)
+    """Version indexée, avec sa source archivée dans le stockage."""
+    piece = Piece(
+        repo_url=f"https://forge.example.org/bd/{name}",
+        host="forge.example.org",
+        owner="bd",
+        repo=name,
+    )
     version = Version(
         piece=piece,
         tag="v1.0.0",
         semver="1.0.0",
-        commit_sha=tag.commit_sha,
+        commit_sha="a" * 40,
         manifest={
             "name": "Cale",
             "version": "1.0.0",
@@ -55,6 +70,29 @@ async def setup_version(
     )
     job = BuildJob(kind=JobKind.BUILD, piece=piece, version=version)
     session.add_all([piece, version, job])
+    await session.flush()
+    path = context.settings.builds_dir / f"{name}.tar.gz"
+    if archive is None:
+        archive_of(content or files("1.0.0"), path)
+    else:
+        path.write_bytes(archive)
+    storage = context.storage
+    assert isinstance(storage, FakeStorage)
+    key = source_key(piece.id, version.id)
+    storage.put(key, path, "application/gzip")
+    session.add(
+        Artifact(
+            version_id=version.id,
+            kind=ArtifactKind.SOURCE,
+            parameters_hash=SOURCE_PARAMETERS_HASH,
+            storage_key=key,
+            size_bytes=path.stat().st_size,
+            sha256=sha256_of(path),
+            content_type="application/gzip",
+            meta={},
+        )
+    )
+    path.unlink()
     await session.commit()
     return piece, version, job
 
@@ -64,7 +102,7 @@ async def run_build(session: AsyncSession, context: WorkerContext, job: BuildJob
         session,
         str(job.id),
         JobKind.BUILD,
-        lambda s, j, log: build_version(s, j, log, context, resolver=resolver),
+        lambda s, j, log: build_version(s, j, log, context),
     )
 
 
@@ -75,7 +113,7 @@ async def test_build_reussi(
     sandbox: FakeSandbox,
     broker: StubBroker,
 ) -> None:
-    piece, version, job = await setup_version(session, git_server, "ok")
+    piece, version, job = await setup_version(session, context, "ok")
     await run_build(session, context, job)
     assert job.status is JobStatus.SUCCEEDED, job.log
 
@@ -84,7 +122,12 @@ async def test_build_reussi(
     assert options == {"entrypoint": "main.scad", "parameters": {"largeur": 10}}
 
     artifacts = {a.kind: a for a in await session.scalars(select(Artifact))}
-    assert set(artifacts) == {ArtifactKind.STL, ArtifactKind.THREEMF, ArtifactKind.PNG}
+    assert set(artifacts) == {
+        ArtifactKind.STL,
+        ArtifactKind.THREEMF,
+        ArtifactKind.PNG,
+        ArtifactKind.SOURCE,
+    }
     stl = artifacts[ArtifactKind.STL]
     params_hash = parameters_hash({"largeur": 10})
     assert stl.parameters_hash == params_hash
@@ -111,16 +154,21 @@ async def test_build_reussi(
 async def test_rebuild_remplace_les_fichiers(
     session: AsyncSession, context: WorkerContext, git_server: GitServer
 ) -> None:
-    piece, version, job = await setup_version(session, git_server, "rebuild")
+    piece, version, job = await setup_version(session, context, "rebuild")
     await run_build(session, context, job)
     again = BuildJob(kind=JobKind.BUILD, piece=piece, version=version)
     session.add(again)
     await session.commit()
     await run_build(session, context, again)
     assert again.status is JobStatus.SUCCEEDED, again.log
-    artifacts = list(await session.scalars(select(Artifact)))
+    artifacts = list(
+        await session.scalars(select(Artifact).where(Artifact.kind != ArtifactKind.SOURCE))
+    )
     assert len(artifacts) == 3
     assert {a.build_job_id for a in artifacts} == {again.id}
+    # La source archivée n'est jamais remplacée par un build.
+    source = await session.scalar(select(Artifact).where(Artifact.kind == ArtifactKind.SOURCE))
+    assert source is not None
 
 
 @pytest.mark.parametrize(
@@ -141,34 +189,85 @@ async def test_echecs_du_build(
     message: str,
 ) -> None:
     sandbox.outcome = outcome
-    _, _, job = await setup_version(session, git_server, f"echec-{outcome}")
+    _, _, job = await setup_version(session, context, f"echec-{outcome}")
     await run_build(session, context, job)
     assert job.status is JobStatus.FAILED
     assert job.error is not None
     assert message in job.error
-    assert await session.scalar(select(Artifact)) is None
+    assert (
+        await session.scalar(select(Artifact).where(Artifact.kind != ArtifactKind.SOURCE)) is None
+    )
     assert not (context.settings.builds_dir / str(job.id)).exists()
     if outcome == "error":
         assert "syntax error" in job.log
 
 
-async def test_tag_deplace_apres_indexation(
-    session: AsyncSession, context: WorkerContext, git_server: GitServer
+async def test_build_depuis_la_source_archivee(
+    session: AsyncSession, context: WorkerContext, sandbox: FakeSandbox
 ) -> None:
-    _, version, job = await setup_version(session, git_server, "deplace")
-    version.commit_sha = "f" * 40
+    """Le build ne contacte pas le dépôt (ici injoignable) : il part de l'archive."""
+    content = {**files("1.0.0"), "lib/outils.scad": b"module m() {}\n"}
+    _, _, job = await setup_version(session, context, "archive", content=content)
+    seen: dict[str, bytes] = {}
+    original = sandbox.run
+
+    async def run(job_id: object, task: str, **options: object):  # type: ignore[no-untyped-def]
+        src = context.settings.builds_dir / str(job_id) / "src"
+        seen.update(
+            {p.relative_to(src).as_posix(): p.read_bytes() for p in src.rglob("*") if p.is_file()}
+        )
+        return await original(job_id, task, **options)  # type: ignore[arg-type]
+
+    sandbox.run = run  # type: ignore[method-assign]
+    await run_build(session, context, job)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert seen == content
+    assert "source archivée extraite" in job.log
+
+
+async def test_source_non_archivee(session: AsyncSession, context: WorkerContext) -> None:
+    _, version, job = await setup_version(session, context, "sans-source")
+    await session.execute(
+        delete(Artifact).where(
+            Artifact.version_id == version.id, Artifact.kind == ArtifactKind.SOURCE
+        )
+    )
     await session.commit()
     await run_build(session, context, job)
     assert job.status is JobStatus.FAILED
     assert job.error is not None
-    assert "a été déplacé" in job.error
+    assert "relancez l'indexation" in job.error
+
+
+async def test_archive_alteree(session: AsyncSession, context: WorkerContext) -> None:
+    _, version, job = await setup_version(session, context, "alteree")
+    source = await session.scalar(
+        select(Artifact).where(
+            Artifact.version_id == version.id, Artifact.kind == ArtifactKind.SOURCE
+        )
+    )
+    assert source is not None
+    source.sha256 = "0" * 64
+    await session.commit()
+    await run_build(session, context, job)
+    assert job.status is JobStatus.FAILED
+    assert job.error is not None
+    assert "altérée" in job.error
+
+
+async def test_archive_illisible(session: AsyncSession, context: WorkerContext) -> None:
+    _, _, job = await setup_version(session, context, "illisible", archive=b"pas une archive")
+    await run_build(session, context, job)
+    assert job.status is JobStatus.FAILED
+    assert job.error is not None
+    assert "illisible" in job.error
 
 
 async def test_fichier_trop_gros(
     session: AsyncSession, context: WorkerContext, git_server: GitServer, sandbox: FakeSandbox
 ) -> None:
     sandbox.stl = b"\0" * (context.settings.artifact_max_size_mb * 1024 * 1024 + 1)
-    _, _, job = await setup_version(session, git_server, "gros")
+    _, _, job = await setup_version(session, context, "gros")
     await run_build(session, context, job)
     assert job.status is JobStatus.FAILED
     assert job.error is not None
@@ -179,7 +278,7 @@ async def test_bac_a_sable_non_configure(
     session: AsyncSession, context: WorkerContext, git_server: GitServer
 ) -> None:
     context.sandbox = None
-    _, _, job = await setup_version(session, git_server, "sans-runner")
+    _, _, job = await setup_version(session, context, "sans-runner")
     await run_build(session, context, job)
     assert job.error is not None
     assert "OPENPARTS_RUNNER_TOKEN" in job.error

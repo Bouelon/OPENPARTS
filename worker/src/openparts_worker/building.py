@@ -1,6 +1,8 @@
 """Build d'une version : OpenSCAD produit STL, 3MF et vignette PNG dans le bac à sable.
 
-1. clone du tag, dont le commit doit être celui enregistré à l'indexation ;
+1. extraction de la source archivée à l'indexation (empreinte vérifiée) : le
+   build construit exactement l'arbre indexé, sans accès au dépôt d'origine,
+   même si celui-ci a disparu ou si le tag a été déplacé ;
 2. exécution d'OpenSCAD (paramètres par défaut) par le runner, dans un
    conteneur jetable sans réseau ;
 3. contrôle des fichiers produits (présence, taille) ;
@@ -11,29 +13,27 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
-from openparts.db.models import Artifact, BuildJob, JobKind, Piece, Version
+from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, Piece, Version
 from openparts.manifest import Manifest
 from openparts.services.artifacts import BUILD_OUTPUTS, parameters_hash, storage_key
 from openparts.services.jobs import create_job, dispatch
-from openparts_worker.git import GitError, fetch_tag
-from openparts_worker.indexing import git_limits, repo_of, resolve
+from openparts_worker.archive import ArchiveError, extract_archive, sha256_of
+from openparts_worker.git import MAX_FILES, GitError, check_tree
 from openparts_worker.jobs import JobError, JobLog
 from openparts_worker.sandbox import SandboxError
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from openparts.repo_url import Resolver
+    from openparts.config import Settings
+    from openparts.storage import Storage
     from openparts_worker.context import WorkerContext
-
-CHUNK = 1024 * 1024
 
 
 def job_dir(context: WorkerContext, job: BuildJob) -> Path:
@@ -60,22 +60,35 @@ def checked_output(directory: Path, filename: str, max_bytes: int) -> Path:
     return path
 
 
-def sha256_of(path: Path) -> str:
-    """Empreinte SHA-256 d'un fichier."""
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        while chunk := handle.read(CHUNK):
-            digest.update(chunk)
-    return digest.hexdigest()
+async def restore_source(
+    session: AsyncSession, storage: Storage, settings: Settings, version: Version, root: Path
+) -> None:
+    """Extrait la source archivée de la version dans ``root/src``, après contrôle."""
+    source = await session.scalar(
+        select(Artifact).where(
+            Artifact.version_id == version.id, Artifact.kind == ArtifactKind.SOURCE
+        )
+    )
+    if source is None:
+        raise JobError("source de la version non archivée : relancez l'indexation de la pièce")
+    archive = root / "source.tar.gz"
+    await asyncio.to_thread(storage.download_file, source.storage_key, archive)
+    try:
+        if await asyncio.to_thread(sha256_of, archive) != source.sha256:
+            raise JobError("archive de la source altérée (empreinte différente)")
+        max_bytes = settings.repo_max_size_mb * 1024 * 1024
+        await asyncio.to_thread(
+            extract_archive, archive, root / "src", max_bytes=max_bytes, max_files=MAX_FILES
+        )
+        check_tree(root / "src", max_bytes)
+    except (ArchiveError, GitError) as exc:
+        raise JobError(str(exc)) from exc
+    finally:
+        archive.unlink(missing_ok=True)
 
 
 async def build_version(
-    session: AsyncSession,
-    job: BuildJob,
-    log: JobLog,
-    context: WorkerContext,
-    *,
-    resolver: Resolver | None = None,
+    session: AsyncSession, job: BuildJob, log: JobLog, context: WorkerContext
 ) -> dict[str, Any]:
     """Corps du job de build."""
     settings = context.settings
@@ -95,17 +108,8 @@ async def build_version(
     root = job_dir(context, job)
     try:
         prepare_dirs(root, "out")
-        repo = repo_of(piece, settings)
-        address = await resolve(repo, resolver)
-        try:
-            commit = await fetch_tag(repo, address, version.tag, root / "src", git_limits(settings))
-        except GitError as exc:
-            raise JobError(str(exc)) from exc
-        if commit != version.commit_sha:
-            raise JobError(
-                f"le tag « {version.tag} » a été déplacé depuis l'indexation "
-                f"({version.commit_sha[:12]} → {commit[:12]}) ; publiez une nouvelle version"
-            )
+        await restore_source(session, context.storage, settings, version, root)
+        log.add("source archivée extraite")
 
         log.add("OpenSCAD : lancement dans le bac à sable")
         try:
@@ -124,7 +128,9 @@ async def build_version(
         ]
         await session.execute(
             delete(Artifact).where(
-                Artifact.version_id == version.id, Artifact.parameters_hash == params_hash
+                Artifact.version_id == version.id,
+                Artifact.parameters_hash == params_hash,
+                Artifact.kind.in_([spec.kind for spec in BUILD_OUTPUTS]),
             )
         )
         files: dict[str, Any] = {}

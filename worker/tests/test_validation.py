@@ -86,7 +86,7 @@ async def build_then_validate(
     name: str,
     print_settings: dict[str, object] | None = None,
 ) -> BuildJob:
-    _, _, build = await setup_version(session, git_server, name, print_settings=print_settings)
+    _, _, build = await setup_version(session, context, name, print_settings=print_settings)
     await run_build(session, context, build)
     assert build.status is JobStatus.SUCCEEDED, build.log
     validation = await session.scalar(select(BuildJob).where(BuildJob.kind == JobKind.VALIDATE))
@@ -151,7 +151,7 @@ async def test_validation_maillage_ouvert(
 async def test_tranchage_en_echec(
     session: AsyncSession, context: WorkerContext, git_server: GitServer, sandbox: FakeSandbox
 ) -> None:
-    _, _, build = await setup_version(session, git_server, "tranchage")
+    _, _, build = await setup_version(session, context, "tranchage")
     await run_build(session, context, build)
     sandbox.outcome = "timeout"
     validation = await session.scalar(select(BuildJob).where(BuildJob.kind == JobKind.VALIDATE))
@@ -173,7 +173,7 @@ async def test_tranchage_en_echec(
 async def test_sans_build_pas_de_validation(
     session: AsyncSession, context: WorkerContext, git_server: GitServer
 ) -> None:
-    piece, version, _ = await setup_version(session, git_server, "sans-stl")
+    piece, version, _ = await setup_version(session, context, "sans-stl")
     job = BuildJob(kind=JobKind.VALIDATE, piece=piece, version=version)
     session.add(job)
     await session.commit()

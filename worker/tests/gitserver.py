@@ -97,6 +97,7 @@ class GitServer:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.repos: dict[bytes, BackendRepo] = {}
+        self._replaced = 0
         self._server = make_server(
             "127.0.0.1",
             0,
@@ -115,8 +116,13 @@ class GitServer:
 
     def replace(self, owner: str, name: str, snapshots: list[Snapshot]) -> None:
         """Remplace un dépôt (simule un tag déplacé)."""
-        path = self.root / f"{owner}-{name}-{len(self.repos)}.git"
+        self._replaced += 1
+        path = self.root / f"{owner}-{name}-{self._replaced}.git"
         self.repos[f"/{owner}/{name}".encode()] = make_repo(path, snapshots)
+
+    def remove(self, owner: str, name: str) -> None:
+        """Supprime un dépôt (simule un dépôt effacé ou rendu privé)."""
+        self.repos.pop(f"/{owner}/{name}".encode(), None)
 
     @contextmanager
     def running(self) -> Iterator[GitServer]:

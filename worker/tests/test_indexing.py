@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
 from typing import Any
 
 import pytest
 from dramatiq.brokers.stub import StubBroker
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from tests.fakes import FakeStorage
 
-from openparts.db.models import BuildJob, JobKind, JobStatus, Piece, Version
+from openparts.db.models import (
+    Artifact,
+    ArtifactKind,
+    BuildJob,
+    JobKind,
+    JobStatus,
+    Piece,
+    UpstreamState,
+    Version,
+)
 from openparts.queue import Queue
+from openparts.services.artifacts import SOURCE_PARAMETERS_HASH
+from openparts_worker.archive import extract_archive
 from openparts_worker.context import WorkerContext
 from openparts_worker.indexing import index_piece
 from openparts_worker.jobs import run_job
@@ -201,7 +215,210 @@ async def test_limite_de_tags_par_indexation(
 
 
 async def test_url_devenue_interdite(session: AsyncSession, context: WorkerContext) -> None:
-    _, job = await index(session, context, "https://sourcehut.example/a/b")
+    context.settings = context.settings.model_copy(update={"blocked_git_hosts": ("abus.org",)})
+    _, job = await index(session, context, "https://git.abus.org/a/b")
     assert job.status is JobStatus.FAILED
     assert job.error is not None
-    assert "hôte non autorisé" in job.error
+    assert "forge bloquée" in job.error
+
+
+# --------------------------------------------------------------------------- mémoire des pièces
+
+
+async def reindex(session: AsyncSession, context: WorkerContext, piece: Piece) -> BuildJob:
+    job = BuildJob(kind=JobKind.INDEX, piece=piece)
+    session.add(job)
+    await session.commit()
+    await run_job(
+        session,
+        str(job.id),
+        JobKind.INDEX,
+        lambda s, j, log: index_piece(s, j, log, context, resolver=resolver),
+    )
+    return job
+
+
+async def sources(session: AsyncSession, piece: Piece) -> dict[str, Artifact]:
+    rows = await session.execute(
+        select(Version.tag, Artifact)
+        .join(Artifact, Artifact.version_id == Version.id)
+        .where(Version.piece_id == piece.id, Artifact.kind == ArtifactKind.SOURCE)
+    )
+    return {row[0]: row[1] for row in rows.all()}
+
+
+async def upstream(session: AsyncSession, piece: Piece) -> dict[str, UpstreamState]:
+    versions = await session.scalars(select(Version).where(Version.piece_id == piece.id))
+    return {v.tag: v.upstream for v in versions}
+
+
+async def test_source_archivee_a_l_indexation(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer, tmp_path: Path
+) -> None:
+    content = {**files("1.0.0"), "lib/vis.scad": b"module vis() {}\n"}
+    url = git_server.add("mem", "archive", [Snapshot(content, ["v1.0.0"])])
+    piece, job = await index(session, context, url)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+
+    [(tag, artifact)] = (await sources(session, piece)).items()
+    assert tag == "v1.0.0"
+    assert artifact.parameters_hash == SOURCE_PARAMETERS_HASH
+    assert artifact.storage_key.endswith("/source.tar.gz")
+    assert artifact.content_type == "application/gzip"
+    assert artifact.build_job_id == job.id
+    storage = context.storage
+    assert isinstance(storage, FakeStorage)
+    data, _ = storage.objects[artifact.storage_key]
+    assert hashlib.sha256(data).hexdigest() == artifact.sha256
+    assert artifact.size_bytes == len(data)
+
+    (tmp_path / "a.tar.gz").write_bytes(data)
+    extract_archive(tmp_path / "a.tar.gz", tmp_path / "x", max_bytes=10**6, max_files=10)
+    found = {
+        p.relative_to(tmp_path / "x").as_posix(): p.read_bytes()
+        for p in (tmp_path / "x").rglob("*")
+        if p.is_file()
+    }
+    assert found == content
+    assert "source archivée" in job.log
+
+
+async def test_etat_des_tags_dans_le_depot(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    url = git_server.add(
+        "mem",
+        "etats",
+        [
+            Snapshot(files("1.0.0"), ["v1.0.0"]),
+            Snapshot(files("1.1.0"), ["v1.1.0"]),
+            Snapshot(files("1.2.0"), ["v1.2.0"]),
+        ],
+    )
+    piece, _ = await index(session, context, url)
+    assert set((await upstream(session, piece)).values()) == {UpstreamState.PRESENT}
+
+    # v1.0.0 supprimé, v1.1.0 réécrit sur un autre commit, v1.2.0 intact.
+    # (même historique jusqu'à v1.2.0 : son commit ne change pas)
+    git_server.replace(
+        "mem",
+        "etats",
+        [
+            Snapshot(files("1.0.0"), []),
+            Snapshot(files("1.1.0"), []),
+            Snapshot(files("1.2.0"), ["v1.2.0"]),
+            Snapshot(files("1.1.0", name="Réécrite"), ["v1.1.0"]),
+        ],
+    )
+    job = await reindex(session, context, piece)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert await upstream(session, piece) == {
+        "v1.0.0": UpstreamState.REMOVED,
+        "v1.1.0": UpstreamState.MOVED,
+        "v1.2.0": UpstreamState.PRESENT,
+    }
+    assert "supprimé du dépôt" in job.log
+    # Les versions publiées et leurs sources restent.
+    assert sorted(await sources(session, piece)) == ["v1.0.0", "v1.1.0", "v1.2.0"]
+    version = await session.scalar(select(Version).where(Version.tag == "v1.1.0"))
+    assert version is not None
+    assert version.manifest["name"] == "Cale"
+    assert version.upstream_changed_at is not None
+
+    # Le tag revient sur son commit d'origine : la version redevient « présente ».
+    git_server.replace("mem", "etats", [Snapshot(files("1.0.0"), ["v1.0.0"])])
+    await reindex(session, context, piece)
+    assert (await upstream(session, piece))["v1.0.0"] is UpstreamState.PRESENT
+
+
+async def test_tous_les_tags_supprimes(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    url = git_server.add("mem", "sans-tags", [Snapshot(files("1.0.0"), ["v1.0.0"])])
+    piece, _ = await index(session, context, url)
+    git_server.replace("mem", "sans-tags", [Snapshot(files("1.0.0"), ["brouillon"])])
+    job = await reindex(session, context, piece)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert await upstream(session, piece) == {"v1.0.0": UpstreamState.REMOVED}
+    assert piece.name == "Cale"
+
+
+async def test_depot_disparu_puis_revenu(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    snapshots = [Snapshot(files("1.0.0"), ["v1.0.0"])]
+    url = git_server.add("mem", "disparu", snapshots)
+    piece, _ = await index(session, context, url)
+    assert piece.checked_at is not None
+    assert piece.check_failures == 0
+
+    git_server.remove("mem", "disparu")
+    first = await reindex(session, context, piece)
+    assert first.status is JobStatus.FAILED
+    assert first.error == "dépôt introuvable ou privé"
+    assert first.result == {"reachable": False}
+    assert piece.check_failures == 1
+    since = piece.unreachable_since
+    assert since is not None
+
+    second = await reindex(session, context, piece)
+    assert second.status is JobStatus.FAILED
+    assert piece.check_failures == 2
+    assert piece.unreachable_since == since  # début de la série conservé
+
+    # La pièce, ses versions et sa source restent.
+    assert await versions_of(session, piece) == ["v1.0.0"]
+    assert list(await sources(session, piece)) == ["v1.0.0"]
+
+    git_server.replace("mem", "disparu", snapshots)
+    back = await reindex(session, context, piece)
+    assert back.status is JobStatus.SUCCEEDED, back.log
+    assert piece.check_failures == 0
+    assert piece.unreachable_since is None
+
+
+async def test_hote_injoignable_compte_comme_un_echec(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    url = git_server.add("mem", "hote", [Snapshot(files("1.0.0"), ["v1.0.0"])])
+    piece, _ = await index(session, context, url)
+
+    async def nxdomain(host: str, port: int) -> list[str]:
+        raise OSError("NXDOMAIN")
+
+    job = BuildJob(kind=JobKind.INDEX, piece=piece)
+    session.add(job)
+    await session.commit()
+    await run_job(
+        session,
+        str(job.id),
+        JobKind.INDEX,
+        lambda s, j, log: index_piece(s, j, log, context, resolver=nxdomain),
+    )
+    assert job.status is JobStatus.FAILED
+    assert job.error is not None
+    assert "hôte introuvable" in job.error
+    assert piece.check_failures == 1
+
+
+async def test_archivage_des_versions_anterieures(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    """Une version indexée avant l'archivage des sources est archivée au passage suivant."""
+    url = git_server.add(
+        "mem",
+        "anterieure",
+        [Snapshot(files("1.0.0"), ["v1.0.0"]), Snapshot(files("1.1.0"), ["v1.1.0"])],
+    )
+    piece, _ = await index(session, context, url)
+    await session.execute(delete(Artifact).where(Artifact.kind == ArtifactKind.SOURCE))
+    await session.commit()
+
+    job = await reindex(session, context, piece)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert job.result is not None
+    assert job.result["archived"] == ["v1.1.0", "v1.0.0"]
+    assert sorted(await sources(session, piece)) == ["v1.0.0", "v1.1.0"]
+    # Aucune nouvelle version, aucun build.
+    assert job.result["created"] == []
+    assert job.result["builds"] == []
