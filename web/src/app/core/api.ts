@@ -37,6 +37,11 @@ export class ApiError extends Error {
   get gone(): boolean {
     return this.status === 410;
   }
+
+  /** Limite de débit atteinte : réessayer un peu plus tard. */
+  get tooMany(): boolean {
+    return this.status === 429;
+  }
 }
 
 /** Paramètres de requête stables (clés triées, valeurs vides ignorées). */

@@ -331,6 +331,9 @@
       @if (routeSlug(); as slug) {
         <op-manage-panel [slug]="slug" [gone]="true" />
       }
+    } @else if (error.tooMany) {
+      <h1>Trop de requêtes</h1>
+      <p class="muted">Vous avez consulté beaucoup de pages en peu de temps. Réessayez dans une minute.</p>
     } @else {
       <h1>Pièce momentanément indisponible</h1>
       <p class="muted">Le catalogue ne répond pas. Réessayez dans un instant.</p>

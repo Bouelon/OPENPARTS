@@ -5,7 +5,7 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideHttpClient, withFetch } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideClientHydration, withNoHttpTransferCache } from '@angular/platform-browser';
 import {
   provideRouter,
@@ -14,6 +14,7 @@ import {
 } from '@angular/router';
 
 import { routes } from './app.routes';
+import { forwardedForInterceptor } from './core/forwarded-for';
 import { API_BASE_URL, DEFAULT_SITE_CONFIG, SITE_CONFIG, SITE_CONFIG_KEY } from './core/site-config';
 
 export const appConfig: ApplicationConfig = {
@@ -25,7 +26,8 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
-    provideHttpClient(withFetch()),
+    // Rendu serveur : l'adresse du visiteur suit les appels à l'API (sans effet dans le navigateur).
+    provideHttpClient(withFetch(), withInterceptors([forwardedForInterceptor])),
     // Les réponses de l'API sont transmises par le client Api (voir core/api.ts).
     provideClientHydration(withNoHttpTransferCache()),
     { provide: API_BASE_URL, useValue: '/api' },

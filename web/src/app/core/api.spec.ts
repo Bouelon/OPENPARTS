@@ -76,5 +76,6 @@ describe('ApiError', () => {
     expect(new ApiError(410, 'x').gone).toBe(true);
     expect(new ApiError(410, 'x').notFound).toBe(false);
     expect(new ApiError(502, 'x').gone).toBe(false);
+    expect(new ApiError(429, 'x').tooMany).toBe(true);
   });
 });

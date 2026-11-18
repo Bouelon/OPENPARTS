@@ -206,7 +206,14 @@ export class PiecePage {
         });
       } else if (data.state === 'error') {
         if (this.response) {
-          this.response.status = data.error.notFound ? 404 : data.error.gone ? 410 : 502;
+          const error = data.error;
+          this.response.status = error.notFound
+            ? 404
+            : error.gone
+              ? 410
+              : error.tooMany
+                ? 429
+                : 502;
         }
         seo.set({
           title: data.error.notFound
