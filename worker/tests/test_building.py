@@ -282,3 +282,89 @@ async def test_bac_a_sable_non_configure(
     await run_build(session, context, job)
     assert job.error is not None
     assert "OPENPARTS_RUNNER_TOKEN" in job.error
+
+
+# --------------------------------------------------------------------------- variantes
+
+
+async def test_build_d_une_variante(
+    session: AsyncSession,
+    context: WorkerContext,
+    sandbox: FakeSandbox,
+    broker: StubBroker,
+) -> None:
+    piece, version, reference = await setup_version(session, context, "variante")
+    await run_build(session, context, reference)
+    params = {"largeur": 25}
+    variant_hash = parameters_hash(params)
+    job = BuildJob(
+        kind=JobKind.BUILD,
+        piece=piece,
+        version=version,
+        parameters=params,
+        parameters_hash=variant_hash,
+    )
+    session.add(job)
+    await session.commit()
+    await run_build(session, context, job)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert f"variante {variant_hash[:12]}" in job.log
+
+    _, task, options = sandbox.calls[-1]
+    assert (task, options["parameters"]) == ("openscad", {"largeur": 25})
+    variant_files = list(
+        await session.scalars(select(Artifact).where(Artifact.parameters_hash == variant_hash))
+    )
+    assert {a.kind for a in variant_files} == {
+        ArtifactKind.STL,
+        ArtifactKind.THREEMF,
+        ArtifactKind.PNG,
+    }
+    assert all(f"/{variant_hash}/" in a.storage_key for a in variant_files)
+    # Les fichiers de référence sont intacts.
+    reference_files = list(
+        await session.scalars(
+            select(Artifact).where(Artifact.parameters_hash == parameters_hash({"largeur": 10}))
+        )
+    )
+    assert len(reference_files) == 3
+
+    validation = await session.scalar(
+        select(BuildJob).where(
+            BuildJob.kind == JobKind.VALIDATE, BuildJob.parameters_hash == variant_hash
+        )
+    )
+    assert validation is not None
+    assert validation.parameters == params
+
+
+async def test_variante_alteree_refusee(
+    session: AsyncSession, context: WorkerContext, sandbox: FakeSandbox
+) -> None:
+    piece, version, _ = await setup_version(session, context, "alteree-variante")
+    job = BuildJob(
+        kind=JobKind.BUILD,
+        piece=piece,
+        version=version,
+        parameters={"largeur": 25},
+        parameters_hash="f" * 64,
+    )
+    session.add(job)
+    await session.commit()
+    await run_build(session, context, job)
+    assert job.status is JobStatus.FAILED
+    assert job.error == "empreinte de la variante incohérente"
+    assert sandbox.calls == []
+
+    unknown = BuildJob(
+        kind=JobKind.BUILD,
+        piece=piece,
+        version=version,
+        parameters={"inconnu": 1},
+        parameters_hash=parameters_hash({"inconnu": 1}),
+    )
+    session.add(unknown)
+    await session.commit()
+    await run_build(session, context, unknown)
+    assert unknown.error is not None
+    assert "paramètre inconnu" in unknown.error

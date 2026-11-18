@@ -23,6 +23,7 @@ from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, Piece
 from openparts.manifest import Manifest
 from openparts.services.artifacts import BUILD_OUTPUTS, parameters_hash, storage_key
 from openparts.services.jobs import create_job, dispatch
+from openparts.services.variants import VariantError, resolve_parameters
 from openparts_worker.archive import ArchiveError, extract_archive, sha256_of
 from openparts_worker.git import MAX_FILES, GitError, check_tree
 from openparts_worker.jobs import JobError, JobLog
@@ -58,6 +59,19 @@ def checked_output(directory: Path, filename: str, max_bytes: int) -> Path:
     if size > max_bytes:
         raise JobError(f"fichier trop volumineux : {filename} ({size // (1024 * 1024)} Mo)")
     return path
+
+
+def job_parameters(manifest: Manifest, job: BuildJob) -> dict[str, Any]:
+    """Valeurs à utiliser : celles de la variante, contrôlées de nouveau, ou celles par défaut."""
+    if job.parameters is None:
+        return manifest.default_parameters()
+    try:
+        params = resolve_parameters(manifest, job.parameters)
+    except VariantError as exc:
+        raise JobError(f"valeurs de la variante refusées : {exc}") from exc
+    if parameters_hash(params) != job.parameters_hash:
+        raise JobError("empreinte de la variante incohérente")
+    return params
 
 
 async def restore_source(
@@ -97,8 +111,10 @@ async def build_version(
     version = await session.get_one(Version, job.version_id)
     piece = await session.get_one(Piece, job.piece_id)
     manifest = Manifest.model_validate(version.manifest)
-    params = manifest.default_parameters()
+    params = job_parameters(manifest, job)
     params_hash = parameters_hash(params)
+    if job.parameters is not None:
+        log.add(f"variante {params_hash[:12]}")
     log.add(
         f"version {version.tag} ({version.commit_sha[:12]}), point d'entrée {manifest.entrypoint}"
     )
@@ -158,7 +174,14 @@ async def build_version(
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
-    validation = await create_job(session, JobKind.VALIDATE, piece, version)
+    validation = await create_job(
+        session,
+        JobKind.VALIDATE,
+        piece,
+        version,
+        parameters=job.parameters,
+        parameters_hash=job.parameters_hash,
+    )
     await dispatch(session, context.broker, validation)
     log.add(f"validation mise en file (job {validation.id})")
     return {

@@ -135,7 +135,7 @@ async def validate_version(
         raise JobError("bac à sable non configuré (OPENPARTS_RUNNER_TOKEN manquant)")
     version = await session.get_one(Version, job.version_id)
     manifest = Manifest.model_validate(version.manifest)
-    params_hash = parameters_hash(manifest.default_parameters())
+    params_hash = job.parameters_hash or parameters_hash(manifest.default_parameters())
     stl = await session.scalar(
         select(Artifact).where(
             Artifact.version_id == version.id,

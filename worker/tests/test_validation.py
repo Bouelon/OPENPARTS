@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openparts.db.models import BuildJob, JobKind, JobStatus
+from openparts.services.artifacts import parameters_hash
 from openparts_worker.building import build_version
 from openparts_worker.context import WorkerContext
 from openparts_worker.jobs import run_job
@@ -190,3 +191,39 @@ async def test_sans_build_pas_de_validation(
 
 def test_import_du_corps_de_build() -> None:
     assert callable(build_version)
+
+
+@pytestmark_db
+async def test_validation_d_une_variante(
+    session: AsyncSession, context: WorkerContext, sandbox: FakeSandbox
+) -> None:
+    """La validation d'une variante mesure le STL de la variante, pas celui de référence."""
+    piece, version, reference = await setup_version(session, context, "variante-valide")
+    await run_build(session, context, reference)
+    sandbox.stl = box_stl((60, 10, 5))
+    params = {"largeur": 60}
+    build = BuildJob(
+        kind=JobKind.BUILD,
+        piece=piece,
+        version=version,
+        parameters=params,
+        parameters_hash=parameters_hash(params),
+    )
+    session.add(build)
+    await session.commit()
+    await run_build(session, context, build)
+    validation = await session.scalar(
+        select(BuildJob).where(
+            BuildJob.kind == JobKind.VALIDATE, BuildJob.parameters_hash == parameters_hash(params)
+        )
+    )
+    assert validation is not None
+    await run_job(
+        session,
+        str(validation.id),
+        JobKind.VALIDATE,
+        lambda s, j, log: validate_version(s, j, log, context),
+    )
+    assert validation.status is JobStatus.SUCCEEDED, validation.log
+    assert validation.result is not None
+    assert validation.result["mesh"]["size_mm"] == [60.0, 10.0, 5.0]
