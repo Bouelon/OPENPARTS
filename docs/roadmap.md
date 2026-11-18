@@ -10,7 +10,7 @@
 3. **API de consultation** : liste paginée, fiche, versions, téléchargement
    par URL signée, recherche Meilisearch (texte et filtres). *Terminée.*
 4. **Frontend** : Angular avec rendu serveur, visionneuse three.js, mise en
-   page mobile d'abord.
+   page mobile d'abord, « Ouvrir dans le trancheur ». *Terminée.*
 5. **Comptes et webhooks** : OAuth GitHub, reconstruction à chaque nouveau
    tag, relation de fork sur la fiche.
 
@@ -34,11 +34,16 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
   n'est pas reconstruite).
 - **Dépôts GitLab en sous-groupes** (`gitlab.com/groupe/sous-groupe/dépôt`) :
   le MVP n'accepte que `/propriétaire/dépôt`.
-- **Ouvrir dans le trancheur** : bouton qui ouvre le 3MF directement dans le
-  trancheur de l'utilisateur, par lien d'application (`prusaslicer://open?file=…`,
-  `orcaslicer://…`, `bambustudio://…`). Prusa n'accepte ces liens que depuis
-  des sites approuvés après revue de sécurité : demande à faire auprès de
-  chaque éditeur. Peu de code, utile dès le site (phase 4 ou après).
+- **Approbation du domaine par Prusa** : le bouton « Ouvrir dans le
+  trancheur » existe (phase 4), mais PrusaSlicer n'ouvre les liens que des
+  sites approuvés après revue de sécurité : demande à faire une fois le
+  domaine public choisi.
+- **Politique de sécurité du contenu (CSP) stricte** : Angular ne propose pas
+  de CSP automatique avec le rendu serveur ; il faudrait un nonce par requête
+  dans le serveur de rendu. Les autres en-têtes de sécurité sont posés par
+  Caddy.
+- **Lien vers le commit et notes de version** sur la fiche, à la manière de
+  GitHub (dépend du format d'URL de chaque forge).
 - **Impression directe** : envoi à l'imprimante de l'utilisateur, sans
   manipuler de fichier. Pistes :
   - imprimantes en réseau local (OctoPrint, Moonraker/Klipper, PrusaLink) :

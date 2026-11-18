@@ -55,6 +55,8 @@ depuis le dépôt git et le manifeste.
 | `garage` | Stockage objet compatible S3 (R2 en production) | `infra/garage/Dockerfile` |
 | `garage-init` | Layout, clé S3 et bucket ; idempotent | image `garage` |
 | `git-examples` | Dépôts d'exemple (profil `examples`, développement uniquement) | `infra/git-examples` |
+| `web` | Site Angular, rendu côté serveur (Node) | `web/Dockerfile` |
+| `caddy` | Point d'entrée unique : site, `/api`, téléchargements | `caddy:2.11`, `infra/caddy/Caddyfile` |
 
 ## Code
 
@@ -165,6 +167,38 @@ L'index Meilisearch `pieces` n'est qu'un **cache de la base** :
   d'injection dans la syntaxe de filtre de Meilisearch ;
 - la clé maître de Meilisearch reste côté serveur (API et worker).
 
+## Site et point d'entrée
+
+Caddy publie tout sur une seule origine (`SITE_URL`, par défaut
+`http://localhost:8080`) :
+
+| Chemin | Destination |
+|---|---|
+| `/api/*` | API (préfixe retiré ; Uvicorn reçoit `UVICORN_ROOT_PATH=/api` pour la documentation) |
+| `/<bucket>/*` | Garage : URL signées des téléchargements, signées pour l'adresse publique |
+| tout le reste | Site Angular (rendu serveur) |
+
+La même origine pour le site, l'API et les fichiers évite tout CORS : la
+visionneuse lit les STL directement. L'API construit des liens de fichiers
+absolus à partir de `OPENPARTS_PUBLIC_API_URL`, justes que la page soit
+rendue par le navigateur ou par le serveur du site, qui appelle l'API en
+interne (`OPENPARTS_API_INTERNAL_URL`). Les liens se terminent par le nom du
+fichier (`/api/files/{id}/cale-de-porte-v1.1.0.3mf`) : les trancheurs en
+déduisent le format.
+
+Le site (`web/`) rend chaque page sur le serveur (titre, description, lien
+canonique, Open Graph, statut 404), puis l'hydrate. Les réponses de l'API
+obtenues pendant le rendu sont transmises au navigateur. Les filtres et la
+recherche sont de vrais formulaires `GET`, utilisables sans JavaScript. Le
+rendu serveur n'accepte que les hôtes de `NG_ALLOWED_HOSTS`. Caddy ajoute
+`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`,
+`Permissions-Policy` et `Cross-Origin-Opener-Policy` ; pas encore de CSP stricte
+(voir la feuille de route).
+
+**« Ouvrir dans le trancheur »** : liens d'application `prusaslicer://open?file=…`,
+`orcaslicer://…` et `bambustudio://…` vers le 3MF. PrusaSlicer n'accepte que
+les sites qu'il a approuvés : le menu le dit et propose le téléchargement.
+
 ## Données
 
 | Table | Contenu |
@@ -271,8 +305,9 @@ La configuration refuse de démarrer s'ils sont définis en production.
 - **Conteneurs applicatifs durcis** : utilisateur non root (uid 10001),
   système de fichiers en lecture seule, toutes les capacités Linux retirées,
   `no-new-privileges`.
-- **Exposition minimale** : seules l'API et l'API S3 (pour les URL signées)
-  sont publiées, sur `127.0.0.1`. Valkey exige un mot de passe.
+- **Exposition minimale** : seuls Caddy (site, `/api`, téléchargements) et,
+  pour les outils de développement, l'API directe sont publiés, sur
+  `127.0.0.1`. Valkey exige un mot de passe.
 - **Manifeste lu comme une donnée hostile** : taille plafonnée, pas d'ancres
   YAML, pas d'étiquettes, profondeur limitée (voir
   [spec/README.md](../spec/README.md#limites-de-sécurité)).

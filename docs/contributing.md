@@ -38,6 +38,20 @@ n'est pas construite (`docker compose build sandbox-openscad`).
 make e2e   # pile complète + les 3 pièces d'exemple, de l'URL aux fichiers
 ```
 
+### Site (web/)
+
+```sh
+make web-install   # npm ci
+make web-check     # ESLint, TypeScript strict, Vitest, build
+make e2e           # pile complète + pièces d'exemple
+make web-e2e       # Playwright (ordinateur et téléphone, audit axe WCAG 2.2 AA)
+```
+
+Les types de l'API utilisés par le site sont générés depuis
+`spec/openapi.json` : `make openapi` régénère les deux. Détails dans
+[web/README.md](../web/README.md) ; décisions d'interface dans
+[DESIGN.md](../DESIGN.md).
+
 Les tests marqués `meili` utilisent un vrai Meilisearch :
 `OPENPARTS_TEST_MEILI_URL` (et `OPENPARTS_TEST_MEILI_KEY`) s'ils sont
 définis, sinon un conteneur jetable lancé par testcontainers.

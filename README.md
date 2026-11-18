@@ -10,10 +10,11 @@ valide les fichiers produits et les expose dans un site de consultation.
 **La source paramétrique est la vérité** : les fichiers STL et 3MF ne sont
 qu'un cache, régénérable à tout moment.
 
-> **État : phase 3 (API de consultation).** Une URL de dépôt suffit : la
-> plateforme indexe chaque tag, construit la pièce dans un bac à sable, la
-> valide, la rend consultable, trouvable et téléchargeable par l'API. Le site
-> arrive en phase 4 (voir [la feuille de route](docs/roadmap.md)).
+> **État : phase 4 (site).** Une URL de dépôt suffit : la plateforme indexe
+> chaque tag, construit la pièce dans un bac à sable, la valide et la publie
+> sur le site, avec visionneuse 3D, téléchargements et ouverture dans le
+> trancheur. Les comptes et webhooks arrivent en phase 5 (voir
+> [la feuille de route](docs/roadmap.md)).
 
 ## Installation
 
@@ -27,14 +28,19 @@ Cette commande crée `.env` avec des secrets aléatoires (à la première fois
 seulement), construit les images, démarre tous les services et attend qu'ils
 soient sains. Ensuite :
 
-- état de la plateforme : <http://127.0.0.1:8000/health>
-- documentation de l'API : <http://127.0.0.1:8000/docs>
+- le site : <http://localhost:8080>
+- documentation de l'API : <http://localhost:8080/api/docs>
+- état de la plateforme : <http://localhost:8080/api/health>
+
+Le catalogue est vide au premier démarrage. Pour le peupler avec les trois
+pièces d'exemple : `make e2e`.
 
 Une fois `.env` créé, `docker compose up` fonctionne aussi directement.
 
 ```sh
 make smoke   # vérifie /health et que le worker répond
 make e2e     # les 3 pièces d'exemple : build, validation, catalogue, recherche
+make web-e2e # tests du site (Playwright) sur la pile démarrée
 make reindex # reconstruit l'index de recherche depuis la base
 make down    # arrête la pile (les données sont conservées)
 make clean   # arrête la pile et supprime ses données
@@ -46,9 +52,9 @@ make help    # toutes les commandes
 ```text
 api/       API FastAPI, et code partagé : manifeste, modèles, configuration
 worker/    tâches Dramatiq (indexation, build, validation)
-web/       application Angular (phase 4)
+web/       site Angular (rendu serveur, visionneuse three.js)
 spec/      schéma du manifeste piece.yaml, exemples, documentation
-infra/     docker-compose.yml, Dockerfiles, initialisation de Garage
+infra/     docker-compose.yml, Dockerfiles, Caddyfile, initialisation de Garage
 examples/  trois pièces d'exemple, servies comme dépôts git en développement
 docs/      architecture, guide du contributeur, feuille de route
 ```
@@ -61,7 +67,8 @@ docs/      architecture, guide du contributeur, feuille de route
 | Meilisearch | Recherche |
 | Garage (local), Cloudflare R2 (production) | Stockage objet S3 |
 | OpenSCAD 2026.11 (Manifold), trimesh, PrusaSlicer 2.9 | Build et validation, dans des conteneurs jetables |
-| Angular, three.js | Site de consultation (phase 4) |
+| Angular 22 (SSR), three.js | Site de consultation |
+| Caddy | Point d'entrée unique : site, `/api`, téléchargements |
 
 Détails, modèle de données et sécurité : [docs/architecture.md](docs/architecture.md).
 
@@ -100,13 +107,13 @@ Détails, modèle de données et sécurité : [docs/architecture.md](docs/archit
 6. Ajoutez la pièce au catalogue, puis suivez les jobs :
 
    ```sh
-   curl -X POST http://127.0.0.1:8000/pieces \
+   curl -X POST http://localhost:8080/api/pieces \
         -H 'Content-Type: application/json' \
         -d '{"repo_url": "https://github.com/vous/cale-de-porte"}'
    # → {"piece": {...}, "job": {"id": "…", "kind": "index", "status": "queued"}, …}
 
-   curl http://127.0.0.1:8000/pieces/<id de la pièce>/jobs   # indexation, builds, validations
-   curl http://127.0.0.1:8000/jobs/<id du job>                # journal, résultat, liens de téléchargement
+   curl http://localhost:8080/api/pieces/<id de la pièce>/jobs   # indexation, builds, validations
+   curl http://localhost:8080/api/jobs/<id du job>                # journal, résultat, liens de téléchargement
    ```
 
    Chaque tag de version donne une version, construite (STL, 3MF, vignette
@@ -119,13 +126,13 @@ Des pièces complètes servent d'exemple dans [examples/](examples/).
 ## Consulter le catalogue
 
 ```sh
-curl 'http://127.0.0.1:8000/pieces?sort=recent&per_page=20'          # liste paginée
-curl 'http://127.0.0.1:8000/search?q=crochet&material=PETG&tag=maison' # recherche et filtres
-curl 'http://127.0.0.1:8000/pieces/by-slug/github.com/vous/cale-de-porte'  # fiche
-curl -L -o cale.stl 'http://127.0.0.1:8000/files/<id du fichier>'      # téléchargement
+curl 'http://localhost:8080/api/pieces?sort=recent&per_page=20'          # liste paginée
+curl 'http://localhost:8080/api/search?q=crochet&material=PETG&tag=maison' # recherche et filtres
+curl 'http://localhost:8080/api/pieces/by-slug/github.com/vous/cale-de-porte'  # fiche
+curl -L -o cale.stl 'http://localhost:8080/api/files/<id du fichier>'  # téléchargement
 ```
 
-Toutes les routes sont décrites sur <http://127.0.0.1:8000/docs> et dans
+Toutes les routes sont décrites sur <http://localhost:8080/api/docs> et dans
 [spec/openapi.json](spec/openapi.json).
 
 Tous les champs, les licences acceptées et les pièges YAML courants sont

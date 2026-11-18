@@ -62,6 +62,23 @@ concernent aucune imprimante d'une marque particulière.
 Outils de développement (non distribués) : ruff (MIT), mypy (MIT), pytest
 (MIT), testcontainers (Apache-2.0), fakeredis (BSD-3-Clause).
 
+## Site (navigateur et serveur de rendu)
+
+| Bibliothèque | Version | Licence |
+|---|---|---|
+| Angular (`@angular/*`, dont SSR) | 22.2 | MIT |
+| RxJS | 7.8 | Apache-2.0 |
+| three.js | 0.187 | MIT |
+| Express (serveur de rendu) | 5.3 | MIT |
+| Node.js (image `node:22-slim`) | 22 | MIT et licences tierces |
+| Caddy (point d'entrée, image `caddy:2.11`) | 2.11 | Apache-2.0 |
+
+Les icônes du site sont dessinées pour OpenParts (pas de bibliothèque tierce).
+
+Outils de développement du site (non distribués) : Angular CLI et ESLint
+(MIT), typescript-eslint et angular-eslint (MIT), Vitest (MIT), Playwright
+(Apache-2.0), axe-core pour Playwright (MPL-2.0), `@hey-api/openapi-ts` (MIT).
+
 ## Obligations
 
 - Aucun de ces logiciels n'est modifié. Si l'un d'eux devait l'être, les
