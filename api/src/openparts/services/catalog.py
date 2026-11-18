@@ -47,6 +47,29 @@ def published() -> ColumnElement[bool]:
     return Piece.name.is_not(None) & Piece.hidden_at.is_(None)
 
 
+#: Nombre maximal de dérivées listées sur une fiche.
+MAX_FORKS = 50
+
+
+async def published_piece(session: AsyncSession, piece_id: uuid.UUID | None) -> Piece | None:
+    """La pièce, si elle est publiée."""
+    if piece_id is None:
+        return None
+    return await session.scalar(select(Piece).where(Piece.id == piece_id, published()))
+
+
+async def forks_of(session: AsyncSession, piece_id: uuid.UUID) -> list[Piece]:
+    """Dérivées publiées de la pièce, les plus récemment indexées d'abord."""
+    return list(
+        await session.scalars(
+            select(Piece)
+            .where(Piece.forked_from_id == piece_id, published())
+            .order_by(Piece.indexed_at.desc().nulls_last(), Piece.id)
+            .limit(MAX_FORKS)
+        )
+    )
+
+
 @dataclass
 class VersionState:
     """Une version et l'état de ses jobs et fichiers (paramètres par défaut)."""
