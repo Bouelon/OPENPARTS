@@ -16,7 +16,7 @@ from redis.asyncio import Redis
 from openparts import __version__
 from openparts.api import health
 from openparts.api.deps import Resources
-from openparts.api.routes import catalog, files, hooks, jobs, pieces, search
+from openparts.api.routes import auth, catalog, files, hooks, jobs, manage, pieces, search
 from openparts.config import Settings, get_settings
 from openparts.db import create_engine, create_sessionmaker
 from openparts.health import (
@@ -68,6 +68,13 @@ TAGS = [
         "name": "jobs",
         "description": "Statut, journal et résultat des jobs (indexation, build, validation).",
     },
+    {
+        "name": "comptes",
+        "description": (
+            "Connexion par une forge (OAuth2), et gestion d'une pièce par les comptes "
+            "qui administrent son dépôt."
+        ),
+    },
     {"name": "santé", "description": "État de l'API et de ses dépendances."},
 ]
 
@@ -89,6 +96,9 @@ async def open_resources(settings: Settings) -> AsyncIterator[Resources]:
                 timeout=settings.health_timeout_s,
             )
         )
+        forge_http = await stack.enter_async_context(
+            httpx.AsyncClient(timeout=settings.oauth_timeout_s, follow_redirects=False)
+        )
         storage = ObjectStorage.from_settings(settings)
         stack.callback(storage.close)
         broker = create_broker(settings)
@@ -108,6 +118,7 @@ async def open_resources(settings: Settings) -> AsyncIterator[Resources]:
             broker=broker,
             storage=storage,
             search=search_index,
+            forge_http=forge_http,
             health_checks={
                 "database": database_check(engine),
                 "valkey": valkey_check(valkey),
@@ -146,11 +157,13 @@ def create_app(settings: Settings | None = None, *, resources: Resources | None 
         generate_unique_id_function=lambda route: route.name,
         lifespan=lifespan,
     )
+    app.include_router(manage.router)  # avant le catalogue : chemins plus précis
     app.include_router(catalog.router)
     app.include_router(search.router)
     app.include_router(files.router)
     app.include_router(pieces.router)
     app.include_router(hooks.router)
+    app.include_router(auth.router)
     app.include_router(jobs.router)
     app.include_router(health.router)
     return app

@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from openparts.api.account_schemas import AccountOut, PieceRef
 from openparts.db.models import ArtifactKind, JobStatus, UpstreamState
 from openparts.manifest import Author, Material, Parameter, PrintSettings
 
@@ -181,7 +182,16 @@ class PieceDetail(_Out):
     description: str | None
     license: str | None
     tags: list[str]
-    forked_from_url: str | None
+    forked_from_url: str | None = Field(
+        description="Dépôt d'origine déclaré dans le manifeste (champ « forked_from »)."
+    )
+    forked_from: PieceRef | None = Field(
+        description="Pièce d'origine, si elle est au catalogue (et publiée)."
+    )
+    forks: list[PieceRef] = Field(description="Pièces publiées qui dérivent de celle-ci.")
+    managers: list[AccountOut] = Field(
+        description="Comptes qui gèrent la pièce (droits prouvés sur son dépôt)."
+    )
     created_at: dt.datetime
     indexed_at: dt.datetime | None
     source: SourceOut

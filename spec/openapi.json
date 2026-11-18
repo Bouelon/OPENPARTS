@@ -10,6 +10,457 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/pieces/by-slug/{host}/{owner}/{repo}/gestion": {
+      "get": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Ce que je peux faire sur cette pièce",
+        "description": "Gestion de la pièce par le compte connecté, et moyens de la prouver.",
+        "operationId": "manage_state",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Host"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Connexion nécessaire.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Action réservée aux comptes qui gèrent la pièce.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pièce introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/by-slug/{host}/{owner}/{repo}/gestion/tag": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Prouver la gestion par un tag",
+        "description": "Donne le tag à pousser dans le dépôt (le même tant qu'il est valable).\n\nUne fois le tag poussé, demandez une relecture (`POST …/gestion/relecture`) :\nla gestion est confirmée dès que le tag est vu. Le tag peut ensuite être supprimé.",
+        "operationId": "start_tag",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Host"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Connexion nécessaire.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Action réservée aux comptes qui gèrent la pièce.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pièce introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/by-slug/{host}/{owner}/{repo}/gestion/relecture": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Relire le dépôt maintenant",
+        "description": "Relit les tags du dépôt : nouvelles versions, et tag de vérification éventuel.\n\nRéservé aux comptes qui gèrent la pièce ou attendent la vérification d'un tag.",
+        "operationId": "recheck",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Host"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Connexion nécessaire.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Action réservée aux comptes qui gèrent la pièce.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pièce introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/by-slug/{host}/{owner}/{repo}/gestion/retrait": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Retirer la pièce du catalogue",
+        "description": "Retire la pièce (liste, recherche, fiche et fichiers). Annulable par le même moyen.",
+        "operationId": "hide",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Host"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Connexion nécessaire.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Action réservée aux comptes qui gèrent la pièce.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pièce introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pieces/by-slug/{host}/{owner}/{repo}/gestion/republication": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Republier la pièce",
+        "description": "Republie une pièce retirée par un compte qui la gère.",
+        "operationId": "show",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Host"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Owner"
+            }
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Repo"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Connexion nécessaire.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Action réservée aux comptes qui gèrent la pièce.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pièce introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pieces": {
       "get": {
         "tags": [
@@ -839,6 +1290,150 @@
         }
       }
     },
+    "/auth/providers": {
+      "get": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Forges de connexion",
+        "description": "Forges où l'on peut se connecter (vide si la connexion n'est pas configurée).",
+        "operationId": "providers",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthConfigOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Compte connecté",
+        "description": "Compte de la session en cours, ou `null`.",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login/{provider_id}": {
+      "get": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Se connecter avec une forge",
+        "description": "Redirige vers la page d'autorisation de la forge.",
+        "operationId": "login",
+        "parameters": [
+          {
+            "name": "provider_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Provider Id"
+            }
+          },
+          {
+            "name": "next",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Page de retour.",
+              "title": "Next"
+            },
+            "description": "Page de retour."
+          },
+          {
+            "name": "claim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pièce (hôte/propriétaire/dépôt) dont prouver la gestion.",
+              "title": "Claim"
+            },
+            "description": "Pièce (hôte/propriétaire/dépôt) dont prouver la gestion."
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Forge de connexion inconnue."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Se déconnecter",
+        "description": "Ferme la session en cours.",
+        "operationId": "logout",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/jobs/{job_id}": {
       "get": {
         "tags": [
@@ -950,6 +1545,65 @@
   },
   "components": {
     "schemas": {
+      "AccountOut": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "profile_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Url"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider",
+            "description": "Nom de la forge du compte.",
+            "examples": [
+              "Codeberg"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "name",
+          "avatar_url",
+          "profile_url",
+          "provider"
+        ],
+        "title": "AccountOut",
+        "description": "Compte, tel qu'il est affiché publiquement."
+      },
       "ArtifactKind": {
         "type": "string",
         "enum": [
@@ -1014,6 +1668,28 @@
         ],
         "title": "ArtifactOut",
         "description": "Fichier produit, avec son lien de téléchargement signé."
+      },
+      "AuthConfigOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOut"
+            },
+            "type": "array",
+            "title": "Providers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "providers"
+        ],
+        "title": "AuthConfigOut",
+        "description": "Connexion disponible, et forges proposées."
       },
       "Author": {
         "properties": {
@@ -1104,6 +1780,32 @@
         "title": "BuildOut",
         "description": "Dernier build d'une version."
       },
+      "CheckOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "scheduled",
+              "pending",
+              "deferred"
+            ],
+            "title": "Status"
+          },
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "job_id"
+        ],
+        "title": "CheckOut",
+        "description": "Relecture du dépôt demandée."
+      },
       "CheckReport": {
         "properties": {
           "status": {
@@ -1139,6 +1841,62 @@
         ],
         "title": "CheckReport",
         "description": "État d'une dépendance."
+      },
+      "ClaimMethod": {
+        "type": "string",
+        "enum": [
+          "forge",
+          "tag"
+        ],
+        "title": "ClaimMethod",
+        "description": "Preuve qu'un compte gère le dépôt d'une pièce."
+      },
+      "ClaimOut": {
+        "properties": {
+          "method": {
+            "$ref": "#/components/schemas/ClaimMethod"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag",
+            "description": "Tag à pousser dans le dépôt (méthode « tag », en attente).",
+            "examples": [
+              "openparts-verify-k3m9q2x7wp4d"
+            ]
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "verified",
+          "tag",
+          "expires_at"
+        ],
+        "title": "ClaimOut",
+        "description": "Revendication de la pièce par le compte connecté."
       },
       "ErrorOut": {
         "properties": {
@@ -1246,6 +2004,24 @@
         ],
         "title": "HealthReport",
         "description": "État global de l'API et de ses dépendances."
+      },
+      "HideIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Raison, conservée."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "HideIn",
+        "description": "Demande de retrait."
       },
       "HookOut": {
         "properties": {
@@ -1524,6 +2300,58 @@
         "title": "LiveReport",
         "description": "Le processus répond."
       },
+      "ManageOut": {
+        "properties": {
+          "piece_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Piece Id"
+          },
+          "manages": {
+            "type": "boolean",
+            "title": "Manages",
+            "description": "Vrai si le compte gère la pièce."
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClaimOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOut"
+            },
+            "type": "array",
+            "title": "Providers",
+            "description": "Forges où se connecter pour prouver la gestion par l'API (même hôte)."
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden"
+          },
+          "hidden_by_manager": {
+            "type": "boolean",
+            "title": "Hidden By Manager",
+            "description": "Retrait demandé par un compte qui gère la pièce (annulable par lui)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "piece_id",
+          "manages",
+          "claim",
+          "providers",
+          "hidden",
+          "hidden_by_manager"
+        ],
+        "title": "ManageOut",
+        "description": "Ce que le compte connecté peut faire sur la pièce."
+      },
       "Material": {
         "type": "string",
         "enum": [
@@ -1543,6 +2371,26 @@
         ],
         "title": "Material",
         "description": "Matières d'impression reconnues (vocabulaire contrôlé, utilisé pour les filtres)."
+      },
+      "MeOut": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "account"
+        ],
+        "title": "MeOut",
+        "description": "Compte connecté (null si personne n'est connecté)."
       },
       "MeshOut": {
         "properties": {
@@ -1885,7 +2733,35 @@
                 "type": "null"
               }
             ],
-            "title": "Forked From Url"
+            "title": "Forked From Url",
+            "description": "Dépôt d'origine déclaré dans le manifeste (champ « forked_from »)."
+          },
+          "forked_from": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PieceRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pièce d'origine, si elle est au catalogue (et publiée)."
+          },
+          "forks": {
+            "items": {
+              "$ref": "#/components/schemas/PieceRef"
+            },
+            "type": "array",
+            "title": "Forks",
+            "description": "Pièces publiées qui dérivent de celle-ci."
+          },
+          "managers": {
+            "items": {
+              "$ref": "#/components/schemas/AccountOut"
+            },
+            "type": "array",
+            "title": "Managers",
+            "description": "Comptes qui gèrent la pièce (droits prouvés sur son dépôt)."
           },
           "created_at": {
             "type": "string",
@@ -1942,6 +2818,9 @@
           "license",
           "tags",
           "forked_from_url",
+          "forked_from",
+          "forks",
+          "managers",
           "created_at",
           "indexed_at",
           "source",
@@ -2008,6 +2887,38 @@
         ],
         "title": "PieceList",
         "description": "Page de pièces."
+      },
+      "PieceRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "title": "PieceRef",
+        "description": "Lien vers une autre pièce du catalogue."
       },
       "PieceSummary": {
         "properties": {
@@ -2144,6 +3055,40 @@
         "type": "object",
         "title": "PrintSettings",
         "description": "Réglages d'impression recommandés."
+      },
+      "ProviderOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "examples": [
+              "github"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "GitHub"
+            ]
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "Hôte des dépôts de cette forge.",
+            "examples": [
+              "github.com"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "host"
+        ],
+        "title": "ProviderOut",
+        "description": "Forge où l'on peut se connecter."
       },
       "RegistrationOut": {
         "properties": {
@@ -2787,6 +3732,10 @@
     {
       "name": "jobs",
       "description": "Statut, journal et résultat des jobs (indexation, build, validation)."
+    },
+    {
+      "name": "comptes",
+      "description": "Connexion par une forge (OAuth2), et gestion d'une pièce par les comptes qui administrent son dépôt."
     },
     {
       "name": "santé",

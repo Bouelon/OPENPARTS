@@ -366,3 +366,34 @@ async def test_piece_retiree(client: httpx.AsyncClient, session: AsyncSession) -
     listed = (await client.get("/pieces")).json()
     assert [item["name"] for item in listed["items"]] == ["Visible"]
     assert listed["total"] == 1
+
+
+# --------------------------------------------------------------------------- forks et gestion
+
+
+async def test_origine_et_derivees(client: httpx.AsyncClient, session: AsyncSession) -> None:
+    origin = await add_piece(session, "cale", [("v1.0.0", manifest("Cale", "1.0.0"))])
+    fork = await add_piece(session, "cale-haute", [("v1.0.0", manifest("Cale haute", "1.0.0"))])
+    hidden = await add_piece(session, "cale-cachee", [("v1.0.0", manifest("Cachée", "1.0.0"))])
+    for derived in (fork, hidden):
+        derived.forked_from_url = origin.repo_url
+        derived.forked_from_id = origin.id
+    hidden.hidden_at = dt.datetime.now(dt.UTC)
+    await session.commit()
+
+    body = (await client.get(f"/pieces/{origin.id}")).json()
+    assert body["forked_from"] is None
+    assert body["forks"] == [
+        {"id": str(fork.id), "slug": "github.com/atelier/cale-haute", "name": "Cale haute"}
+    ]
+    assert body["managers"] == []
+    derived = (await client.get(f"/pieces/{fork.id}")).json()
+    assert derived["forked_from"]["slug"] == "github.com/atelier/cale"
+    assert derived["forked_from_url"] == "https://github.com/atelier/cale"
+
+    # Origine retirée : plus de lien interne, l'URL déclarée reste.
+    origin.hidden_at = dt.datetime.now(dt.UTC)
+    await session.commit()
+    derived = (await client.get(f"/pieces/{fork.id}")).json()
+    assert derived["forked_from"] is None
+    assert derived["forked_from_url"] == "https://github.com/atelier/cale"

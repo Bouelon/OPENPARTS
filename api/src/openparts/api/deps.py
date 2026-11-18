@@ -10,6 +10,7 @@ from fastapi import Depends, Request
 
 if TYPE_CHECKING:
     import dramatiq
+    import httpx
     from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
     from openparts.config import Settings
@@ -27,6 +28,8 @@ class Resources:
     broker: dramatiq.Broker | None = None
     storage: Storage | None = None
     search: SearchIndex | None = None
+    forge_http: httpx.AsyncClient | None = None
+    """Client HTTP des échanges OAuth avec les forges configurées."""
     health_checks: Mapping[str, HealthCheck] = field(default_factory=dict)
 
 

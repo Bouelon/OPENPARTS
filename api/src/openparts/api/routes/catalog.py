@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from openparts.api.account_schemas import PieceRef, account_out
 from openparts.api.catalog_schemas import (
     BuildOut,
     FileOut,
@@ -28,11 +29,14 @@ from openparts.api.deps import SessionDep, get_resources
 from openparts.api.schemas import ErrorOut
 from openparts.db.models import ArtifactKind, Piece
 from openparts.manifest import analyze_license
+from openparts.services.accounts import managers
 from openparts.services.artifacts import download_filename
 from openparts.services.catalog import (
     ListSort,
     VersionState,
+    forks_of,
     list_pieces,
+    published_piece,
     source_status,
     version_states,
     versions_of,
@@ -67,6 +71,11 @@ def visible(piece: Piece | None) -> Piece:
     if piece.hidden_at is not None:
         raise HTTPException(status.HTTP_410_GONE, HIDDEN_MESSAGE)
     return piece
+
+
+def piece_ref(piece: Piece) -> PieceRef:
+    """Lien vers une autre pièce."""
+    return PieceRef(id=piece.id, slug=piece.slug, name=piece.name)
 
 
 def api_url(request: Request, path: str) -> str:
@@ -190,6 +199,9 @@ async def piece_detail(request: Request, session: SessionDep, piece: Piece) -> P
     states = await version_states(session, versions)
     ordered = [states[v.id] for v in versions]
     settings = get_resources(request).settings
+    origin = await published_piece(session, piece.forked_from_id)
+    forks = await forks_of(session, piece.id)
+    accounts = (await managers(session, [piece.id]))[piece.id]
     return PieceDetail(
         id=piece.id,
         slug=piece.slug,
@@ -199,6 +211,9 @@ async def piece_detail(request: Request, session: SessionDep, piece: Piece) -> P
         license=piece.license,
         tags=list(piece.tags),
         forked_from_url=piece.forked_from_url,
+        forked_from=piece_ref(origin) if origin is not None else None,
+        forks=[piece_ref(fork) for fork in forks],
+        managers=[account_out(account, settings) for account in accounts],
         created_at=piece.created_at,
         indexed_at=piece.indexed_at,
         source=SourceOut(
