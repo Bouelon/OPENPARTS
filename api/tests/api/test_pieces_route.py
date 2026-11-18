@@ -104,7 +104,7 @@ async def test_reindexation_apres_la_fin_du_job(
     ("url", "message"),
     [
         ("http://github.com/a/b", "https://"),
-        ("https://intranet.local/a/b", "hôte non autorisé"),
+        ("https://intranet.local/a/b", "pas un nom de domaine public"),
         ("https://github.com/a", "chemin attendu"),
     ],
 )
@@ -175,6 +175,45 @@ async def test_detail_d_un_job_avec_fichiers(
     assert artifact["download_url"] == (
         "https://stockage.test/pieces/x/piece.stl?nom=cale-v1.0.0.stl&ttl=900"
     )
+
+
+async def test_sources_archivees_par_une_indexation(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    """Un job d'indexation, sans version propre, archive la source de plusieurs versions."""
+    piece = Piece(repo_url="https://github.com/a/cale", host="github.com", owner="a", repo="cale")
+    job = BuildJob(kind=JobKind.INDEX, status=JobStatus.SUCCEEDED, piece=piece)
+    versions = [
+        Version(piece=piece, tag=tag, semver=tag[1:], commit_sha="a" * 40, manifest={})
+        for tag in ("v1.0.0", "v1.1.0")
+    ]
+    session.add_all([piece, job, *versions])
+    await session.flush()
+    for version in versions:
+        session.add(
+            Artifact(
+                version_id=version.id,
+                build_job_id=job.id,
+                kind=ArtifactKind.SOURCE,
+                parameters_hash="0" * 64,
+                storage_key=f"pieces/x/{version.tag}/source.tar.gz",
+                size_bytes=10,
+                sha256=SHA,
+                content_type="application/gzip",
+                meta={},
+            )
+        )
+    await session.commit()
+
+    body = (await client.get(f"/jobs/{job.id}")).json()
+    names = sorted(a["download_url"].split("nom=")[1].split("&")[0] for a in body["artifacts"])
+    assert names == ["cale-v1.0.0-source.tar.gz", "cale-v1.1.0-source.tar.gz"]
+
+    # Pièce retirée : plus de lien de téléchargement.
+    piece.hidden_at = job.created_at
+    await session.commit()
+    body = (await client.get(f"/jobs/{job.id}")).json()
+    assert {a["download_url"] for a in body["artifacts"]} == {None}
 
 
 async def test_job_introuvable(client: httpx.AsyncClient) -> None:

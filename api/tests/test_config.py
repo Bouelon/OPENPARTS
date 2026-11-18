@@ -35,7 +35,10 @@ def test_lit_les_variables_et_applique_les_valeurs_par_defaut() -> None:
     settings = Settings()
     assert str(settings.database_url).startswith("postgresql+asyncpg://")
     assert settings.build_timeout_s == 120
-    assert settings.allowed_git_hosts == ("github.com", "gitlab.com", "codeberg.org")
+    assert settings.allowed_git_hosts == ("*",)  # toute forge publique
+    assert settings.blocked_git_hosts == ()
+    assert settings.recheck_interval_h == 6
+    assert settings.source_missing_after == 3
     assert settings.s3_bucket == "openparts"
 
 
@@ -49,6 +52,11 @@ def test_les_secrets_ne_sont_pas_affiches() -> None:
 def test_hotes_git_autorises_depuis_une_liste(env: pytest.MonkeyPatch) -> None:
     env.setenv("OPENPARTS_ALLOWED_GIT_HOSTS", " GitHub.com, codeberg.org ,")
     assert Settings().allowed_git_hosts == ("github.com", "codeberg.org")
+
+
+def test_forges_bloquees_depuis_une_liste(env: pytest.MonkeyPatch) -> None:
+    env.setenv("OPENPARTS_BLOCKED_GIT_HOSTS", "Abus.example.org,")
+    assert Settings().blocked_git_hosts == ("abus.example.org",)
 
 
 def test_variable_obligatoire_manquante(env: pytest.MonkeyPatch) -> None:

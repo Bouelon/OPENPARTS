@@ -72,15 +72,28 @@ class Settings(BaseSettings):
     build_cpus: PositiveFloat = 1.0
     repo_max_size_mb: PositiveInt = 50
     artifact_max_size_mb: PositiveInt = 100
-    allowed_git_hosts: Annotated[tuple[str, ...], NoDecode] = Field(
-        default=("github.com", "gitlab.com", "codeberg.org"),
-    )
+    allowed_git_hosts: Annotated[tuple[str, ...], NoDecode] = Field(default=("*",))
+    """Forges acceptées ; « * » : toute forge publique en https (GitHub, GitLab, Forgejo…)."""
+    blocked_git_hosts: Annotated[tuple[str, ...], NoDecode] = ()
+    """Forges refusées, sous-domaines compris (par exemple une instance abusive)."""
     insecure_git_hosts: Annotated[tuple[str, ...], NoDecode] = ()
     """Hôtes de développement autorisés en HTTP et sur le réseau interne (jamais en production)."""
     git_timeout_s: PositiveInt = 60
     max_tags_per_index: PositiveInt = 20
 
-    @field_validator("allowed_git_hosts", "insecure_git_hosts", mode="before")
+    # Suivi des dépôts (voir docs/architecture.md, « Mémoire des pièces »)
+    recheck_interval_h: PositiveInt = 6
+    """Délai entre deux vérifications des tags d'une pièce, sans webhook."""
+    recheck_batch: PositiveInt = 50
+    """Nombre maximal de vérifications mises en file à chaque passage du planificateur."""
+    scheduler_tick_s: PositiveInt = 300
+    """Intervalle entre deux passages du planificateur."""
+    hook_cooldown_s: PositiveInt = 60
+    """Délai minimal entre deux indexations déclenchées par webhook."""
+    source_missing_after: PositiveInt = 3
+    """Nombre d'échecs de suite avant d'afficher le dépôt d'origine comme introuvable."""
+
+    @field_validator("allowed_git_hosts", "blocked_git_hosts", "insecure_git_hosts", mode="before")
     @classmethod
     def _split_hosts(cls, value: object) -> object:
         """Les listes sont fournies sous la forme « a,b,c » dans l'environnement."""

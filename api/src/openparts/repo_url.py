@@ -3,7 +3,11 @@
 Une URL de pièce est acceptée si :
 
 - son schéma est ``https`` ;
-- son hôte figure dans la liste des hôtes autorisés (``OPENPARTS_ALLOWED_GIT_HOSTS``) ;
+- son hôte est un nom de domaine public (ni adresse IP, ni nom local comme
+  ``localhost`` ou ``nas.lan``) ;
+- son hôte est autorisé (``OPENPARTS_ALLOWED_GIT_HOSTS`` : une liste, ou « * »
+  pour toute forge publique) et n'est pas bloqué (``OPENPARTS_BLOCKED_GIT_HOSTS``,
+  sous-domaines compris) ;
 - elle ne contient ni identifiants, ni port, ni paramètres, ni fragment ;
 - son chemin est exactement ``/propriétaire/dépôt`` (``.git`` final toléré) ;
 - toutes les adresses IP de l'hôte sont publiques (vérifié au moment du clonage,
@@ -23,11 +27,36 @@ import re
 import socket
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
+
+if TYPE_CHECKING:
+    from openparts.config import Settings
 
 MAX_URL_LENGTH = 500
 _SEGMENT_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,99}$")
 _HOST_RE = re.compile(r"^[a-z0-9.-]{1,253}$")
+_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+_TLD_RE = re.compile(r"^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$")
+#: Valeur de ``allowed_hosts`` qui accepte toute forge publique.
+ANY_HOST = "*"
+#: Suffixes réservés aux réseaux privés ou aux tests (RFC 2606, 6761, 6762, 8375).
+_LOCAL_SUFFIXES = (
+    "localhost",
+    "local",
+    "localdomain",
+    "lan",
+    "home",
+    "internal",
+    "intranet",
+    "corp",
+    "home.arpa",
+    "arpa",
+    "test",
+    "example",
+    "invalid",
+    "onion",
+)
 
 
 class RepoUrlError(ValueError):
@@ -70,6 +99,7 @@ def parse_repo_url(
     *,
     allowed_hosts: Sequence[str],
     insecure_hosts: Sequence[str] = (),
+    blocked_hosts: Sequence[str] = (),
 ) -> RepoUrl:
     """Valide et normalise une URL de dépôt. Lève :class:`RepoUrlError` sinon."""
     text = _check_text(raw)
@@ -95,10 +125,14 @@ def parse_repo_url(
     if parts.query or parts.fragment or text.endswith(("?", "#")):
         raise RepoUrlError("l'URL ne doit contenir ni paramètres (?) ni fragment (#)")
 
-    allowed = {h.lower() for h in allowed_hosts}
-    if not insecure and host not in allowed:
-        hosts = ", ".join(sorted(allowed)) or "aucun"
-        raise RepoUrlError(f"hôte non autorisé : « {host} ». Hôtes acceptés : {hosts}")
+    if not insecure:
+        _check_public_name(host)
+        if is_blocked(host, blocked_hosts):
+            raise RepoUrlError(f"forge bloquée sur cette plateforme : « {host} »")
+        allowed = {h.lower() for h in allowed_hosts}
+        if ANY_HOST not in allowed and host not in allowed:
+            hosts = ", ".join(sorted(allowed)) or "aucun"
+            raise RepoUrlError(f"hôte non autorisé : « {host} ». Hôtes acceptés : {hosts}")
 
     path = parts.path.rstrip("/")
     path = path.removesuffix(".git")
@@ -115,6 +149,45 @@ def parse_repo_url(
     return RepoUrl(
         scheme=scheme, host=host, owner=owner, repo=repo, insecure=insecure, explicit_port=port
     )
+
+
+def parse_configured_url(raw: str, settings: Settings) -> RepoUrl:
+    """Valide l'URL selon la configuration (forges autorisées, bloquées, de développement)."""
+    return parse_repo_url(
+        raw,
+        allowed_hosts=settings.allowed_git_hosts,
+        insecure_hosts=settings.insecure_git_hosts,
+        blocked_hosts=settings.blocked_git_hosts,
+    )
+
+
+def is_blocked(host: str, blocked_hosts: Sequence[str]) -> bool:
+    """Vrai si l'hôte, ou un domaine dont il dépend, est bloqué."""
+    for entry in blocked_hosts:
+        blocked = entry.lower().strip().rstrip(".")
+        if blocked and (host == blocked or host.endswith(f".{blocked}")):
+            return True
+    return False
+
+
+def _check_public_name(host: str) -> None:
+    """Un nom de domaine public : pas d'adresse IP, pas de nom de réseau local."""
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        pass
+    else:
+        raise RepoUrlError("indiquez le nom de domaine de la forge, pas une adresse IP")
+    labels = host.split(".")
+    if len(labels) < 2 or not all(_LABEL_RE.match(label) for label in labels):
+        raise RepoUrlError(f"nom de domaine invalide : « {host} »")
+    if not _TLD_RE.match(labels[-1]):
+        raise RepoUrlError(f"nom de domaine invalide : « {host} »")
+    if any(host == s or host.endswith(f".{s}") for s in _LOCAL_SUFFIXES):
+        raise RepoUrlError(
+            f"« {host} » n'est pas un nom de domaine public : la forge doit être accessible "
+            "depuis Internet (ou publiez un miroir sur une forge publique)"
+        )
 
 
 def _check_text(raw: str) -> str:

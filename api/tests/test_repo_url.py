@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import pytest
 
+from openparts.config import Settings
 from openparts.repo_url import (
     RepoUrl,
     RepoUrlError,
     is_public_address,
+    parse_configured_url,
     parse_repo_url,
     resolve_repo_host,
 )
@@ -164,3 +166,86 @@ async def test_hote_de_developpement_peut_etre_interne() -> None:
 async def test_resolution_systeme() -> None:
     repo = parse("http://localhost:1/a/b", insecure=("localhost",))
     assert await resolve_repo_host(repo) in {"127.0.0.1", "::1"}
+
+
+# --------------------------------------------------------------------------- forges ouvertes
+
+
+def open_parse(raw: str, blocked: tuple[str, ...] = ()) -> RepoUrl:
+    return parse_repo_url(raw, allowed_hosts=("*",), blocked_hosts=blocked)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://codeberg.org/atelier/cale",
+        "https://git.atelier-camille.fr/camille/cale",  # Forgejo auto-hébergé
+        "https://gitea.example.org/a/b",
+        "https://framagit.org/a/b",
+        "https://xn--forg-bpa.fr/a/b",  # nom de domaine internationalisé (punycode)
+    ],
+)
+def test_toute_forge_publique(raw: str) -> None:
+    assert open_parse(raw).url == raw
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("https://140.82.121.4/a/b", "pas une adresse IP"),
+        ("https://[2606:50c0:8000::153]/a/b", "invalide"),
+        ("https://forge/a/b", "nom de domaine invalide"),
+        ("https://-forge.org/a/b", "nom de domaine invalide"),
+        ("https://forge-.org/a/b", "nom de domaine invalide"),
+        ("https://forge..org/a/b", "nom de domaine invalide"),
+        ("https://forge.123/a/b", "nom de domaine invalide"),
+        ("https://localhost/a/b", "nom de domaine invalide"),
+        ("https://nas.local/a/b", "pas un nom de domaine public"),
+        ("https://git.maison.lan/a/b", "pas un nom de domaine public"),
+        ("https://forgejo.home.arpa/a/b", "pas un nom de domaine public"),
+        ("https://git.corp.internal/a/b", "pas un nom de domaine public"),
+        ("https://api.localhost/a/b", "pas un nom de domaine public"),
+        ("https://forge.example/a/b", "pas un nom de domaine public"),
+        ("https://git.abus.org/a/b", "forge bloquée"),
+        ("https://abus.org/a/b", "forge bloquée"),
+    ],
+)
+def test_forge_refusee(raw: str, expected: str) -> None:
+    with pytest.raises(RepoUrlError, match=expected):
+        open_parse(raw, blocked=("Abus.org",))
+
+
+def test_le_blocage_ne_touche_pas_les_domaines_voisins() -> None:
+    assert open_parse("https://pasabus.org/a/b", blocked=("abus.org",)).host == "pasabus.org"
+
+
+def test_le_blocage_s_applique_aussi_a_une_liste() -> None:
+    with pytest.raises(RepoUrlError, match="forge bloquée"):
+        parse_repo_url(
+            "https://github.com/a/b", allowed_hosts=ALLOWED, blocked_hosts=("github.com",)
+        )
+
+
+def test_un_hote_de_developpement_reste_permis() -> None:
+    repo = parse_repo_url(
+        "http://git-examples:8080/a/b", allowed_hosts=("*",), insecure_hosts=("git-examples",)
+    )
+    assert repo.insecure is True
+
+
+def test_url_selon_la_configuration() -> None:
+    settings = Settings.model_validate(
+        {
+            "database_url": "postgresql+asyncpg://u:p@db/x",
+            "valkey_url": "redis://valkey:6379/0",
+            "meili_url": "http://meili:7700",
+            "meili_master_key": "cle",
+            "s3_endpoint_url": "http://s3:3900",
+            "s3_access_key_id": "id",
+            "s3_secret_access_key": "secret",
+            "blocked_git_hosts": ("abus.org",),
+        }
+    )
+    assert parse_configured_url("https://git.atelier.fr/a/b", settings).host == "git.atelier.fr"
+    with pytest.raises(RepoUrlError, match="forge bloquée"):
+        parse_configured_url("https://abus.org/a/b", settings)
