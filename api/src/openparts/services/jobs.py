@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 
@@ -19,10 +19,27 @@ logger = logging.getLogger(__name__)
 
 
 async def create_job(
-    session: AsyncSession, kind: JobKind, piece: Piece, version: Version | None = None
+    session: AsyncSession,
+    kind: JobKind,
+    piece: Piece,
+    version: Version | None = None,
+    *,
+    parameters: dict[str, Any] | None = None,
+    parameters_hash: str | None = None,
 ) -> BuildJob:
-    """Crée un job en attente (non encore envoyé dans la file)."""
-    job = BuildJob(kind=kind, status=JobStatus.QUEUED, piece=piece, version=version)
+    """Crée un job en attente (non encore envoyé dans la file).
+
+    ``parameters`` et ``parameters_hash`` désignent une variante (valeurs autres
+    que celles par défaut).
+    """
+    job = BuildJob(
+        kind=kind,
+        status=JobStatus.QUEUED,
+        piece=piece,
+        version=version,
+        parameters=parameters,
+        parameters_hash=parameters_hash,
+    )
     session.add(job)
     await session.flush()
     return job

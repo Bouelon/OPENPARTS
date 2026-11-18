@@ -31,7 +31,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from openparts.db.base import Base, Timestamps, UuidPrimaryKey
@@ -240,6 +240,10 @@ class BuildJob(UuidPrimaryKey, Base):
         CheckConstraint(
             "kind = 'index' OR version_id IS NOT NULL", name="version_required_for_build"
         ),
+        CheckConstraint(
+            "(parameters IS NULL) = (parameters_hash IS NULL)", name="variant_parameters"
+        ),
+        Index("ix_build_jobs_variant", "version_id", "parameters_hash"),
     )
 
     kind: Mapped[JobKind] = mapped_column(_enum(JobKind, "job_kind"))
@@ -259,6 +263,10 @@ class BuildJob(UuidPrimaryKey, Base):
     """Résultat structuré : erreurs du manifeste, mesures de validation, estimations…"""
     message_id: Mapped[str | None] = mapped_column(String(64))
     """Identifiant du message Dramatiq."""
+    parameters: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    """Valeurs des paramètres d'une variante (build et validation) ; vide : valeurs par défaut."""
+    parameters_hash: Mapped[str | None] = mapped_column(String(64))
+    """Empreinte de ``parameters`` (voir :func:`openparts.services.artifacts.parameters_hash`)."""
 
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
     started_at: Mapped[dt.datetime | None]
