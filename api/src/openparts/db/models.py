@@ -3,9 +3,12 @@
 - :class:`Piece` : un dépôt git de pièce, identifié par ``hôte/propriétaire/dépôt``.
 - :class:`Version` : une version publiée, une par tag git, avec son manifeste.
 - :class:`BuildJob` : une tâche (indexation, build, validation), son statut et son journal.
-- :class:`Artifact` : un fichier produit (STL, 3MF, vignette, rapport) dans le stockage objet.
+- :class:`Artifact` : un fichier produit (STL, 3MF, vignette, rapport) dans le stockage objet,
+  ou l'archive de la source d'une version.
 
 Les fichiers produits ne sont qu'un cache : tout peut être régénéré depuis la source.
+La source de chaque version est archivée à l'indexation : la pièce survit à la
+disparition de son dépôt d'origine.
 """
 
 from __future__ import annotations
@@ -74,6 +77,18 @@ class ArtifactKind(StrEnum):
     THREEMF = "3mf"
     PNG = "png"
     REPORT = "report"
+    SOURCE = "source"
+    """Archive de la source de la version (arbre du dépôt au tag, sans historique)."""
+
+
+class UpstreamState(StrEnum):
+    """État du tag d'une version dans le dépôt d'origine, à la dernière vérification."""
+
+    PRESENT = "present"
+    MOVED = "moved"
+    """Le tag désigne désormais un autre commit : la version publiée reste celle d'origine."""
+    REMOVED = "removed"
+    """Le tag n'existe plus dans le dépôt."""
 
 
 class Piece(UuidPrimaryKey, Timestamps, Base):
@@ -104,6 +119,20 @@ class Piece(UuidPrimaryKey, Timestamps, Base):
         ForeignKey("pieces.id", ondelete="SET NULL"), index=True
     )
     indexed_at: Mapped[dt.datetime | None]
+
+    # Suivi du dépôt d'origine
+    checked_at: Mapped[dt.datetime | None]
+    """Dernier contact réussi avec le dépôt (liste des tags)."""
+    unreachable_since: Mapped[dt.datetime | None]
+    """Premier échec de la série en cours ; vide si le dernier contact a réussi."""
+    check_failures: Mapped[int] = mapped_column(default=0, server_default=text("0"))
+    """Échecs de contact consécutifs."""
+    recheck_requested: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    """Nouvelle vérification demandée (webhook) pendant une indexation en cours."""
+
+    # Retrait (demande de l'auteur ou demande légale) : la pièce n'est plus publiée.
+    hidden_at: Mapped[dt.datetime | None]
+    hidden_reason: Mapped[str | None] = mapped_column(Text)
 
     versions: Mapped[list[Version]] = relationship(
         back_populates="piece", cascade="all, delete-orphan", passive_deletes=True
@@ -136,6 +165,13 @@ class Version(UuidPrimaryKey, Base):
     manifest: Mapped[dict[str, Any]]
     """Manifeste validé, tel que sérialisé par le modèle Pydantic."""
     created_at: Mapped[dt.datetime] = mapped_column(server_default=text("now()"))
+    upstream: Mapped[UpstreamState] = mapped_column(
+        _enum(UpstreamState, "upstream_state"),
+        default=UpstreamState.PRESENT,
+        server_default=UpstreamState.PRESENT.value,
+    )
+    upstream_changed_at: Mapped[dt.datetime | None]
+    """Date du dernier changement de ``upstream``."""
 
     piece: Mapped[Piece] = relationship(back_populates="versions")
     artifacts: Mapped[list[Artifact]] = relationship(

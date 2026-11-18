@@ -26,11 +26,17 @@ BUILD_OUTPUTS: tuple[ArtifactFile, ...] = (
     ArtifactFile(ArtifactKind.PNG, "thumbnail.png", "image/png"),
 )
 
+#: Archive de la source d'une version (tar compressé, sans historique git).
+SOURCE_FILE = ArtifactFile(ArtifactKind.SOURCE, "source.tar.gz", "application/gzip")
+#: La source ne dépend d'aucun paramètre : empreinte conventionnelle.
+SOURCE_PARAMETERS_HASH = "0" * 64
+
 _EXTENSIONS = {
     ArtifactKind.STL: "stl",
     ArtifactKind.THREEMF: "3mf",
     ArtifactKind.PNG: "png",
     ArtifactKind.REPORT: "json",
+    ArtifactKind.SOURCE: "tar.gz",
 }
 
 
@@ -45,7 +51,12 @@ def storage_key(piece_id: object, version_id: object, params_hash: str, kind: Ar
     return f"pieces/{piece_id}/{version_id}/{params_hash}/piece.{_EXTENSIONS[kind]}"
 
 
+def source_key(piece_id: object, version_id: object) -> str:
+    """Clé de l'archive de la source : ``pieces/<pièce>/<version>/source.tar.gz``."""
+    return f"pieces/{piece_id}/{version_id}/{SOURCE_FILE.filename}"
+
+
 def download_filename(repo: str, tag: str, kind: ArtifactKind) -> str:
     """Nom proposé au téléchargement, par exemple ``cale-de-porte-v1.0.0.stl``."""
-    suffix = "-vignette" if kind is ArtifactKind.PNG else ""
+    suffix = {ArtifactKind.PNG: "-vignette", ArtifactKind.SOURCE: "-source"}.get(kind, "")
     return f"{repo}-{tag}{suffix}.{_EXTENSIONS[kind]}"

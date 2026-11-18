@@ -5,8 +5,10 @@ from __future__ import annotations
 from openparts.db.models import ArtifactKind
 from openparts.services.artifacts import (
     BUILD_OUTPUTS,
+    SOURCE_PARAMETERS_HASH,
     download_filename,
     parameters_hash,
+    source_key,
     storage_key,
 )
 
@@ -28,6 +30,14 @@ def test_cle_de_stockage() -> None:
 def test_nom_de_telechargement() -> None:
     assert download_filename("cale", "v1.0.0", ArtifactKind.STL) == "cale-v1.0.0.stl"
     assert download_filename("cale", "1.0.0", ArtifactKind.PNG) == "cale-1.0.0-vignette.png"
+    assert download_filename("cale", "v2.0.0", ArtifactKind.SOURCE) == "cale-v2.0.0-source.tar.gz"
+
+
+def test_archive_de_la_source() -> None:
+    assert source_key("p", "v") == "pieces/p/v/source.tar.gz"
+    # L'empreinte conventionnelle ne peut pas être celle de paramètres réels.
+    assert parameters_hash({}) != SOURCE_PARAMETERS_HASH
+    assert len(SOURCE_PARAMETERS_HASH) == 64
 
 
 def test_sorties_du_build() -> None:
