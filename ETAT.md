@@ -1,0 +1,229 @@
+# État du projet OpenParts
+
+Point d'étape pour reprendre le travail (personne ou session Claude Code),
+notamment sur le serveur de production. Mis à jour le 18 novembre 2026.
+
+> **Où est le code ?** Tout le travail est sur la branche
+> `ccr-51996444-rgmjn4` du dépôt `Bouelon/OPENPARTS` (aucune pull request,
+> rien de fusionné dans `main`). Pour la mise en ligne : partir de cette
+> branche, ou la fusionner dans `main` d'abord.
+
+## En bref
+
+OpenParts est un catalogue open source de pièces imprimables en 3D (« GitHub
+de l'impression 3D »). Une pièce est un dépôt git public, sur n'importe quelle
+forge (GitHub, GitLab, Codeberg, Forgejo, Gitea…), qui contient du code
+OpenSCAD et un manifeste `piece.yaml`. La plateforme lit les tags, archive la
+source, construit la pièce dans un bac à sable (STL, 3MF, vignette), la valide
+(maillage, tranchage PrusaSlicer) et la publie sur un site avec visionneuse 3D,
+personnalisateur et bouton « Ouvrir dans le trancheur ».
+
+**Principes non négociables** (cahier des charges d'origine) :
+
+- la source paramétrique (OpenSCAD) est la vérité ; STL et 3MF ne sont qu'un
+  cache régénérable. **Tout reste paramétrique** (décision confirmée : pas de
+  pièces « STL seul ») ;
+- chaque build tourne dans un conteneur jetable : sans réseau, racine en
+  lecture seule, utilisateur non root, limites CPU, mémoire, durée (120 s) ;
+- OpenSCAD uniquement, aucune exécution de Python utilisateur ;
+- taille des dépôts et des fichiers produits plafonnée ;
+- URL de dépôt validée (https, nom de domaine public, résolution DNS vérifiée
+  et imposée : pas de requête vers le réseau interne) ;
+- aucun secret dans le dépôt : tout passe par les variables d'environnement,
+  avec `.env.example` ;
+- pas de forge git maison, pas de commentaires ni de likes, pas de paiement,
+  pas de CadQuery/build123d ;
+- licence de la plateforme : AGPL-3.0.
+
+## Démarrer
+
+```sh
+make install       # environnement Python (uv)
+make web-install   # dépendances du site (npm ci)
+make up            # toute la pile Docker ; crée .env avec des secrets aléatoires
+make e2e           # pile + 3 pièces d'exemple, de l'URL aux fichiers
+make web-e2e       # Playwright (après make e2e)
+make check         # tout ce que vérifie la CI : ruff, mypy, pytest, site
+make help          # toutes les cibles
+```
+
+Site : <http://localhost:8080> · API : <http://localhost:8080/api/docs>.
+
+Documentation : [README.md](README.md) (usage), [docs/architecture.md](docs/architecture.md)
+(fonctionnement, sécurité, données), [docs/contributing.md](docs/contributing.md)
+(règles, tests, migrations), [docs/roadmap.md](docs/roadmap.md) (idées hors
+périmètre), [DESIGN.md](DESIGN.md) (interface), [spec/README.md](spec/README.md)
+(manifeste), [THIRD_PARTY.md](THIRD_PARTY.md) (logiciels tiers).
+
+## Pile technique
+
+| Rôle | Brique |
+|---|---|
+| API | Python 3.13, FastAPI, SQLAlchemy 2 async, Alembic, Pydantic v2 |
+| Données | PostgreSQL 18, Valkey 9 (file Dramatiq, limite de débit), Meilisearch 1.57 |
+| Stockage | S3 : Garage en local, Cloudflare R2 prévu en production |
+| Build | OpenSCAD 2026.11 (Manifold), trimesh, PrusaSlicer 2.9, conteneurs jetables via `runner` + `socket-proxy` |
+| Site | Angular 22 (standalone, zoneless, rendu serveur), three.js |
+| Entrée | Caddy 2.11 (site, `/api`, téléchargements, même origine) |
+| Tests | pytest (≈ 724), Vitest (≈ 47), Playwright + axe (≈ 41) |
+
+Services Docker Compose : `api`, `worker`, `scheduler`, `runner`,
+`socket-proxy`, `web`, `caddy`, `postgres`, `valkey`, `meilisearch`, `garage`
+(+ `garage-init`, `migrate`), images de bac à sable `sandbox-openscad` et
+`sandbox-slicer`, et `git-examples` (profil `examples`, développement seulement).
+
+## Fait
+
+### MVP (cahier des charges)
+
+- [x] **Phase 1 — Socle** : monorepo, Docker Compose, modèles et migrations,
+      manifeste `piece.yaml` (Pydantic strict, YAML sûr, erreurs en français
+      avec numéro de ligne, licences SPDX, JSON Schema).
+- [x] **Phase 2 — Indexation et build** : `POST /pieces`, une version par tag
+      semver, bac à sable (runner, socket-proxy, conteneurs sans réseau),
+      OpenSCAD (STL, 3MF, vignette PNG), validation trimesh + PrusaSlicer,
+      journaux et statut des jobs.
+- [x] **Phase 3 — API de consultation** : liste, fiche, versions,
+      téléchargement par URL signée (`/files/{id}/{nom}`), recherche
+      Meilisearch avec facettes.
+- [x] **Phase 4 — Site** : Angular SSR, accueil, recherche, fiche, visionneuse
+      three.js, « Ouvrir dans le trancheur » (PrusaSlicer, OrcaSlicer, Bambu
+      Studio), WCAG 2.2 AA, Caddy en point d'entrée unique.
+- [x] **Phase 5.1 — Toutes les forges et mémoire des pièces** : toute forge
+      publique (liste de blocage), webhook générique sans secret, vérification
+      périodique (`scheduler`), archive de la source de chaque version, état
+      du dépôt d'origine et des tags, retrait par l'administration
+      (`openparts-admin retirer|republier`).
+- [x] **Phase 5.2 — Comptes et forks** : connexion OAuth2 + PKCE (GitHub,
+      GitLab, Forgejo, Gitea ; jetons des forges jamais conservés), preuve de
+      gestion d'un dépôt (par la forge ou par un tag `openparts-verify-…`),
+      relecture, retrait et republication par l'auteur, forks reliés via
+      `forked_from`.
+- [x] **Phase 5.3 — Limite de débit** par adresse IP (Valkey), adresse du
+      visiteur transmise par Caddy et par le rendu serveur.
+
+### Après le MVP
+
+- [x] **Personnalisateur** : variantes construites à la demande par le bac à
+      sable (mêmes garanties que la version), cache par empreinte des
+      valeurs, plafond de variantes en construction, interface sur la fiche.
+
+## À faire
+
+### 1. Mise en ligne (prochaine étape décidée)
+
+Infrastructure :
+
+- [ ] Choisir l'hébergeur et le serveur (Docker requis ; prévoir assez de
+      CPU et de mémoire pour les builds : 1 CPU et 1 Go par build par défaut).
+- [ ] Nom de domaine, DNS.
+- [ ] **Caddy en https** : aujourd'hui `infra/caddy/Caddyfile` écoute sur `:80`
+      avec `auto_https off` (local). En production : bloc `{$SITE_DOMAIN}`
+      avec certificat automatique, ports 80/443 publiés (aujourd'hui seul
+      `127.0.0.1:${HTTP_PORT}` est publié), HSTS. Vérifier que Caddy écrase
+      toujours `X-Forwarded-For` (pas de `trusted_proxies`, sauf CDN devant).
+- [ ] `.env` de production : `OPENPARTS_ENVIRONMENT=production` (refuse les
+      hôtes git « insecure »), `SITE_URL=https://…`, `NG_ALLOWED_HOSTS=<domaine>`,
+      secrets générés (`make env`), `OPENPARTS_SECRET_KEY`.
+- [ ] Ne pas publier l'API directe (`API_PORT`, 127.0.0.1:8000) en production,
+      ni le profil `examples`.
+- [ ] Stockage : Cloudflare R2 (bucket, clés, `OPENPARTS_S3_*`), ou garder
+      Garage avec sauvegarde. Les URL signées doivent rester joignables par les
+      navigateurs (`OPENPARTS_S3_PUBLIC_ENDPOINT_URL`) ; si R2, les téléchargements
+      ne passent plus par Caddy (vérifier CORS pour la visionneuse 3D).
+- [ ] **gVisor** pour les builds : installer `runsc` sur l'hôte et régler
+      `OPENPARTS_SANDBOX_RUNTIME=runsc` (fortement recommandé : les builds
+      exécutent du code d'inconnus).
+- [ ] Sauvegardes PostgreSQL (dump quotidien chiffré, hors serveur) et du
+      stockage objet si Garage ; tester une restauration.
+- [ ] Journaux et alertes (au minimum : `/api/health` surveillé de
+      l'extérieur, espace disque, file de jobs).
+- [ ] Déploiement automatique depuis la CI (`.github/workflows/ci.yml` fait
+      déjà lint, types, tests, build du site, pile Compose + e2e).
+- [ ] Mises à jour de sécurité de l'hôte, pare-feu (80/443 seulement).
+
+Comptes et services externes :
+
+- [ ] Applications OAuth sur les forges proposées (GitHub, Codeberg,
+      GitLab…), adresse de retour `https://<domaine>/api/auth/callback/<id>`,
+      puis `OPENPARTS_OAUTH_PROVIDERS` (voir README, « Activer la connexion »).
+- [ ] Demander à Prusa l'approbation du domaine pour `prusaslicer://`
+      (sinon le bouton propose le téléchargement).
+
+Légal (France, comptes stockés) :
+
+- [ ] Mentions légales.
+- [ ] Politique de confidentialité (RGPD) : comptes (login, nom, avatar,
+      profil de la forge), sessions, adresses IP (limite de débit, journaux),
+      durées de conservation.
+- [ ] Conditions d'utilisation.
+- [ ] Contact et procédure de retrait (demandes légales) ; l'outil existe
+      (`openparts-admin retirer`).
+
+Contenu et sécurité du site :
+
+- [ ] Premier catalogue de vraies pièces (les 3 exemples sont servis par
+      `git-examples`, réservé au développement).
+- [ ] Politique de sécurité du contenu (CSP) stricte : demande un nonce par
+      requête dans le serveur de rendu Angular.
+
+### 2. Produit (après la mise en ligne)
+
+- [ ] Éditeur « dessiner et tirer » (esprit SketchUp) qui écrit de
+      l'OpenSCAD : formes sur le plateau, extrusion, perçages ; cotes nommées
+      = paramètres. Discuté, pas commencé.
+- [ ] Aperçu instantané dans le navigateur (OpenSCAD WebAssembly) en
+      complément du personnalisateur — **uniquement avec le binaire officiel
+      d'OpenSCAD, épinglé par son empreinte** (les paquets npm existants sont
+      des reconditionnements de tiers ; `files.openscad.org` n'était pas
+      joignable depuis l'environnement de développement).
+- [ ] Lien de partage d'une variante ; ménage des variantes peu demandées.
+- [ ] Profils d'imprimante (temps et filament par machine et matière).
+- [ ] Comptes multi-forges (relier plusieurs identités à un compte).
+- [ ] Copie de secours chez Software Heritage.
+- [ ] Impression directe (OctoPrint, PrusaLink… ; demande un agent local).
+- [ ] Dépôts en sous-chemin ou en sous-groupe GitLab.
+
+Liste complète et explications : [docs/roadmap.md](docs/roadmap.md).
+
+### 3. Technique
+
+- [ ] Test de bout en bout de la connexion OAuth avec une forge simulée dans
+      Docker Compose (aujourd'hui : testée au niveau de l'API et des composants).
+- [ ] Un test Python a échoué une fois sans pouvoir être reproduit
+      (8 relances complètes vertes) : à identifier s'il revient.
+
+## Points d'attention
+
+- **Variables ajoutées au fil des phases** : un `.env` créé avant une phase
+  ne les a pas. Comparer avec `.env.example` (notamment
+  `OPENPARTS_ALLOWED_GIT_HOSTS=*`, `OPENPARTS_SECRET_KEY`,
+  `OPENPARTS_OAUTH_PROVIDERS`, `OPENPARTS_RATE_LIMIT_*`,
+  `OPENPARTS_VARIANT_QUEUE_LIMIT`).
+- **Adresse des visiteurs** : Angular retire les en-têtes `X-Forwarded-*`
+  non déclarés ; le service `web` a `NG_TRUST_PROXY_HEADERS=x-forwarded-for`.
+  L'API ne croit `X-Forwarded-For` que depuis `OPENPARTS_TRUSTED_PROXIES`
+  (réseaux privés par défaut). Avec un CDN devant Caddy : ajouter ses
+  adresses et le configurer pour transmettre l'adresse du client.
+- **Migrations** : appliquées par le service `migrate` au démarrage
+  (`alembic upgrade head`). Le test `test_migrations.py` vérifie qu'elles
+  correspondent exactement aux modèles.
+- **Contrat de l'API** : après une modification, `make openapi` régénère
+  `spec/openapi.json` et les types du site (un test échoue sinon).
+- **Environnement de développement d'origine** (sans objet sur un vrai
+  serveur) : le développement s'est fait dans un conteneur cloud avec un proxy
+  TLS ; un `compose.override.yaml` local (non commité) injectait son
+  certificat dans les builds, et `dockerd` devait être lancé à la main.
+  Les tests de base de données utilisaient `OPENPARTS_TEST_DATABASE_URL`
+  (sinon testcontainers lance un PostgreSQL jetable).
+
+## Façon de travailler
+
+- Une étape à la fois : tests verts, commit, résumé, validation avant la
+  suite.
+- Commits petits et explicites, en français, au présent.
+- Pas de fonctionnalité sans test ; typage strict (mypy, TypeScript strict) ;
+  ruff et ESLint ; README et docs à jour.
+- Messages destinés aux utilisateurs en français.
+- Si une brique de la pile pose problème : l'expliquer et proposer une
+  alternative avant de changer.

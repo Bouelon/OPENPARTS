@@ -19,6 +19,8 @@ qu'un cache, régénérable à tout moment.
 > avec leur compte de forge pour gérer leurs pièces, et les dérivées sont
 > reliées à leur origine. Suite : [la feuille de route](docs/roadmap.md).
 
+Où en est le projet, ce qui reste à faire : [ETAT.md](ETAT.md).
+
 ## Installation
 
 Prérequis : Docker avec Compose v2.20 ou plus récent, et `make`.
