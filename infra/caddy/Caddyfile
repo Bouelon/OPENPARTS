@@ -1,0 +1,37 @@
+# Point d'entrée unique d'OpenParts.
+#   /api/*            → API (préfixe retiré)
+#   /<bucket>/*       → stockage S3 (URL signées des téléchargements, même origine)
+#   tout le reste     → site (rendu serveur Angular)
+#
+# Le stockage est servi sur la même origine que le site : la visionneuse 3D peut
+# lire les STL sans CORS. L'en-tête Host d'origine est transmis tel quel : la
+# signature des URL est calculée pour lui.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Cross-Origin-Opener-Policy same-origin
+		-Server
+	}
+
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	handle /{$S3_BUCKET:openparts}/* {
+		reverse_proxy garage:3900
+	}
+
+	handle {
+		reverse_proxy web:4000
+	}
+}

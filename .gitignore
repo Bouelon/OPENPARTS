@@ -29,3 +29,6 @@ compose.override.yaml
 .vscode/
 *.swp
 .DS_Store
+
+# Impeccable : captures de revue (régénérables)
+.impeccable/review/

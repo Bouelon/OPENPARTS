@@ -16,7 +16,11 @@ x-openparts-env: &openparts-env
   OPENPARTS_S3_BUCKET: ${S3_BUCKET:-openparts}
   OPENPARTS_S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
   OPENPARTS_S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
-  OPENPARTS_S3_PUBLIC_ENDPOINT_URL: http://127.0.0.1:${S3_PORT:-3900}
+  # Adresse publique du site (Caddy) : liens de fichiers et URL signées.
+  OPENPARTS_S3_PUBLIC_ENDPOINT_URL: ${SITE_URL:-http://localhost:8080}
+  OPENPARTS_PUBLIC_API_URL: ${SITE_URL:-http://localhost:8080}/api
+  # L'API est publiée sous /api par Caddy : la documentation (/api/docs) en tient compte.
+  UVICORN_ROOT_PATH: /api
   OPENPARTS_BUILD_TIMEOUT_S: ${OPENPARTS_BUILD_TIMEOUT_S:-120}
   OPENPARTS_BUILD_MEMORY_MB: ${OPENPARTS_BUILD_MEMORY_MB:-1024}
   OPENPARTS_BUILD_CPUS: ${OPENPARTS_BUILD_CPUS:-1}
@@ -103,9 +107,6 @@ services:
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?}
     volumes:
       - garage-data:/var/lib/garage
-    ports:
-      # API S3 publiée en local : les URL de téléchargement signées pointent ici.
-      - "127.0.0.1:${S3_PORT:-3900}:3900"
     healthcheck:
       # /health ne répond 200 qu'une fois le layout appliqué par garage-init.
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3903/health"]
@@ -184,6 +185,44 @@ services:
       valkey:
         condition: service_healthy
       runner:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Site public : Angular avec rendu côté serveur.
+  web:
+    build:
+      context: ../web
+    image: openparts/web:local
+    environment:
+      OPENPARTS_API_INTERNAL_URL: http://api:8000
+      OPENPARTS_SITE_URL: ${SITE_URL:-http://localhost:8080}
+      OPENPARTS_SOURCE_URL: ${OPENPARTS_SOURCE_URL:-https://github.com/Bouelon/OPENPARTS}
+      # Hôtes acceptés par le rendu serveur (protection contre les requêtes forgées).
+      NG_ALLOWED_HOSTS: ${NG_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    <<: *hardening
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Point d'entrée unique : site, API et téléchargements sur la même origine.
+  caddy:
+    image: caddy:2.11
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-openparts}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:80"
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
         condition: service_healthy
     restart: unless-stopped
 
@@ -284,6 +323,7 @@ volumes:
     # Nom fixe : le runner le désigne aux conteneurs de build.
     name: openparts-builds
   postgres-data:
+  caddy-data:
   valkey-data:
   meili-data:
   garage-data:

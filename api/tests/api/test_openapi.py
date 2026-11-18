@@ -61,3 +61,16 @@ def test_le_contrat_publie_est_a_jour() -> None:
 
 def test_contrat_json_valide() -> None:
     assert json.loads(render_openapi())["info"]["title"] == "OpenParts"
+
+
+async def test_documentation_sous_un_prefixe() -> None:
+    import httpx  # noqa: PLC0415
+
+    # Le préfixe est fourni par le serveur (UVICORN_ROOT_PATH=/api derrière Caddy).
+    app = create_app(resources=Resources(settings=make_settings()))
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app, root_path="/api")
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            page = await client.get("/docs")
+    assert page.status_code == 200
+    assert "/api/openapi.json" in page.text
