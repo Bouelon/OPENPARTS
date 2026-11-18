@@ -270,6 +270,40 @@ rendu serveur n'accepte que les hôtes de `NG_ALLOWED_HOSTS`. Caddy ajoute
 `orcaslicer://…` et `bambustudio://…` vers le 3MF. PrusaSlicer n'accepte que
 les sites qu'il a approuvés : le menu le dit et propose le téléchargement.
 
+## Personnalisateur (variantes)
+
+Sur la fiche, le visiteur règle les paramètres déclarés par le manifeste et
+demande une **variante** : la version construite avec ces valeurs.
+
+```text
+POST /pieces/{id}/versions/{tag}/variants ──▶ job build (avec paramètres) ──▶ job validate
+GET  /pieces/{id}/versions/{tag}/variants/{empreinte}   ◀── suivi par le site, toutes les 2 s
+```
+
+- **Mêmes garanties que la version** : la variante est construite par le
+  même bac à sable, à partir de la même source archivée, puis validée
+  (maillage, tranchage, estimation). Seules les valeurs `-D` changent.
+- **Valeurs contrôlées** selon le manifeste (type, bornes, choix ; texte de
+  200 caractères au plus, sans caractère de contrôle), à la demande puis de
+  nouveau par le worker. Les nombres sont arrondis à 4 décimales et écrits
+  sous une forme canonique : `40` et `40.0` désignent la même variante.
+- **Cache** : les fichiers sont rangés sous l'empreinte SHA-256 des valeurs
+  complètes (`pieces/<pièce>/<version>/<empreinte>/…`). Une variante déjà
+  construite est servie tout de suite, à tout le monde ; les valeurs par
+  défaut désignent la version elle-même. Un échec est gardé : la même
+  demande ne relance pas le build.
+- **Garde-fous** : au plus `OPENPARTS_VARIANT_QUEUE_LIMIT` variantes en
+  construction sur toute la plateforme (réponse 503 au-delà), et
+  `OPENPARTS_RATE_LIMIT_VARIANT_PER_HOUR` demandes par adresse et par heure.
+- Les fichiers d'une variante portent le début de l'empreinte dans leur nom
+  (`boite-v1.0.0-3f9a1c2e.3mf`). La fiche, la liste et la recherche montrent
+  toujours la version de référence.
+
+Un aperçu instantané dans le navigateur (OpenSCAD compilé en WebAssembly)
+viendra en complément : il demande de servir le binaire WebAssembly officiel
+d'OpenSCAD, vérifié par son empreinte, plutôt qu'un paquet reconditionné par
+un tiers.
+
 ## Comptes et gestion des pièces
 
 Il n'y a pas de mot de passe sur OpenParts : on se connecte avec son compte
@@ -377,7 +411,7 @@ configurez-le pour qu'il transmette l'adresse du client.
 |---|---|
 | `pieces` | Un dépôt git, identifié par `hôte/propriétaire/dépôt` (URL unique). Nom, description, licence et tags recopiés de la dernière version. Lien de fork. Suivi du dépôt (dernier contact, échecs de suite, vérification demandée) et retrait éventuel (date, raison). |
 | `versions` | Une version par tag git : tag, semver, SHA du commit, manifeste validé (JSONB), état du tag dans le dépôt d'origine. Tag et semver uniques par pièce. |
-| `build_jobs` | Une tâche (`index`, `build`, `validate`), son statut (`queued`, `running`, `succeeded`, `failed`), son journal, son erreur lisible et son résultat structuré. Un build ou une validation exige une version. |
+| `build_jobs` | Une tâche (`index`, `build`, `validate`), son statut (`queued`, `running`, `succeeded`, `failed`), son journal, son erreur lisible et son résultat structuré. Un build ou une validation exige une version ; celui d'une variante porte ses valeurs et leur empreinte. |
 | `accounts` | Une identité sur une forge : fournisseur, identifiant chez lui, login, nom, avatar, profil. |
 | `sessions` | Une session de connexion : empreinte du jeton, expiration. |
 | `piece_claims` | Un compte qui gère (ou veut gérer) une pièce : méthode (`forge`, `tag`), code du tag, vérification. |
@@ -385,8 +419,8 @@ configurez-le pour qu'il transmette l'adresse du client.
 
 Clé de stockage : `pieces/<pièce>/<version>/<empreinte des paramètres>/piece.<ext>`.
 L'empreinte des paramètres (`parameters_hash`, SHA-256 du JSON canonique des
-valeurs) prépare les variantes paramétrées. Dans le MVP, seul le build avec
-les valeurs par défaut est produit.
+valeurs) distingue le build de référence (valeurs par défaut) des variantes
+(voir « Personnalisateur »).
 
 Les suppressions sont propagées par PostgreSQL (`ON DELETE CASCADE`). Les
 enums sont stockées en texte avec une contrainte `CHECK`, plus simples à faire

@@ -171,6 +171,20 @@ chaque forge proposée :
    `api_url` se règlent pour une instance auto-hébergée. `OPENPARTS_SECRET_KEY`
    est générée par `make env`.
 
+## Personnaliser une pièce
+
+Sur la fiche d'une pièce, la rubrique « Personnaliser cette pièce » propose un
+champ par paramètre (curseur, case à cocher, liste ou texte), dans les limites
+déclarées par l'auteur. La variante est construite par la plateforme, avec le
+même OpenSCAD que la version d'origine, puis validée : aperçu 3D, dimensions,
+temps et filament estimés, 3MF et ouverture dans le trancheur. Une variante
+déjà demandée est servie tout de suite.
+
+```sh
+curl -X POST http://localhost:8080/api/pieces/<id>/versions/v1.0.0/variants \
+     -H 'Content-Type: application/json' -d '{"parameters": {"hauteur": 40}}'
+```
+
 ## Consulter le catalogue
 
 ```sh

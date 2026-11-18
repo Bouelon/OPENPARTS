@@ -397,6 +397,9 @@ La liste de faits mesurés est la preuve du produit : grille deux colonnes (libe
 ### Visionneuse 3D (Signature)
 Scène carrée à coins de 8 px et filet, fond gris plateau, pièce en bleu acier sur une grille de plateau tracée avec les deux gris de filet. Une affiche (la vignette PNG) occupe la scène jusqu'au chargement puis s'efface en 250 ms. Légende d'usage en body-sm et bouton secondaire Recentrer sous la scène.
 
+### Personnalisateur
+Sous la table des paramètres, intertitre « Personnaliser cette pièce » séparé par un filet. Deux colonnes dès 56rem : formulaire à gauche, résultat à droite ; empilés sur téléphone. Un champ par paramètre : nom en monospace et 600, aide en encre douce, erreur en rouge 600 sous le champ (bordure rouge, `aria-invalid`). Nombre avec bornes : curseur et saisie de 7rem côte à côte (le curseur est un raccourci visuel, hors tabulation : la saisie porte le libellé). Booléen : case de 20 px et libellé sur une ligne. Choix : liste déroulante. Actions : bouton principal « Générer cette variante », secondaire « Valeurs par défaut ». Résultat : cadre pointillé d'explication avant la première demande ; avis d'attente (horloge) pendant la construction ; puis visionneuse, verdict, fiche de faits et 3MF avec le menu du trancheur, comme en tête de fiche.
+
 ### Mémoire des pièces
 - **Dépôt introuvable:** avis ambre en tête de fiche, une phrase qui rassure (la pièce reste imprimable et téléchargeable) ; le nom du dépôt n'est plus un lien.
 - **Source archivée:** lien texte « Télécharger la source de cette version » sous la ligne Source, suivi de la taille et du format en encre douce. Proposé même si le build a échoué.

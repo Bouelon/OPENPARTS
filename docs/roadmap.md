@@ -24,6 +24,12 @@
    3. *Limite de débit* par adresse IP devant l'API, adresse du visiteur
       transmise par Caddy et par le rendu serveur. *Terminée.*
 
+## Après le MVP
+
+1. **Personnalisateur** : régler les paramètres d'une pièce sur sa fiche ;
+   la variante est construite par la plateforme, validée, puis proposée au
+   téléchargement et au trancheur. *Terminé.*
+
 ## Hors périmètre du MVP
 
 Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
@@ -34,11 +40,14 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
 - **Paiement** : pièces payantes, dons, rémunération des auteurs.
 - **Autres moteurs CAO** : CadQuery et build123d. Ils exécutent du Python
   utilisateur et demandent un bac à sable plus strict qu'OpenSCAD.
-- **Personnalisateur dans le navigateur** : modifier les paramètres et voir
-  le résultat en direct, par exemple avec OpenSCAD compilé en WebAssembly.
-- **Variantes paramétrées à la demande** : construire et mettre en cache des
-  combinaisons de paramètres. Le modèle `Artifact` prévoit déjà l'empreinte
-  des paramètres (`parameters_hash`).
+- **Aperçu instantané dans le navigateur** : en complément du personnalisateur
+  (variantes construites par la plateforme, déjà en place), voir le résultat
+  à chaque réglage avec OpenSCAD compilé en WebAssembly. À faire avec le
+  binaire officiel d'OpenSCAD, épinglé par son empreinte (les paquets npm
+  disponibles sont des reconditionnements de tiers).
+- **Lien de partage d'une variante** (valeurs dans l'adresse de la fiche).
+- **Ménage des variantes** : supprimer les variantes peu demandées après un
+  délai (aujourd'hui, elles restent en cache).
 - **Reconstruction à la demande** : relancer un build ou une validation sans
   réindexer (aujourd'hui : `POST /pieces` réindexe ; une version existante
   n'est pas reconstruite).
