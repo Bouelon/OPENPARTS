@@ -1,0 +1,91 @@
+<section class="intro page" aria-labelledby="titre-accueil">
+  <h1 id="titre-accueil">Trouvez une pièce à imprimer</h1>
+  <p class="intro__lead">
+    Des pièces open source, construites et vérifiées automatiquement à partir de leur code
+    OpenSCAD : étanchéité, dimensions, temps et filament estimés.
+  </p>
+  <div class="intro__search">
+    <op-search-box size="large" />
+  </div>
+
+  @if (materials().length || tags().length) {
+    <div class="quick">
+      <div class="quick__group">
+        <h2 class="quick__title">Fiabilité</h2>
+        <ul class="quick__list">
+          <li>
+            <a class="chip" routerLink="/recherche" [queryParams]="{ validee: '1' }">Validées uniquement</a>
+          </li>
+        </ul>
+      </div>
+      @if (materials().length) {
+        <div class="quick__group">
+          <h2 class="quick__title">Par matière</h2>
+          <ul class="quick__list">
+            @for (item of materials(); track item[0]) {
+              <li>
+                <a class="chip" routerLink="/recherche" [queryParams]="{ matiere: item[0] }">
+                  {{ item[0] }} <span class="chip__count">{{ item[1] }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (tags().length) {
+        <div class="quick__group">
+          <h2 class="quick__title">Par usage</h2>
+          <ul class="quick__list">
+            @for (item of tags(); track item[0]) {
+              <li>
+                <a class="chip" routerLink="/recherche" [queryParams]="{ tag: item[0] }">
+                  {{ item[0] }} <span class="chip__count">{{ item[1] }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  }
+</section>
+
+<section class="latest page" aria-labelledby="titre-dernieres">
+  <div class="latest__head">
+    <h2 id="titre-dernieres">Dernières pièces</h2>
+    @if (total(); as count) {
+      <a routerLink="/recherche" [queryParams]="{ tri: 'recent' }">Voir les {{ count }}</a>
+    }
+  </div>
+
+  @if (latest(); as list) {
+    @if (list.items.length) {
+      <ul class="grid">
+        @for (piece of list.items; track piece.id; let i = $index) {
+          <li><op-piece-card [piece]="piece" [eager]="i < 4" /></li>
+        }
+      </ul>
+    } @else {
+      <div class="empty">
+        <op-icon name="cube" style="--icon-size: 2rem" />
+        <h3>Le catalogue est encore vide</h3>
+        <p class="muted">
+          Une pièce, c'est un dépôt git public avec un fichier OpenSCAD et un manifeste
+          <code>piece.yaml</code>. Ajoutez la vôtre avec <code>POST /pieces</code>.
+        </p>
+        <a [href]="config.sourceUrl + '#ajouter-une-pièce'" rel="noopener">Comment ajouter une pièce</a>
+      </div>
+    }
+  } @else if (data().state === 'error') {
+    <div class="notice" role="alert">
+      <op-icon name="alert" />
+      <p>Le catalogue est momentanément indisponible. Réessayez dans un instant.</p>
+    </div>
+  } @else {
+    <ul class="grid" aria-hidden="true">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <li class="skeleton grid__skeleton"></li>
+      }
+    </ul>
+  }
+</section>

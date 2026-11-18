@@ -1,0 +1,218 @@
+<div class="page search">
+  <div class="search__head">
+    <h1>{{ heading() }}</h1>
+    <op-search-box size="large" [value]="state().q" inputId="recherche-catalogue" />
+  </div>
+
+  <div class="search__layout">
+    <aside class="filters" aria-labelledby="titre-filtres">
+      <button
+        type="button"
+        class="button filters__toggle"
+        [attr.aria-expanded]="filtersOpen()"
+        aria-controls="filtres"
+        (click)="filtersOpen.set(!filtersOpen())"
+      >
+        <op-icon name="filter" />
+        Filtres
+        @if (filterCount()) {
+          <span class="badge badge--neutral num">{{ filterCount() }}</span>
+        }
+      </button>
+
+      <form
+        id="filtres"
+        class="filters__panel"
+        [class.is-open]="filtersOpen()"
+        action="/recherche"
+        method="get"
+      >
+        <h2 id="titre-filtres" class="filters__title">Filtrer</h2>
+        @if (state().q) {
+          <input type="hidden" name="q" [value]="state().q" />
+        }
+
+        @if (materials().length) {
+          <fieldset class="facet">
+            <legend>Matière</legend>
+            @for (option of materials(); track option.value) {
+              <label class="facet__option">
+                <input
+                  type="checkbox"
+                  name="matiere"
+                  [value]="option.value"
+                  [checked]="option.checked"
+                  (change)="toggleValue('materials', option.value)"
+                />
+                <span>{{ option.value }}</span>
+                <span class="facet__count num">{{ option.count }}</span>
+              </label>
+            }
+          </fieldset>
+        }
+
+        @if (tags().length) {
+          <fieldset class="facet">
+            <legend>Usage</legend>
+            @for (option of tags(); track option.value) {
+              <label class="facet__option">
+                <input
+                  type="checkbox"
+                  name="tag"
+                  [value]="option.value"
+                  [checked]="option.checked"
+                  (change)="toggleValue('tags', option.value)"
+                />
+                <span>{{ option.value }}</span>
+                <span class="facet__count num">{{ option.count }}</span>
+              </label>
+            }
+          </fieldset>
+        }
+
+        @if (licenses().length) {
+          <fieldset class="facet">
+            <legend>Licence</legend>
+            @for (option of licenses(); track option.value) {
+              <label class="facet__option">
+                <input
+                  type="checkbox"
+                  name="licence"
+                  [value]="option.value"
+                  [checked]="option.checked"
+                  (change)="toggleValue('licenses', option.value)"
+                />
+                <span>{{ option.value }}</span>
+                <span class="facet__count num">{{ option.count }}</span>
+              </label>
+            }
+          </fieldset>
+        }
+
+        <fieldset class="facet">
+          <legend>Options</legend>
+          <label class="facet__option">
+            <input
+              type="checkbox"
+              name="libre"
+              value="1"
+              [checked]="state().free"
+              (change)="setFlag('free', isChecked($event))"
+            />
+            <span>Licence libre uniquement</span>
+          </label>
+          <label class="facet__option">
+            <input
+              type="checkbox"
+              name="validee"
+              value="1"
+              [checked]="state().validated"
+              (change)="setFlag('validated', isChecked($event))"
+            />
+            <span>Validées uniquement</span>
+          </label>
+        </fieldset>
+
+        @if (filterCount()) {
+          <button type="button" class="button filters__clear" (click)="clearFilters()">
+            <op-icon name="close" /> Effacer les filtres
+          </button>
+        }
+      </form>
+    </aside>
+
+    <section class="results" aria-labelledby="titre-resultats">
+      <div class="results__bar">
+        <h2 id="titre-resultats" class="results__count" aria-live="polite">
+          @if (count(); as c) {
+            {{ c }}
+          } @else if (failed()) {
+            Recherche indisponible
+          } @else {
+            Recherche…
+          }
+        </h2>
+        <label class="sort">
+          <span>Trier par</span>
+          <select [value]="state().sort" (change)="setSort(selectValue($event))">
+            @for (option of sortOptions; track option) {
+              <option [value]="option" [selected]="option === state().sort">{{ sortLabels[option] }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      @if (filterCount()) {
+        <ul class="active" aria-label="Filtres actifs">
+          @for (m of state().materials; track m) {
+            <li><a class="chip" routerLink="." [queryParams]="withoutParams('materials', m)" [attr.aria-label]="'Retirer le filtre ' + m">{{ m }} <op-icon name="close" /></a></li>
+          }
+          @for (t of state().tags; track t) {
+            <li><a class="chip" routerLink="." [queryParams]="withoutParams('tags', t)" [attr.aria-label]="'Retirer le filtre ' + t">{{ t }} <op-icon name="close" /></a></li>
+          }
+          @for (l of state().licenses; track l) {
+            <li><a class="chip" routerLink="." [queryParams]="withoutParams('licenses', l)" [attr.aria-label]="'Retirer le filtre ' + l">{{ l }} <op-icon name="close" /></a></li>
+          }
+          @if (state().free) {
+            <li><a class="chip" routerLink="." [queryParams]="flagOffParams('free')" aria-label="Retirer le filtre licence libre">Licence libre <op-icon name="close" /></a></li>
+          }
+          @if (state().validated) {
+            <li><a class="chip" routerLink="." [queryParams]="flagOffParams('validated')" aria-label="Retirer le filtre validées">Validées <op-icon name="close" /></a></li>
+          }
+        </ul>
+      }
+
+      @if (found(); as found) {
+        @if (found.items.length) {
+          <ul class="grid">
+            @for (piece of found.items; track piece.id; let i = $index) {
+              <li><op-piece-card [piece]="piece" [eager]="i < 4" /></li>
+            }
+          </ul>
+          @if (pages().length) {
+            <nav class="pager" aria-label="Pages de résultats">
+              <ul>
+                @for (page of pages(); track page; let i = $index) {
+                  @if (i > 0 && page - pages()[i - 1]! > 1) {
+                    <li class="pager__gap" aria-hidden="true">…</li>
+                  }
+                  <li>
+                    <a
+                      class="pager__link num"
+                      routerLink="."
+                      [queryParams]="pageParams(page)"
+                      [attr.aria-current]="page === state().page ? 'page' : null"
+                      [attr.aria-label]="'Page ' + page"
+                      >{{ page }}</a
+                    >
+                  </li>
+                }
+              </ul>
+            </nav>
+          }
+        } @else {
+          <div class="empty">
+            <h3>Aucune pièce ne correspond</h3>
+            <p class="muted">
+              Essayez un mot plus général, vérifiez l'orthographe ou retirez un filtre.
+            </p>
+            @if (filterCount()) {
+              <button type="button" class="button" (click)="clearFilters()">Effacer les filtres</button>
+            }
+          </div>
+        }
+      } @else if (failed()) {
+        <div class="notice" role="alert">
+          <op-icon name="alert" />
+          <p>La recherche est momentanément indisponible. Réessayez dans un instant.</p>
+        </div>
+      } @else {
+        <ul class="grid" aria-hidden="true">
+          @for (i of [1, 2, 3]; track i) {
+            <li class="skeleton grid__skeleton"></li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</div>

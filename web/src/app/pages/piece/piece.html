@@ -1,0 +1,278 @@
+@if (view(); as v) {
+  @let piece = v.piece;
+  @let version = v.version;
+  <div class="page piece">
+    <nav class="crumbs" aria-label="Fil d'Ariane">
+      <ol>
+        <li><a routerLink="/recherche">Catalogue</a></li>
+        <li aria-current="page">{{ version?.name ?? piece.name ?? piece.slug }}</li>
+      </ol>
+    </nav>
+
+    @if (v.missingTag; as tag) {
+      <p class="notice notice--warning" role="status">
+        <op-icon name="alert" /> La version « {{ tag }} » n'existe pas : la dernière version est affichée.
+      </p>
+    }
+
+    @if (version) {
+      <div class="piece__top">
+        <div class="piece__viewer">
+          <op-viewer
+            [name]="version.name"
+            [stlUrl]="files().stl?.url ?? null"
+            [thumbnailUrl]="version.thumbnail_url"
+          />
+        </div>
+
+        <div class="piece__summary">
+          <div class="piece__title">
+            <h1>{{ version.name }}</h1>
+            <p class="piece__version muted">
+              <span class="mono">{{ version.tag }}</span>
+              · publiée le {{ formatDate(version.created_at) }}
+              @if (!isLatest()) {
+                ·
+                <a [routerLink]="[]" [queryParams]="{}">voir la dernière version</a>
+              }
+            </p>
+          </div>
+
+          <div class="piece__badges">
+            <op-validation-badge [validated]="version.validated" />
+            @if (version.license_free) {
+              <span class="badge badge--neutral">Licence libre · {{ version.license }}</span>
+            } @else {
+              <span class="badge badge--warning">Usage non commercial · {{ version.license }}</span>
+            }
+          </div>
+
+          <p class="piece__description">{{ version.description }}</p>
+          <p class="piece__authors muted">
+            Par
+            @for (author of version.authors; track author.name; let last = $last) {
+              @if (author.url) {
+                <a [href]="author.url" rel="noopener">{{ author.name }}</a>
+              } @else {
+                {{ author.name }}
+              }
+              @if (!last) {
+                ,
+              }
+            }
+          </p>
+
+          @if (facts().length) {
+            <dl class="facts">
+              @for (fact of facts(); track fact.label) {
+                <div class="facts__row">
+                  <dt>{{ fact.label }}</dt>
+                  <dd class="num">{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          }
+
+          @if (files().threemf; as threemf) {
+            <div class="actions">
+              <a class="button button--primary" [href]="threemf.url" download>
+                <op-icon name="download" /> Télécharger le 3MF
+              </a>
+              <op-slicer-menu [fileUrl]="threemf.url" />
+            </div>
+            <ul class="files">
+              @for (file of files().all; track file.id) {
+                <li>
+                  <a [href]="file.url" download>
+                    <op-icon name="file" /> {{ file.filename }}
+                  </a>
+                  <span class="muted num">{{ formatBytes(file.size_bytes) }}</span>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="notice" role="status">
+              @switch (version.build?.status) {
+                @case ('failed') {
+                  <op-icon name="alert" /> La construction de cette version a échoué : {{ version.build.error }}
+                }
+                @case ('succeeded') {
+                  <op-icon name="alert" /> Fichiers indisponibles pour cette version.
+                }
+                @default {
+                  <op-icon name="clock" /> Construction en cours : les fichiers seront bientôt disponibles.
+                }
+              }
+            </p>
+          }
+
+          <p class="source">
+            <op-icon name="code" />
+            <span>
+              Source :
+              <a [href]="piece.repo_url" rel="noopener">{{ piece.slug }}</a>
+              <span class="muted">
+                (commit <span class="mono">{{ version.commit_sha.slice(0, 10) }}</span>, fichier
+                <span class="mono">{{ version.entrypoint }}</span>)
+              </span>
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <div class="piece__sections">
+        <section class="section" aria-labelledby="titre-validation">
+          <h2 id="titre-validation">Validation</h2>
+          @if (version.validation; as validation) {
+            @if (validation.status === 'succeeded') {
+              <ul class="checks">
+                @for (check of checks(); track check.label) {
+                  <li [class.is-bad]="!check.ok">
+                    <op-icon [name]="check.ok ? 'check' : 'alert'" />{{ check.label }}
+                  </li>
+                }
+              </ul>
+              @if (validation.issues?.length) {
+                <ul class="issues" aria-label="Problèmes détectés">
+                  @for (issue of validation.issues; track issue) {
+                    <li>{{ issue }}</li>
+                  }
+                </ul>
+              }
+              <dl class="facts facts--compact">
+                @for (measure of measures(); track measure.label) {
+                  <div class="facts__row">
+                    <dt>{{ measure.label }}</dt>
+                    <dd class="num">{{ measure.value }}</dd>
+                  </div>
+                }
+              </dl>
+              <p class="muted small">
+                Estimations calculées automatiquement pour une imprimante générique (plateau 250 ×
+                210 mm, buse 0,4 mm, PLA 1,75 mm), avec les réglages conseillés de la pièce.
+              </p>
+            } @else if (validation.status === 'failed') {
+              <p class="muted">La validation n'a pas pu être menée pour cette version.</p>
+            } @else {
+              <p class="muted">Validation en cours.</p>
+            }
+          } @else {
+            <p class="muted">Cette version n'a pas encore été validée.</p>
+          }
+        </section>
+
+        <section class="section" aria-labelledby="titre-parametres">
+          <h2 id="titre-parametres">Paramètres</h2>
+          @if (version.parameters.length) {
+            <p class="muted small">
+              Valeurs utilisées pour les fichiers proposés. Pour une autre taille, modifiez-les dans
+              le fichier OpenSCAD.
+            </p>
+            <div class="table-wrap" tabindex="0" role="region" aria-labelledby="titre-parametres">
+              <table class="table table--stack">
+                <thead>
+                  <tr>
+                    <th scope="col">Nom</th>
+                    <th scope="col">Valeur</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Plage ou choix</th>
+                    <th scope="col">Description</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (parameter of version.parameters; track parameter.name) {
+                    <tr>
+                      <th scope="row"><code>{{ parameter.name }}</code></th>
+                      <td class="num" data-label="Valeur">{{ defaultValue(parameter) }}</td>
+                      <td data-label="Type">{{ typeLabels[parameter.type] }}</td>
+                      <td class="num" data-label="Plage ou choix">{{ range(parameter) }}</td>
+                      <td data-label="Description">{{ parameter.description ?? '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="muted">Cette pièce n'a pas de paramètres réglables.</p>
+          }
+        </section>
+
+        <section class="section" aria-labelledby="titre-versions">
+          <h2 id="titre-versions">Versions</h2>
+          <ol class="versions">
+            @for (item of piece.versions; track item.id) {
+              <li class="versions__item">
+                <a
+                  class="mono"
+                  [routerLink]="[]"
+                  [queryParams]="item.tag === piece.latest?.tag ? {} : { v: item.tag }"
+                  [attr.aria-current]="item.tag === version.tag ? 'true' : null"
+                  >{{ item.tag }}</a
+                >
+                <span class="muted">{{ formatDate(item.created_at) }}</span>
+                <op-validation-badge [validated]="item.validated" />
+                @if (item.tag === piece.latest?.tag) {
+                  <span class="badge badge--neutral">Dernière</span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+
+        <section class="section" aria-labelledby="titre-licence">
+          <h2 id="titre-licence">Licence</h2>
+          <p>
+            @if (licenseUrl(); as url) {
+              <a [href]="url" rel="noopener">{{ version.license }}</a>
+            } @else {
+              <strong>{{ version.license }}</strong>
+            }
+            @if (version.license_free) {
+              : licence libre. Vous pouvez imprimer, modifier et partager cette pièce, y compris
+              pour un usage commercial, en respectant ses conditions.
+            } @else {
+              : usage non commercial uniquement. Vous pouvez imprimer et modifier cette pièce,
+              mais pas la vendre ni l'utiliser dans un cadre commercial.
+            }
+          </p>
+          @if (piece.forked_from_url) {
+            <p class="muted">
+              <op-icon name="branch" /> Dérivée de
+              <a [href]="piece.forked_from_url" rel="noopener">{{ piece.forked_from_url }}</a>
+            </p>
+          }
+        </section>
+      </div>
+    } @else {
+      <div class="piece__pending">
+        <h1>{{ piece.slug }}</h1>
+        <p class="muted">
+          Cette pièce n'a pas encore de version publiée. Elle apparaîtra dès qu'un tag de version
+          (par exemple <code>v1.0.0</code>) aura été indexé.
+        </p>
+        <p><a [href]="piece.repo_url" rel="noopener">Voir le dépôt</a></p>
+      </div>
+    }
+  </div>
+} @else if (error(); as error) {
+  <div class="page piece piece__pending">
+    @if (error.notFound) {
+      <h1>Pièce introuvable</h1>
+      <p class="muted">Cette pièce n'existe pas ou n'est plus dans le catalogue.</p>
+    } @else {
+      <h1>Pièce momentanément indisponible</h1>
+      <p class="muted">Le catalogue ne répond pas. Réessayez dans un instant.</p>
+    }
+    <p><a routerLink="/recherche">Parcourir le catalogue</a></p>
+  </div>
+} @else {
+  <div class="page piece" aria-busy="true">
+    <div class="piece__top">
+      <div class="skeleton piece__skeleton-viewer"></div>
+      <div class="piece__summary">
+        <div class="skeleton piece__skeleton-line"></div>
+        <div class="skeleton piece__skeleton-line piece__skeleton-line--short"></div>
+      </div>
+    </div>
+  </div>
+}
