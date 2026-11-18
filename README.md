@@ -10,14 +10,14 @@ valide les fichiers produits et les expose dans un site de consultation.
 **La source paramétrique est la vérité** : les fichiers STL et 3MF ne sont
 qu'un cache, régénérable à tout moment.
 
-> **État : phase 5, étape 1 (toutes les forges, mémoire des pièces).** Une
-> URL de dépôt suffit, sur n'importe quelle forge publique : la plateforme
-> indexe chaque tag, archive sa source, construit la pièce dans un bac à
-> sable, la valide et la publie sur le site, avec visionneuse 3D,
-> téléchargements et ouverture dans le trancheur. Les nouveaux tags arrivent
-> par webhook ou par vérification périodique, et une pièce reste disponible
-> si son dépôt disparaît. Les comptes et les forks arrivent à l'étape 2 (voir
-> [la feuille de route](docs/roadmap.md)).
+> **État : MVP terminé (phase 5).** Une URL de dépôt suffit, sur n'importe
+> quelle forge publique : la plateforme indexe chaque tag, archive sa source,
+> construit la pièce dans un bac à sable, la valide et la publie sur le site,
+> avec visionneuse 3D, téléchargements et ouverture dans le trancheur. Les
+> nouveaux tags arrivent par webhook ou par vérification périodique, une
+> pièce reste disponible si son dépôt disparaît, les auteurs se connectent
+> avec leur compte de forge pour gérer leurs pièces, et les dérivées sont
+> reliées à leur origine. Suite : [la feuille de route](docs/roadmap.md).
 
 ## Installation
 
@@ -137,11 +137,39 @@ Détails, modèle de données et sécurité : [docs/architecture.md](docs/archit
 
    Sans webhook, OpenParts relit le dépôt toutes les 6 heures.
 
+Pour une pièce dérivée d'une autre, indiquez le dépôt d'origine dans le
+manifeste (`forked_from: https://…`) : la fiche relie les deux pièces.
+
+Une fois connecté (avec votre compte de forge), prouvez que vous gérez le
+dépôt depuis la fiche (rubrique « Vous êtes l'auteur ? ») : par la forge en un
+clic si elle est proposée à la connexion, sinon en poussant un tag de
+vérification. Vous pouvez alors relire le dépôt à la demande, retirer la pièce
+du catalogue ou la republier.
+
 Si le dépôt disparaît, la pièce reste dans le catalogue : la source de chaque
 version est archivée et téléchargeable sur la fiche. Pour retirer une pièce,
 voir [docs/architecture.md](docs/architecture.md#mémoire-des-pièces).
 
 Des pièces complètes servent d'exemple dans [examples/](examples/).
+
+## Activer la connexion
+
+La connexion est désactivée tant qu'aucune forge n'est configurée. Pour
+chaque forge proposée :
+
+1. créez une application OAuth sur la forge (GitHub : *Settings → Developer
+   settings → OAuth Apps* ; GitLab : *Preferences → Applications*, portées
+   `read_user` et `read_api` ; Forgejo et Gitea : *Paramètres → Applications*),
+   avec l'adresse de retour `<SITE_URL>/api/auth/callback/<id>` ;
+2. déclarez-la dans `.env`, sur une ligne :
+
+   ```sh
+   OPENPARTS_OAUTH_PROVIDERS=[{"id":"codeberg","kind":"forgejo","host":"codeberg.org","name":"Codeberg","client_id":"…","client_secret":"…"}]
+   ```
+
+   `kind` vaut `github`, `gitlab` ou `forgejo` (aussi pour Gitea) ; `url` et
+   `api_url` se règlent pour une instance auto-hébergée. `OPENPARTS_SECRET_KEY`
+   est générée par `make env`.
 
 ## Consulter le catalogue
 

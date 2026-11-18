@@ -400,7 +400,9 @@ Scène carrée à coins de 8 px et filet, fond gris plateau, pièce en bleu acie
 ### Mémoire des pièces
 - **Dépôt introuvable:** avis ambre en tête de fiche, une phrase qui rassure (la pièce reste imprimable et téléchargeable) ; le nom du dépôt n'est plus un lien.
 - **Source archivée:** lien texte « Télécharger la source de cette version » sous la ligne Source, suivi de la taille et du format en encre douce. Proposé même si le build a échoué.
-- **Webhook pour les auteurs:** divulgation `<details>` fermée sous l'historique des versions, résumé en lien bleu de 44 px de haut ; adresse en monospace sur fond brume, filet et coins de 6 px, sélectionnable d'un clic.
+- **Gestion par l'auteur:** divulgation `<details>` fermée sous l'historique des versions (« Vous êtes l'auteur ? Gérez cette pièce »), résumé en lien bleu de 44 px de haut, ouverte d'office au retour de la forge ou sur une pièce retirée. Elle réunit l'adresse du webhook et les commandes git (monospace sur fond brume, filet et coins de 6 px, sélectionnables d'un clic), les preuves de gestion (bouton principal « Vérifier avec <forge> », puis bouton secondaire pour le tag), et pour un gestionnaire : relecture, puis retrait séparé par un filet, avec raison obligatoire. Chargée par le navigateur seulement : la page servie est la même pour tous.
+- **Compte dans l'en-tête:** lien bleu « Se connecter », ou login (avec avatar rond de 24 px) et bouton-lien « Se déconnecter » ; à droite de la recherche dès 48rem. Page /connexion : un bouton par forge, pleine largeur, hôte en encre douce à droite.
+- **Dérivées:** section « Dérivées » sur la fiche, liste d'icônes branche, nom en 600 et slug en monospace doux ; « Dérivée de » renvoie à la fiche d'origine si elle est au catalogue.
 
 ### Icons
 Jeu d'icônes au trait dessinées pour OpenParts : grille 24 × 24, trait 1,75, extrémités et jonctions arrondies, couleur héritée du texte, 18 px par défaut (14–15 px dans les badges et faits, 24–32 px pour la marque et les états vides). Décoratives : toujours doublées d'un libellé.

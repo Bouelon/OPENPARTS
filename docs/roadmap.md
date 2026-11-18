@@ -17,10 +17,10 @@
       webhook générique et vérification périodique des tags, archive de la
       source de chaque version, état du dépôt d'origine et des tags sur la
       fiche, retrait d'une pièce par l'administrateur. *Terminée.*
-   2. *Comptes et forks* : connexion OAuth (GitHub, GitLab.com, Codeberg, et
-      les instances Forgejo, Gitea ou GitLab déclarées par l'administrateur),
-      preuve de propriété d'un dépôt, retrait demandé par l'auteur lui-même,
-      relation de fork sur la fiche.
+   2. *Comptes et forks* : connexion OAuth (GitHub, GitLab, Forgejo, Gitea,
+      déclarés par l'administrateur), preuve de gestion d'un dépôt par la
+      forge ou par un tag (toute forge), relecture, retrait et republication
+      par l'auteur, relation de fork sur la fiche. *Terminée.*
 
 ## Hors périmètre du MVP
 
@@ -64,6 +64,11 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
     l'utilisateur (côté serveur, ou dans son trancheur) ;
   - sécurité : confirmation explicite avant toute impression, jamais
     d'impression déclenchée sans l'utilisateur devant la machine.
+- **Comptes multi-forges** : relier plusieurs identités (GitHub et Codeberg,
+  par exemple) à un même compte. Aujourd'hui, chaque forge donne un compte.
+- **Test de bout en bout de la connexion** avec une forge simulée dans
+  Docker Compose (aujourd'hui, la connexion est testée au niveau de l'API avec
+  une forge simulée, et l'interface au niveau des composants).
 - **Deuxième mémoire chez Software Heritage** : demander l'archivage de
   chaque dépôt soumis à [Software Heritage](https://www.softwareheritage.org/)
   (« Save code now »), l'archive mondiale du code source, pour une copie

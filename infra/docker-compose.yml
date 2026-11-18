@@ -33,6 +33,9 @@ x-openparts-env: &openparts-env
   OPENPARTS_RECHECK_INTERVAL_H: ${OPENPARTS_RECHECK_INTERVAL_H:-6}
   OPENPARTS_HOOK_COOLDOWN_S: ${OPENPARTS_HOOK_COOLDOWN_S:-60}
   OPENPARTS_SOURCE_MISSING_AFTER: ${OPENPARTS_SOURCE_MISSING_AFTER:-3}
+  # Comptes : clé de signature et forges de connexion (vides : connexion désactivée).
+  OPENPARTS_SECRET_KEY: ${OPENPARTS_SECRET_KEY:-}
+  OPENPARTS_OAUTH_PROVIDERS: ${OPENPARTS_OAUTH_PROVIDERS:-[]}
   # Hôtes de développement (HTTP, réseau interne) : vide par défaut, « git-examples » pour make e2e.
   OPENPARTS_INSECURE_GIT_HOSTS: ${OPENPARTS_INSECURE_GIT_HOSTS:-}
 

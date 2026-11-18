@@ -71,6 +71,7 @@ api/src/openparts/
   queue.py         file Dramatiq partagée (envoi par nom d'acteur)
   services/        catalogue, enregistrement des pièces, vérifications, jobs, fichiers
   admin_cli.py     commande openparts-admin (retrait d'une pièce)
+  auth/            OAuth2 avec les forges (GitHub, GitLab, Forgejo), jetons signés
   storage.py       stockage S3, URL signées
   health.py        vérifications de santé des dépendances
   api/             application FastAPI, routes et schémas
@@ -269,6 +270,62 @@ rendu serveur n'accepte que les hôtes de `NG_ALLOWED_HOSTS`. Caddy ajoute
 `orcaslicer://…` et `bambustudio://…` vers le 3MF. PrusaSlicer n'accepte que
 les sites qu'il a approuvés : le menu le dit et propose le téléchargement.
 
+## Comptes et gestion des pièces
+
+Il n'y a pas de mot de passe sur OpenParts : on se connecte avec son compte
+de forge (OAuth2, code d'autorisation avec `state` et PKCE S256). Chaque forge
+de connexion est déclarée par l'administrateur (`OPENPARTS_OAUTH_PROVIDERS`) :
+GitHub, GitLab (gitlab.com ou instance), Forgejo et Gitea (Codeberg ou
+instance). Une identité sur une forge donne un compte ; deux forges donnent
+deux comptes.
+
+Un compte **gère** une pièce quand il a prouvé administrer son dépôt :
+
+- **par la forge** : connecté sur la forge qui héberge le dépôt, l'API de la
+  forge confirme ses droits (GitHub : `admin` ou `maintain` ; GitLab : rôle
+  *Maintainer* ou plus, sur le projet ou son groupe ; Forgejo et Gitea :
+  `admin`) ;
+- **par un tag** : le site donne un tag `openparts-verify-<code>` (valable
+  7 jours, `OPENPARTS_CLAIM_TTL_H`) ; pousser un tag demande l'accès en
+  écriture au dépôt. La relecture suivante (bouton « vérifier », webhook ou
+  vérification périodique) le constate. Cette preuve marche sur toutes les
+  forges, même celles où l'on ne peut pas se connecter.
+
+Un compte qui gère une pièce peut demander une relecture immédiate du dépôt,
+la retirer du catalogue (avec une raison) et la republier. Un retrait par
+l'administration (`openparts-admin`, demande légale) ne peut être annulé que
+par elle. Les comptes qui gèrent une pièce sont affichés sur sa fiche.
+
+Sécurité :
+
+- **jetons des forges jamais conservés** : le jeton d'accès sert le temps du
+  retour de la forge (profil, droits sur un dépôt), puis il est oublié. C'est
+  important pour Forgejo et Gitea, dont les jetons OAuth n'ont pas de portée
+  limitée. GitHub ne reçoit aucune demande de portée (profil public) ; GitLab
+  reçoit `read_user read_api` ;
+- **session** : cookie `op_session` (`HttpOnly`, `SameSite=Lax`, `Secure` en
+  https), 30 jours (`OPENPARTS_SESSION_TTL_DAYS`) ; seule l'empreinte SHA-256
+  du jeton est en base ;
+- **échange OAuth** : l'état, le vérificateur PKCE et la page de retour sont
+  signés (HMAC-SHA256, `OPENPARTS_SECRET_KEY`) dans un cookie de 10 minutes ;
+- **CSRF** : en plus de `SameSite=Lax`, chaque requête qui modifie exige
+  l'en-tête `X-XSRF-TOKEN` égal au cookie `XSRF-TOKEN` (double soumission ;
+  Angular l'ajoute de lui-même) ;
+- **pas de redirection ouverte** : la page de retour est toujours un chemin
+  du site ;
+- **pages identiques pour tous** : le rendu serveur ne voit jamais la session ;
+  le compte et la gestion sont chargés par le navigateur.
+
+## Forks
+
+Une pièce dérivée le déclare dans son manifeste (`forked_from`, URL du dépôt
+d'origine). La relation ne dépend d'aucune forge : une dérivée peut vivre sur
+Codeberg et son origine sur GitHub. À l'indexation, l'URL est normalisée et
+reliée à la pièce d'origine si elle est au catalogue, et les dérivées déjà
+connues d'une pièce nouvellement indexée lui sont reliées. La fiche montre
+l'origine (lien interne, ou lien externe si elle n'est pas au catalogue) et
+la liste des dérivées publiées.
+
 ## Données
 
 | Table | Contenu |
@@ -276,6 +333,9 @@ les sites qu'il a approuvés : le menu le dit et propose le téléchargement.
 | `pieces` | Un dépôt git, identifié par `hôte/propriétaire/dépôt` (URL unique). Nom, description, licence et tags recopiés de la dernière version. Lien de fork. Suivi du dépôt (dernier contact, échecs de suite, vérification demandée) et retrait éventuel (date, raison). |
 | `versions` | Une version par tag git : tag, semver, SHA du commit, manifeste validé (JSONB), état du tag dans le dépôt d'origine. Tag et semver uniques par pièce. |
 | `build_jobs` | Une tâche (`index`, `build`, `validate`), son statut (`queued`, `running`, `succeeded`, `failed`), son journal, son erreur lisible et son résultat structuré. Un build ou une validation exige une version. |
+| `accounts` | Une identité sur une forge : fournisseur, identifiant chez lui, login, nom, avatar, profil. |
+| `sessions` | Une session de connexion : empreinte du jeton, expiration. |
+| `piece_claims` | Un compte qui gère (ou veut gérer) une pièce : méthode (`forge`, `tag`), code du tag, vérification. |
 | `artifacts` | Un fichier produit (`stl`, `3mf`, `png`) ou l'archive de la source d'une version (`source`) : clé dans le stockage objet, taille, SHA-256, empreinte des paramètres utilisés. |
 
 Clé de stockage : `pieces/<pièce>/<version>/<empreinte des paramètres>/piece.<ext>`.
