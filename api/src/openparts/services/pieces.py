@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from openparts.db.models import BuildJob, JobKind, JobStatus, Piece
-from openparts.repo_url import RepoUrl, parse_configured_url
+from openparts.repo_url import RepoUrl, RepoUrlError, parse_configured_url
 from openparts.services.jobs import active_job, create_job, dispatch, last_finished_job
 
 if TYPE_CHECKING:
@@ -117,6 +117,37 @@ async def follow_up_check(
     piece.recheck_requested = False
     await session.commit()
     return await request_check(session, broker, settings, piece)
+
+
+def normalized_fork_url(raw: str | None, settings: Settings) -> str | None:
+    """URL canonique du dépôt d'origine d'un fork (telle quelle si elle n'est pas reconnue)."""
+    if raw is None:
+        return None
+    try:
+        return parse_configured_url(raw, settings).url
+    except RepoUrlError:
+        return raw
+
+
+async def link_forks(session: AsyncSession, piece: Piece) -> None:
+    """Relie la pièce à son origine, et ses dérivées déjà connues à elle.
+
+    La relation vient du champ ``forked_from`` du manifeste : elle ne dépend
+    d'aucune forge, et une dérivée peut vivre sur une autre forge que l'origine.
+    """
+    origin = None
+    if piece.forked_from_url is not None and piece.forked_from_url != piece.repo_url:
+        origin = await session.scalar(select(Piece).where(Piece.repo_url == piece.forked_from_url))
+    piece.forked_from_id = origin.id if origin is not None else None
+    forks = await session.scalars(
+        select(Piece).where(
+            Piece.forked_from_url == piece.repo_url,
+            Piece.forked_from_id.is_(None),
+            Piece.id != piece.id,
+        )
+    )
+    for fork in forks:
+        fork.forked_from_id = piece.id
 
 
 async def _get_or_create(session: AsyncSession, repo: RepoUrl) -> tuple[Piece, bool]:

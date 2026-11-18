@@ -41,8 +41,10 @@ from openparts.db.models import (
 )
 from openparts.manifest import MANIFEST_FILENAME, Manifest, ManifestError, load_manifest_file
 from openparts.repo_url import RepoUrl, RepoUrlError, parse_configured_url, resolve_repo_host
+from openparts.services.accounts import verify_tag, verify_tag_claims
 from openparts.services.artifacts import SOURCE_FILE, SOURCE_PARAMETERS_HASH, source_key
 from openparts.services.jobs import create_job, dispatch
+from openparts.services.pieces import link_forks, normalized_fork_url
 from openparts_worker.archive import make_archive, sha256_of
 from openparts_worker.git import GitError, GitLimits, RemoteTag, fetch_tag, list_tags, semver_tags
 from openparts_worker.jobs import JobError, JobLog
@@ -166,7 +168,10 @@ async def index_piece(
     )
 
     known_list = list(await session.scalars(select(Version).where(Version.piece_id == piece.id)))
-    update_upstream(known_list, {t.name: t for t in remote_tags}, dt.datetime.now(dt.UTC), log)
+    now = dt.datetime.now(dt.UTC)
+    update_upstream(known_list, {t.name: t for t in remote_tags}, now, log)
+    for claim in await verify_tag_claims(session, piece, [t.name for t in remote_tags], now):
+        log.add(f"tag « {verify_tag(claim.code or '')} » trouvé : gestion de la pièce confirmée")
     await session.commit()
 
     versions = semver_tags(remote_tags)
@@ -210,6 +215,8 @@ async def index_piece(
         )
 
     _update_piece(piece, all_versions)
+    piece.forked_from_url = normalized_fork_url(piece.forked_from_url, settings)
+    await link_forks(session, piece)
     builds: list[BuildJob] = [
         await create_job(session, JobKind.BUILD, piece, version) for version in created
     ]

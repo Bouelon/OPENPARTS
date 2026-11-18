@@ -61,6 +61,7 @@ async def hide_piece(
     piece = await find_piece(session, reference)
     piece.hidden_at = now or dt.datetime.now(dt.UTC)
     piece.hidden_reason = reason.strip()
+    piece.hidden_by_id = None  # retrait par l'administration : seule elle peut l'annuler
     piece.recheck_requested = False
     await session.commit()
     return piece
@@ -73,6 +74,7 @@ async def show_piece(session: AsyncSession, reference: str) -> Piece:
         raise AdminError(f"la pièce {piece.slug} n'est pas retirée")
     piece.hidden_at = None
     piece.hidden_reason = None
+    piece.hidden_by_id = None
     await session.commit()
     return piece
 

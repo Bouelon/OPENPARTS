@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes import FakeStorage
 
 from openparts.db.models import (
+    Account,
     Artifact,
     ArtifactKind,
     BuildJob,
@@ -23,6 +25,7 @@ from openparts.db.models import (
     Version,
 )
 from openparts.queue import Queue
+from openparts.services.accounts import start_tag_claim, verify_tag
 from openparts.services.artifacts import SOURCE_PARAMETERS_HASH
 from openparts_worker.archive import extract_archive
 from openparts_worker.context import WorkerContext
@@ -422,3 +425,51 @@ async def test_archivage_des_versions_anterieures(
     # Aucune nouvelle version, aucun build.
     assert job.result["created"] == []
     assert job.result["builds"] == []
+
+
+# --------------------------------------------------------------------------- gestion et forks
+
+
+async def test_preuve_de_gestion_par_tag(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    snapshots = [Snapshot(files("1.0.0"), ["v1.0.0"])]
+    url = git_server.add("gest", "tag", snapshots)
+    piece, _ = await index(session, context, url)
+    account = Account(provider="github", provider_user_id="1", login="camille")
+    session.add(account)
+    await session.flush()
+    now = dt.datetime.now(dt.UTC)
+    claim = await start_tag_claim(session, piece, account, ttl_h=24, now=now)
+    await session.commit()
+    assert claim.code is not None
+
+    git_server.replace(
+        "gest", "tag", [Snapshot(files("1.0.0"), ["v1.0.0", verify_tag(claim.code)])]
+    )
+    job = await reindex(session, context, piece)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert claim.verified_at is not None
+    assert "gestion de la pièce confirmée" in job.log
+    # Le tag de vérification n'est pas une version.
+    assert await versions_of(session, piece) == ["v1.0.0"]
+
+
+async def test_lien_de_fork_depuis_le_manifeste(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    origin_url = git_server.add("gest", "origine", [Snapshot(files("1.0.0"), ["v1.0.0"])])
+    origin, _ = await index(session, context, origin_url)
+    extra = f"forked_from: https://gitlocal:{git_server.port}/gest/origine\n"
+    fork_url = git_server.add(
+        "gest", "derivee", [Snapshot(files("1.0.0", name="Dérivée", extra=extra), ["v1.0.0"])]
+    )
+    fork, job = await index(session, context, fork_url)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert fork.forked_from_url == f"https://gitlocal:{git_server.port}/gest/origine"
+    # L'origine est servie en http dans les tests : l'URL https déclarée ne la désigne pas.
+    assert fork.forked_from_id is None
+    fork.forked_from_url = origin.repo_url
+    await session.commit()
+    await reindex(session, context, origin)
+    assert fork.forked_from_id == origin.id
