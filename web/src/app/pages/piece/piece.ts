@@ -30,6 +30,7 @@ import { Seo } from '../../core/seo';
 import { upstreamBadge } from '../../core/upstream';
 import { Icon } from '../../shared/icon';
 import { ValidationBadge } from '../../shared/validation-badge';
+import { Customizer } from './customizer';
 import { ManagePanel } from './manage-panel';
 import { SlicerMenu } from './slicer-menu';
 import { Viewer } from './viewer';
@@ -60,7 +61,7 @@ const SPDX_ID = /^[A-Za-z0-9.+-]+$/;
 
 @Component({
   selector: 'op-piece',
-  imports: [RouterLink, Icon, ValidationBadge, SlicerMenu, Viewer, ManagePanel],
+  imports: [RouterLink, Icon, ValidationBadge, SlicerMenu, Viewer, ManagePanel, Customizer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './piece.html',
   styleUrl: './piece.scss',

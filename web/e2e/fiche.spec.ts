@@ -11,8 +11,8 @@ test.describe('fiche d’une pièce', () => {
     await expect(facts).toContainText('Temps estimé');
     await expect(facts).toContainText('PETG, ASA, PLA');
     await expect(page.getByText('Maillage étanche')).toBeVisible();
-    const parameters = page.getByRole('region', { name: 'Paramètres' }).getByRole('row');
-    await expect(parameters).toHaveCount(5); // en-tête + 4 paramètres
+    const parameters = page.getByRole('region', { name: 'Paramètres' }).locator('.field');
+    await expect(parameters).toHaveCount(4);
     expect(consoleErrors).toEqual([]);
   });
 
@@ -72,7 +72,7 @@ test.describe('fiche d’une pièce', () => {
     await expect(page.locator('.piece__version')).toContainText('v1.0.0');
     await expect(page.getByRole('link', { name: 'voir la dernière version' })).toBeVisible();
     // La version 1.0.0 n'a que deux paramètres.
-    await expect(page.getByRole('region', { name: 'Paramètres' }).getByRole('row')).toHaveCount(3);
+    await expect(page.getByRole('region', { name: 'Paramètres' }).locator('.field')).toHaveCount(2);
   });
 
   test('visionneuse 3D', async ({ page }) => {

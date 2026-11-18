@@ -35,3 +35,4 @@ export async function expectNoHorizontalScroll(page: Page): Promise<void> {
 
 export const CALE = '/p/git-examples/openparts/cale-de-porte';
 export const CROCHET = '/p/git-examples/openparts/crochet-mural';
+export const BOITE = '/p/git-examples/openparts/boite-parametrique';

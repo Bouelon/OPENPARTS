@@ -1111,6 +1111,64 @@ export type ValidationOut = {
 };
 
 /**
+ * VariantIn
+ *
+ * Valeurs demandées ; les paramètres absents gardent leur valeur par défaut.
+ */
+export type VariantIn = {
+    /**
+     * Parameters
+     */
+    parameters: {
+        [key: string]: boolean | number | number | string;
+    };
+};
+
+/**
+ * VariantOut
+ *
+ * Variante d'une version : valeurs, état de construction et fichiers.
+ */
+export type VariantOut = {
+    /**
+     * Parameters Hash
+     *
+     * Empreinte des valeurs (identifiant de la variante).
+     */
+    parameters_hash: string;
+    /**
+     * Parameters
+     *
+     * Valeurs complètes utilisées.
+     */
+    parameters: {
+        [key: string]: unknown;
+    };
+    /**
+     * Reference
+     *
+     * Vrai pour les valeurs par défaut de la version.
+     */
+    reference: boolean;
+    /**
+     * Status
+     */
+    status: 'ready' | 'building' | 'failed';
+    /**
+     * Error
+     *
+     * Erreur lisible, si la construction a échoué.
+     */
+    error: string | null;
+    build: BuildOut | null;
+    validation: ValidationOut | null;
+    /**
+     * Files
+     */
+    files: Array<FileOut>;
+};
+
+/**
  * VersionDetail
  *
  * Version complète : manifeste, build, validation et fichiers.
@@ -1492,6 +1550,102 @@ export type ShowResponses = {
 };
 
 export type ShowResponse = ShowResponses[keyof ShowResponses];
+
+export type CreateVariantData = {
+    body: VariantIn;
+    path: {
+        /**
+         * Piece Id
+         */
+        piece_id: string;
+        /**
+         * Tag
+         */
+        tag: string;
+    };
+    query?: never;
+    url: '/pieces/{piece_id}/versions/{tag}/variants';
+};
+
+export type CreateVariantErrors = {
+    /**
+     * Introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
+     * Valeurs refusées.
+     */
+    422: ErrorOut;
+    /**
+     * Trop de variantes en construction.
+     */
+    503: ErrorOut;
+};
+
+export type CreateVariantError = CreateVariantErrors[keyof CreateVariantErrors];
+
+export type CreateVariantResponses = {
+    /**
+     * Variante déjà prête.
+     */
+    200: VariantOut;
+    /**
+     * Successful Response
+     */
+    202: VariantOut;
+};
+
+export type CreateVariantResponse = CreateVariantResponses[keyof CreateVariantResponses];
+
+export type GetVariantData = {
+    body?: never;
+    path: {
+        /**
+         * Piece Id
+         */
+        piece_id: string;
+        /**
+         * Tag
+         */
+        tag: string;
+        /**
+         * Parameters Hash
+         */
+        parameters_hash: string;
+    };
+    query?: never;
+    url: '/pieces/{piece_id}/versions/{tag}/variants/{parameters_hash}';
+};
+
+export type GetVariantErrors = {
+    /**
+     * Introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetVariantError = GetVariantErrors[keyof GetVariantErrors];
+
+export type GetVariantResponses = {
+    /**
+     * Successful Response
+     */
+    200: VariantOut;
+};
+
+export type GetVariantResponse = GetVariantResponses[keyof GetVariantResponses];
 
 export type ListPiecesData = {
     body?: never;

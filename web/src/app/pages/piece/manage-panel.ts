@@ -129,7 +129,7 @@ const POLL_MS = 3000;
           @if (m.claim?.tag; as tag) {
             <pre class="manage__code"><code>git tag {{ tag }}
 git push origin {{ tag }}</code></pre>
-            @if (m.claim?.expires_at; as expires) {
+            @if (m.claim.expires_at; as expires) {
               <p class="muted small">Ce tag est valable jusqu'au {{ formatDate(expires) }}. Vous pourrez le supprimer ensuite.</p>
             }
             <button type="button" class="button" [disabled]="busy()" (click)="verify()">

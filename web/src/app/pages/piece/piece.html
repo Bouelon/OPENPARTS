@@ -199,11 +199,20 @@
 
         <section class="section" aria-labelledby="titre-parametres">
           <h2 id="titre-parametres">Paramètres</h2>
-          @if (version.parameters.length) {
+          @if (version.parameters.length && files().source) {
             <p class="muted small">
-              Valeurs utilisées pour les fichiers proposés. Pour une autre taille, modifiez-les dans
-              le fichier OpenSCAD.
+              Les fichiers proposés utilisent les valeurs par défaut. Réglez-les pour obtenir votre
+              variante : OpenParts la construit et la vérifie comme la pièce d'origine.
             </p>
+            <h3 class="visually-hidden" id="titre-personnaliser">Personnaliser cette pièce</h3>
+            <op-customizer
+              [pieceId]="piece.id"
+              [tag]="version.tag"
+              [name]="version.name"
+              [parameters]="version.parameters"
+            />
+          } @else if (version.parameters.length) {
+            <p class="muted small">Valeurs utilisées pour les fichiers proposés.</p>
             <div class="table-wrap" tabindex="0" role="region" aria-labelledby="titre-parametres">
               <table class="table table--stack">
                 <thead>
