@@ -85,10 +85,65 @@
   flex: 1 1 100%;
 }
 
+.site-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+
+.site-account__who {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+
+  img {
+    border-radius: 50%;
+  }
+}
+
+/* Sur petit écran, le login cède la place : le compte tient sur la ligne de la marque. */
+@media (max-width: 40rem) {
+  .site-account__login {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.site-account__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--accent-hover);
+    text-decoration: underline;
+  }
+}
+
 @media (min-width: 48rem) {
   .site-header__search {
     flex: 0 1 22rem;
     margin-left: auto;
+  }
+
+  .site-account {
+    order: 3;
+    margin-left: 0;
   }
 }
 

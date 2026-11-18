@@ -15,6 +15,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/piece/piece').then((m) => m.PiecePage),
   },
   {
+    path: 'connexion',
+    loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage),
+  },
+  {
     path: '**',
     loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFoundPage),
   },

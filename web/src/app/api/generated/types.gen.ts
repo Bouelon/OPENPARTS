@@ -5,6 +5,36 @@ export type ClientOptions = {
 };
 
 /**
+ * AccountOut
+ *
+ * Compte, tel qu'il est affiché publiquement.
+ */
+export type AccountOut = {
+    /**
+     * Login
+     */
+    login: string;
+    /**
+     * Name
+     */
+    name: string | null;
+    /**
+     * Avatar Url
+     */
+    avatar_url: string | null;
+    /**
+     * Profile Url
+     */
+    profile_url: string | null;
+    /**
+     * Provider
+     *
+     * Nom de la forge du compte.
+     */
+    provider: string;
+};
+
+/**
  * ArtifactKind
  *
  * Type de fichier produit.
@@ -46,6 +76,22 @@ export type ArtifactOut = {
      * URL signée, valable quelques minutes.
      */
     download_url: string | null;
+};
+
+/**
+ * AuthConfigOut
+ *
+ * Connexion disponible, et forges proposées.
+ */
+export type AuthConfigOut = {
+    /**
+     * Enabled
+     */
+    enabled: boolean;
+    /**
+     * Providers
+     */
+    providers: Array<ProviderOut>;
 };
 
 /**
@@ -96,6 +142,22 @@ export type BuildOut = {
 };
 
 /**
+ * CheckOut
+ *
+ * Relecture du dépôt demandée.
+ */
+export type CheckOut = {
+    /**
+     * Status
+     */
+    status: 'queued' | 'scheduled' | 'pending' | 'deferred';
+    /**
+     * Job Id
+     */
+    job_id: string;
+};
+
+/**
  * CheckReport
  *
  * État d'une dépendance.
@@ -117,6 +179,36 @@ export type CheckReport = {
      * Type d'erreur, si la vérification échoue.
      */
     error?: string | null;
+};
+
+/**
+ * ClaimMethod
+ *
+ * Preuve qu'un compte gère le dépôt d'une pièce.
+ */
+export type ClaimMethod = 'forge' | 'tag';
+
+/**
+ * ClaimOut
+ *
+ * Revendication de la pièce par le compte connecté.
+ */
+export type ClaimOut = {
+    method: ClaimMethod;
+    /**
+     * Verified
+     */
+    verified: boolean;
+    /**
+     * Tag
+     *
+     * Tag à pousser dans le dépôt (méthode « tag », en attente).
+     */
+    tag: string | null;
+    /**
+     * Expires At
+     */
+    expires_at: string | null;
 };
 
 /**
@@ -198,6 +290,20 @@ export type HealthReport = {
     checks: {
         [key: string]: CheckReport;
     };
+};
+
+/**
+ * HideIn
+ *
+ * Demande de retrait.
+ */
+export type HideIn = {
+    /**
+     * Reason
+     *
+     * Raison, conservée.
+     */
+    reason: string;
 };
 
 /**
@@ -347,11 +453,55 @@ export type LiveReport = {
 };
 
 /**
+ * ManageOut
+ *
+ * Ce que le compte connecté peut faire sur la pièce.
+ */
+export type ManageOut = {
+    /**
+     * Piece Id
+     */
+    piece_id: string;
+    /**
+     * Manages
+     *
+     * Vrai si le compte gère la pièce.
+     */
+    manages: boolean;
+    claim: ClaimOut | null;
+    /**
+     * Providers
+     *
+     * Forges où se connecter pour prouver la gestion par l'API (même hôte).
+     */
+    providers: Array<ProviderOut>;
+    /**
+     * Hidden
+     */
+    hidden: boolean;
+    /**
+     * Hidden By Manager
+     *
+     * Retrait demandé par un compte qui gère la pièce (annulable par lui).
+     */
+    hidden_by_manager: boolean;
+};
+
+/**
  * Material
  *
  * Matières d'impression reconnues (vocabulaire contrôlé, utilisé pour les filtres).
  */
 export type Material = 'PLA' | 'PLA-CF' | 'PETG' | 'PETG-CF' | 'ABS' | 'ASA' | 'TPU' | 'PA' | 'PA-CF' | 'PC' | 'HIPS' | 'PVA' | 'RESIN';
+
+/**
+ * MeOut
+ *
+ * Compte connecté (null si personne n'est connecté).
+ */
+export type MeOut = {
+    account: AccountOut | null;
+};
 
 /**
  * MeshOut
@@ -566,8 +716,26 @@ export type PieceDetail = {
     tags: Array<string>;
     /**
      * Forked From Url
+     *
+     * Dépôt d'origine déclaré dans le manifeste (champ « forked_from »).
      */
     forked_from_url: string | null;
+    /**
+     * Pièce d'origine, si elle est au catalogue (et publiée).
+     */
+    forked_from: PieceRef | null;
+    /**
+     * Forks
+     *
+     * Pièces publiées qui dérivent de celle-ci.
+     */
+    forks: Array<PieceRef>;
+    /**
+     * Managers
+     *
+     * Comptes qui gèrent la pièce (droits prouvés sur son dépôt).
+     */
+    managers: Array<AccountOut>;
     /**
      * Created At
      */
@@ -638,6 +806,26 @@ export type PieceList = {
 };
 
 /**
+ * PieceRef
+ *
+ * Lien vers une autre pièce du catalogue.
+ */
+export type PieceRef = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Name
+     */
+    name: string | null;
+};
+
+/**
  * PieceSummary
  *
  * Pièce, telle que connue après la dernière indexation.
@@ -705,6 +893,28 @@ export type PrintSettings = {
      * Supports nécessaires : none, buildplate (depuis le plateau) ou everywhere.
      */
     supports?: Supports | null;
+};
+
+/**
+ * ProviderOut
+ *
+ * Forge où l'on peut se connecter.
+ */
+export type ProviderOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Host
+     *
+     * Hôte des dépôts de cette forge.
+     */
+    host: string;
 };
 
 /**
@@ -1032,6 +1242,256 @@ export type VersionSummary = {
      */
     thumbnail_url: string | null;
 };
+
+export type ManageStateData = {
+    body?: never;
+    path: {
+        /**
+         * Host
+         */
+        host: string;
+        /**
+         * Owner
+         */
+        owner: string;
+        /**
+         * Repo
+         */
+        repo: string;
+    };
+    query?: never;
+    url: '/pieces/by-slug/{host}/{owner}/{repo}/gestion';
+};
+
+export type ManageStateErrors = {
+    /**
+     * Connexion nécessaire.
+     */
+    401: ErrorOut;
+    /**
+     * Action réservée aux comptes qui gèrent la pièce.
+     */
+    403: ErrorOut;
+    /**
+     * Pièce introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ManageStateError = ManageStateErrors[keyof ManageStateErrors];
+
+export type ManageStateResponses = {
+    /**
+     * Successful Response
+     */
+    200: ManageOut;
+};
+
+export type ManageStateResponse = ManageStateResponses[keyof ManageStateResponses];
+
+export type StartTagData = {
+    body?: never;
+    path: {
+        /**
+         * Host
+         */
+        host: string;
+        /**
+         * Owner
+         */
+        owner: string;
+        /**
+         * Repo
+         */
+        repo: string;
+    };
+    query?: never;
+    url: '/pieces/by-slug/{host}/{owner}/{repo}/gestion/tag';
+};
+
+export type StartTagErrors = {
+    /**
+     * Connexion nécessaire.
+     */
+    401: ErrorOut;
+    /**
+     * Action réservée aux comptes qui gèrent la pièce.
+     */
+    403: ErrorOut;
+    /**
+     * Pièce introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StartTagError = StartTagErrors[keyof StartTagErrors];
+
+export type StartTagResponses = {
+    /**
+     * Successful Response
+     */
+    200: ClaimOut;
+};
+
+export type StartTagResponse = StartTagResponses[keyof StartTagResponses];
+
+export type RecheckData = {
+    body?: never;
+    path: {
+        /**
+         * Host
+         */
+        host: string;
+        /**
+         * Owner
+         */
+        owner: string;
+        /**
+         * Repo
+         */
+        repo: string;
+    };
+    query?: never;
+    url: '/pieces/by-slug/{host}/{owner}/{repo}/gestion/relecture';
+};
+
+export type RecheckErrors = {
+    /**
+     * Connexion nécessaire.
+     */
+    401: ErrorOut;
+    /**
+     * Action réservée aux comptes qui gèrent la pièce.
+     */
+    403: ErrorOut;
+    /**
+     * Pièce introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RecheckError = RecheckErrors[keyof RecheckErrors];
+
+export type RecheckResponses = {
+    /**
+     * Successful Response
+     */
+    200: CheckOut;
+};
+
+export type RecheckResponse = RecheckResponses[keyof RecheckResponses];
+
+export type HideData = {
+    body: HideIn;
+    path: {
+        /**
+         * Host
+         */
+        host: string;
+        /**
+         * Owner
+         */
+        owner: string;
+        /**
+         * Repo
+         */
+        repo: string;
+    };
+    query?: never;
+    url: '/pieces/by-slug/{host}/{owner}/{repo}/gestion/retrait';
+};
+
+export type HideErrors = {
+    /**
+     * Connexion nécessaire.
+     */
+    401: ErrorOut;
+    /**
+     * Action réservée aux comptes qui gèrent la pièce.
+     */
+    403: ErrorOut;
+    /**
+     * Pièce introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type HideError = HideErrors[keyof HideErrors];
+
+export type HideResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type HideResponse = HideResponses[keyof HideResponses];
+
+export type ShowData = {
+    body?: never;
+    path: {
+        /**
+         * Host
+         */
+        host: string;
+        /**
+         * Owner
+         */
+        owner: string;
+        /**
+         * Repo
+         */
+        repo: string;
+    };
+    query?: never;
+    url: '/pieces/by-slug/{host}/{owner}/{repo}/gestion/republication';
+};
+
+export type ShowErrors = {
+    /**
+     * Connexion nécessaire.
+     */
+    401: ErrorOut;
+    /**
+     * Action réservée aux comptes qui gèrent la pièce.
+     */
+    403: ErrorOut;
+    /**
+     * Pièce introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ShowError = ShowErrors[keyof ShowErrors];
+
+export type ShowResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type ShowResponse = ShowResponses[keyof ShowResponses];
 
 export type ListPiecesData = {
     body?: never;
@@ -1477,6 +1937,101 @@ export type PieceHookResponses = {
 };
 
 export type PieceHookResponse = PieceHookResponses[keyof PieceHookResponses];
+
+export type ProvidersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/providers';
+};
+
+export type ProvidersResponses = {
+    /**
+     * Successful Response
+     */
+    200: AuthConfigOut;
+};
+
+export type ProvidersResponse = ProvidersResponses[keyof ProvidersResponses];
+
+export type MeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/me';
+};
+
+export type MeResponses = {
+    /**
+     * Successful Response
+     */
+    200: MeOut;
+};
+
+export type MeResponse = MeResponses[keyof MeResponses];
+
+export type LoginData = {
+    body?: never;
+    path: {
+        /**
+         * Provider Id
+         */
+        provider_id: string;
+    };
+    query?: {
+        /**
+         * Next
+         *
+         * Page de retour.
+         */
+        next?: string | null;
+        /**
+         * Claim
+         *
+         * Pièce (hôte/propriétaire/dépôt) dont prouver la gestion.
+         */
+        claim?: string | null;
+    };
+    url: '/auth/login/{provider_id}';
+};
+
+export type LoginErrors = {
+    /**
+     * Forge de connexion inconnue.
+     */
+    404: unknown;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LoginError = LoginErrors[keyof LoginErrors];
+
+export type LogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/auth/logout';
+};
+
+export type LogoutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type LogoutError = LogoutErrors[keyof LogoutErrors];
+
+export type LogoutResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
 
 export type GetJobData = {
     body?: never;

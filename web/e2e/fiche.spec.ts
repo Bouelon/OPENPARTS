@@ -40,10 +40,13 @@ test.describe('fiche d’une pièce', () => {
     await expect(page.getByText('Le dépôt d\'origine est introuvable')).toHaveCount(0);
     await expect(page.locator('.source a[rel="noopener"]')).toHaveText('git-examples/openparts/crochet-mural');
 
-    await page.getByText('Vous êtes l\'auteur ?').click();
-    await expect(page.locator('.hook__url')).toHaveText(
+    await page.getByText(/Vous êtes l.auteur \? Gérez cette pièce/).click();
+    await expect(page.locator('.manage__code')).toHaveText(
       'http://localhost:8080/api/hooks/git-examples/openparts/crochet-mural',
     );
+    // Connexion non configurée dans la pile de développement : dit clairement, sans bouton.
+    await expect(page.getByText('La connexion n\'est pas activée sur cette instance')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Se connecter' })).toHaveCount(0);
   });
 
   test('menu « Ouvrir dans le trancheur »', async ({ page }) => {

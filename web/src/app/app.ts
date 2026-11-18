@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
+import { Session } from './core/session';
 import { SITE_CONFIG } from './core/site-config';
 import { Icon } from './shared/icon';
 import { SearchBox } from './shared/search-box';
@@ -16,7 +17,17 @@ import { SearchBox } from './shared/search-box';
 })
 export class App {
   protected readonly config = inject(SITE_CONFIG);
+  protected readonly session = inject(Session);
   private readonly router = inject(Router);
+
+  /** Page actuelle : destination après connexion. */
+  protected readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => (this.router.url.startsWith('/connexion') ? '/' : this.router.url)),
+    ),
+    { initialValue: '/' },
+  );
 
   /** La recherche compacte de l'en-tête est masquée là où une grande recherche est déjà présente. */
   protected readonly showHeaderSearch = toSignal(
@@ -26,4 +37,12 @@ export class App {
     ),
     { initialValue: false },
   );
+
+  constructor() {
+    afterNextRender(() => this.session.start());
+  }
+
+  protected logout(): void {
+    this.session.logout().subscribe({ error: () => this.session.account.set(null) });
+  }
 }

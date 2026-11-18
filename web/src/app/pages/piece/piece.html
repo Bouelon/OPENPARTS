@@ -71,6 +71,19 @@
               }
             }
           </p>
+          @if (piece.managers.length) {
+            <p class="piece__managers muted small">
+              Gérée sur OpenParts par
+              @for (manager of piece.managers; track manager.login + manager.provider; let last = $last) {
+                @if (manager.profile_url) {
+                  <a [href]="manager.profile_url" rel="noopener">{{ manager.login }}</a>
+                } @else {
+                  {{ manager.login }}
+                }
+                ({{ manager.provider }})@if (!last) {, }
+              }
+            </p>
+          }
 
           @if (facts().length) {
             <dl class="facts">
@@ -245,16 +258,7 @@
               </li>
             }
           </ol>
-          <details class="hook">
-            <summary>Vous êtes l'auteur ? Publiez les nouvelles versions sans attendre</summary>
-            <p class="muted small">
-              OpenParts relit ce dépôt régulièrement. Pour qu'un nouveau tag soit publié aussitôt,
-              ajoutez ce webhook dans les réglages du dépôt (GitHub, GitLab, Forgejo, Gitea…),
-              pour les événements « push » ou « tag ». Ni secret ni type de contenu particulier :
-              OpenParts relit lui-même les tags du dépôt.
-            </p>
-            <code class="hook__url">{{ piece.hook_url }}</code>
-          </details>
+          <op-manage-panel [slug]="piece.slug" [hookUrl]="piece.hook_url" />
         </section>
 
         <section class="section" aria-labelledby="titre-licence">
@@ -273,13 +277,34 @@
               mais pas la vendre ni l'utiliser dans un cadre commercial.
             }
           </p>
-          @if (piece.forked_from_url) {
+          @if (piece.forked_from; as origin) {
+            <p class="muted">
+              <op-icon name="branch" /> Dérivée de
+              <a [routerLink]="'/p/' + origin.slug">{{ origin.name ?? origin.slug }}</a>
+            </p>
+          } @else if (piece.forked_from_url) {
             <p class="muted">
               <op-icon name="branch" /> Dérivée de
               <a [href]="piece.forked_from_url" rel="noopener">{{ piece.forked_from_url }}</a>
             </p>
           }
         </section>
+
+        @if (piece.forks.length) {
+          <section class="section" aria-labelledby="titre-derivees">
+            <h2 id="titre-derivees">Dérivées</h2>
+            <p class="muted small">Pièces du catalogue qui partent de celle-ci.</p>
+            <ul class="forks">
+              @for (fork of piece.forks; track fork.id) {
+                <li>
+                  <op-icon name="branch" />
+                  <a [routerLink]="'/p/' + fork.slug">{{ fork.name ?? fork.slug }}</a>
+                  <span class="muted mono">{{ fork.slug }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
       </div>
     } @else {
       <div class="piece__pending">
@@ -303,6 +328,9 @@
         Cette pièce a été retirée du catalogue, à la demande de son auteur ou pour une raison
         légale.
       </p>
+      @if (routeSlug(); as slug) {
+        <op-manage-panel [slug]="slug" [gone]="true" />
+      }
     } @else {
       <h1>Pièce momentanément indisponible</h1>
       <p class="muted">Le catalogue ne répond pas. Réessayez dans un instant.</p>

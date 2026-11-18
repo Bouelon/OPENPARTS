@@ -15,6 +15,21 @@
         >Catalogue</a
       >
     </nav>
+    <div class="site-account">
+      @if (session.account(); as account) {
+        <span class="site-account__who" [title]="account.provider">
+          @if (account.avatar_url) {
+            <img [src]="account.avatar_url" alt="" width="24" height="24" />
+          }
+          <span class="site-account__login">{{ account.login }}</span>
+        </span>
+        <button type="button" class="site-account__action" (click)="logout()">Se déconnecter</button>
+      } @else if (session.account() === null && session.enabled()) {
+        <a class="site-account__action" routerLink="/connexion" [queryParams]="{ retour: currentUrl() }"
+          >Se connecter</a
+        >
+      }
+    </div>
     @if (showHeaderSearch()) {
       <div class="site-header__search">
         <op-search-box size="compact" inputId="recherche-en-tete" placeholder="Rechercher une pièce" />
