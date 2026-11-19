@@ -40,6 +40,12 @@ Idées notées pour plus tard. Elles ne sont **pas** codées dans le MVP.
 - **Paiement** : pièces payantes, dons, rémunération des auteurs.
 - **Autres moteurs CAO** : CadQuery et build123d. Ils exécutent du Python
   utilisateur et demandent un bac à sable plus strict qu'OpenSCAD.
+- **SolidCraft comme second moteur** : CAO paramétrique libre (esquisses,
+  extrusions, congés, paramètres), utilisable dans le navigateur, avec une
+  ligne de commande pour construire sans interface. Elle permettrait de
+  publier des pièces dessinées à la souris, toujours paramétriques. Points à
+  vérifier et essai proposé : voir « Piste SolidCraft » dans
+  [ETAT.md](../ETAT.md).
 - **Aperçu instantané dans le navigateur** : en complément du personnalisateur
   (variantes construites par la plateforme, déjà en place), voir le résultat
   à chaque réglage avec OpenSCAD compilé en WebAssembly. À faire avec le

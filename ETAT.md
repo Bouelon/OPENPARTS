@@ -169,9 +169,12 @@ Contenu et sécurité du site :
 
 ### 2. Produit (après la mise en ligne)
 
-- [ ] Éditeur « dessiner et tirer » (esprit SketchUp) qui écrit de
-      l'OpenSCAD : formes sur le plateau, extrusion, perçages ; cotes nommées
-      = paramètres. Discuté, pas commencé.
+- [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
+      modélisation à la souris, à la place d'un éditeur maison). Voir
+      « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la
+      mise en ligne.
+- [ ] Éditeur « dessiner et tirer » maison (esprit SketchUp) qui écrirait
+      de l'OpenSCAD : solution de repli si SolidCraft ne convient pas.
 - [ ] Aperçu instantané dans le navigateur (OpenSCAD WebAssembly) en
       complément du personnalisateur — **uniquement avec le binaire officiel
       d'OpenSCAD, épinglé par son empreinte** (les paquets npm existants sont
@@ -185,6 +188,58 @@ Contenu et sécurité du site :
 - [ ] Dépôts en sous-chemin ou en sous-groupe GitLab.
 
 Liste complète et explications : [docs/roadmap.md](docs/roadmap.md).
+
+### Piste SolidCraft
+
+[SolidCraft](https://github.com/tangency-labs/solidcraft) (Tangency Labs) est un
+logiciel de CAO 3D **paramétrique** libre (MIT ou Apache-2.0), en Rust :
+esquisses avec contraintes et cotes, extrusion, révolution, congés, coque,
+perçages, filetages, sur un historique ; paramètres nommés avec unités et
+expressions ; application de bureau, **application dans le navigateur**,
+**ligne de commande sans interface** (`solidcraft-cli run`, scripts JSON des
+mêmes commandes que l'interface) et serveur MCP ; export STL, 3MF, STEP.
+Jeune (« utilisable pour des pièces simples », 75 pièces de référence sur 76
+conformes), versions quotidiennes, noyau géométrique en migration.
+
+Intérêt : un **second moteur** à côté d'OpenSCAD, pour ceux qui dessinent
+plutôt que de coder (esprit SketchUp), sans renoncer aux principes :
+
+- **tout paramétrique** : la source publiée serait le fichier de conception
+  SolidCraft (`.sc`, historique et paramètres), jamais un STL seul ;
+- **bac à sable** : build par la ligne de commande dans le même conteneur
+  jetable sans réseau ; un fichier de conception est une donnée ; les
+  extensions (plugins WebAssembly) ne s'exécutent qu'avec une approbation
+  explicite, à laisser désactivées ;
+- **personnalisateur** : les paramètres SolidCraft deviendraient les champs
+  du formulaire, comme ceux d'OpenSCAD.
+
+À vérifier avant de s'engager :
+
+1. **Format qui évolue vite** : une version ancienne refuse un fichier
+   enregistré par une plus récente (format 35 en 0.22.0). Il faudrait figer
+   la version de SolidCraft par image de build, et que le manifeste déclare
+   la version attendue (par exemple `engine: solidcraft@0.22`).
+2. Le fichier `.sc` est-il du **texte lisible dans git** ou un conteneur
+   binaire (le dossier `plugins/` réservé dans un « design container » laisse
+   penser à une archive) ?
+3. La ligne de commande permet-elle de **changer un paramètre avant
+   l'export** (indispensable au personnalisateur) ?
+4. **Licence de la marque** (`LICENSE-BRAND`) : l'interface, les icônes, les
+   thèmes, le nom et le logo demandent l'accord écrit des auteurs hors de
+   SolidCraft. Un lien « Modifier dans SolidCraft » est possible ; reprendre
+   leur interface dans le site ne l'est pas sans accord.
+5. **Stabilité géométrique** entre versions (migration du noyau de truck vers
+   SMLib en cours).
+
+Essai proposé (un à deux jours, après la mise en ligne) : construire
+`solidcraft-cli` dans une image Docker épinglée, exporter une pièce d'exemple
+en 3MF en changeant un paramètre, regarder le format `.sc`, mesurer la durée
+et le comportement dans le bac à sable (sans réseau, racine en lecture
+seule, utilisateur non root). Décider ensuite de l'intégration (champ
+`engine` du manifeste, image `sandbox-solidcraft`, tâche du runner).
+
+Documentation lue le 19 novembre 2026 : README, `ROADMAP.md`,
+`docs/scripts.md`, `docs/architecture.md`, `LICENSE-BRAND` du dépôt.
 
 ### 3. Technique
 
