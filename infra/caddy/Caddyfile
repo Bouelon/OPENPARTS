@@ -6,9 +6,17 @@
 # Le stockage est servi sur la même origine que le site : la visionneuse 3D peut
 # lire les STL sans CORS. L'en-tête Host d'origine est transmis tel quel : la
 # signature des URL est calculée pour lui.
+#
+# Derrière un autre proxy inverse (nginx-proxy, Traefik…) qui termine le HTTPS :
+# CADDY_TRUSTED_PROXIES désigne son réseau ; Caddy conserve alors l'adresse du
+# visiteur (X-Forwarded-For) et le schéma (X-Forwarded-Proto) qu'il transmet.
+# Par défaut (127.0.0.1/32), aucun proxy n'est cru : Caddy écrase ces en-têtes.
 {
 	admin off
 	auto_https off
+	servers {
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES:127.0.0.1/32}
+	}
 }
 
 :80 {

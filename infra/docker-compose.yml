@@ -253,6 +253,7 @@ services:
     image: caddy:2.11
     environment:
       S3_BUCKET: ${S3_BUCKET:-openparts}
+      CADDY_TRUSTED_PROXIES: ${CADDY_TRUSTED_PROXIES:-127.0.0.1/32}
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data

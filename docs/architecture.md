@@ -405,6 +405,15 @@ seul le lien `/files/…` qui y mène est compté. Derrière un autre proxy (CDN
 répartiteur de charge), ajoutez ses adresses à `OPENPARTS_TRUSTED_PROXIES` et
 configurez-le pour qu'il transmette l'adresse du client.
 
+**Derrière un proxy inverse qui termine le HTTPS** (nginx-proxy, Traefik sur
+le même serveur) : Caddy reste en HTTP et n'est plus publié sur l'hôte ; il
+rejoint le réseau du proxy, et `CADDY_TRUSTED_PROXIES` désigne ce réseau (une
+seule valeur, par exemple `172.19.0.0/16`). Caddy garde alors l'en-tête
+`X-Forwarded-For` reçu du proxy, qui doit **ajouter** l'adresse du client à la
+chaîne (nginx : `$proxy_add_x_forwarded_for`) : une valeur forgée par le client
+reste à gauche et l'API retient toujours l'adresse vue par le proxy. Sans ce
+réglage, toutes les requêtes sembleraient internes et ne seraient pas limitées.
+
 ## Données
 
 | Table | Contenu |
