@@ -16,10 +16,18 @@ case "$3" in
     *) echo "supports invalides : $3" >&2; exit 2 ;;
 esac
 
-# $supports est volontairement non cité : il contient zéro, une ou deux options fixes.
+# Le motif de remplissage par défaut (grid, printer.ini) refuse 100 % : une
+# pièce pleine (entretoise, rondelle) est remplie en rectiligne.
+pattern=""
+if [ "$infill" -ge 100 ]; then
+    pattern="--fill-pattern rectilinear"
+fi
+
+# $supports et $pattern sont volontairement non cités : ils contiennent zéro,
+# une ou deux options fixes.
 # shellcheck disable=SC2086
 prusa-slicer --export-gcode --load /etc/openparts/printer.ini --center 125,105 \
-    --layer-height "$layer" --fill-density "${infill}%" $supports \
+    --layer-height "$layer" --fill-density "${infill}%" $pattern $supports \
     -o /out/piece.gcode /input/piece.stl
 
 grep -E '^; (estimated printing time|filament used|total filament used)' /out/piece.gcode \

@@ -174,8 +174,11 @@ Légal (France, comptes stockés) :
 
 Contenu et sécurité du site :
 
-- [ ] Premier catalogue de vraies pièces (les 3 exemples sont servis par
-      `git-examples`, réservé au développement).
+- [x] Premier catalogue de vraies pièces : 13 pièces dans l'organisation
+      Codeberg [`openparts`](https://codeberg.org/openparts) (un dépôt par
+      pièce, les 3 exemples et 10 pièces CC0), toutes construites et validées
+      en production le 27 novembre 2026. Sources de travail : `~/openparts-catalogue`
+      sur le serveur.
 - [ ] Politique de sécurité du contenu (CSP) stricte : demande un nonce par
       requête dans le serveur de rendu Angular.
 
@@ -272,6 +275,10 @@ Documentation lue le 19 novembre 2026 : README, `ROADMAP.md`,
   L'API ne croit `X-Forwarded-For` que depuis `OPENPARTS_TRUSTED_PROXIES`
   (réseaux privés par défaut). Avec un CDN devant Caddy : ajouter ses
   adresses et le configurer pour transmettre l'adresse du client.
+- **Limites du tranchage** : 1 CPU, 1 Go et 120 s comme les builds. Une très
+  grosse pièce (bac de 200 × 200 × 100 mm à 100 cases) dépasse la mémoire et
+  sa validation échoue : la signaler aux auteurs, ou relever ces limites
+  pour le seul tranchage.
 - **Migrations** : appliquées par le service `migrate` au démarrage
   (`alembic upgrade head`). Le test `test_migrations.py` vérifie qu'elles
   correspondent exactement aux modèles.

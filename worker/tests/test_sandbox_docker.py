@@ -17,13 +17,20 @@ import pytest
 
 from openparts_worker.runner.docker_api import DockerClient, RunOutcome
 from openparts_worker.runner.settings import RunnerSettings
-from openparts_worker.runner.specs import Task, container_spec, openscad_command
+from openparts_worker.runner.specs import (
+    Supports,
+    Task,
+    container_spec,
+    openscad_command,
+    slice_command,
+)
 
 pytestmark = pytest.mark.docker
 
 SOCKET = Path("/var/run/docker.sock")
 PROBE_IMAGE = "alpine:3.22"
 OPENSCAD_IMAGE = "openparts/sandbox-openscad:local"
+SLICER_IMAGE = "openparts/sandbox-slicer:local"
 API = "v1.45"
 
 
@@ -182,3 +189,50 @@ async def test_boucle_infinie_openscad_interrompue(docker: DockerClient, volume:
     spec = container_spec(config, job, Task.OPENSCAD, openscad_command("main.scad", {}))
     outcome = await docker.run(spec, f"openparts-test-{job}", 5, 50)
     assert outcome.timed_out or outcome.oom_killed or outcome.exit_code != 0, outcome
+
+
+@pytest.fixture(scope="module")
+async def slicer_available(docker: DockerClient) -> None:
+    response = await docker._client.get(f"/{API}/images/{SLICER_IMAGE}/json")
+    if response.status_code != 200:
+        pytest.skip(f"image {SLICER_IMAGE} absente (docker compose build sandbox-slicer)")
+
+
+def stl_cube(cote: float) -> str:
+    """Cube en STL ASCII (12 triangles), posé sur le plateau."""
+    c = cote
+    p = [(0, 0, 0), (c, 0, 0), (c, c, 0), (0, c, 0), (0, 0, c), (c, 0, c), (c, c, c), (0, c, c)]
+    faces = [(0, 2, 1), (0, 3, 2), (4, 5, 6), (4, 6, 7), (0, 1, 5), (0, 5, 4),
+             (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)]  # fmt: skip
+    lignes = ["solid cube"]
+    for a, b, d in faces:
+        lignes += ["facet normal 0 0 0", "outer loop"]
+        lignes += [f"vertex {p[i][0]} {p[i][1]} {p[i][2]}" for i in (a, b, d)]
+        lignes += ["endloop", "endfacet"]
+    return "\n".join([*lignes, "endsolid cube"])
+
+
+@pytest.mark.usefixtures("slicer_available")
+@pytest.mark.parametrize("remplissage", [0, 20, 100])
+async def test_tranchage_reel(docker: DockerClient, volume: str, remplissage: int) -> None:
+    """PrusaSlicer tranche toute valeur de remplissage permise par le manifeste."""
+    job = await prepare_job(docker, volume, {})
+    copie = (
+        f"mkdir -p /v/{job}/in && cat > /v/{job}/in/piece.stl <<'FIN'\n{stl_cube(10)}\nFIN\n"
+        f"chown -R 10001:10001 /v/{job}"
+    )
+    preparation = {
+        "Image": PROBE_IMAGE,
+        "Cmd": ["sh", "-c", copie],
+        "HostConfig": {"Mounts": [{"Type": "volume", "Source": volume, "Target": "/v"}]},
+    }
+    prepared = await docker.run(preparation, f"openparts-test-prep-stl-{job}", 60, 50)
+    assert prepared.exit_code == 0, prepared.logs
+
+    config = settings(volume, slicer_image=SLICER_IMAGE, build_memory_mb=1024)
+    command = slice_command(0.2, remplissage, Supports.NONE)
+    outcome = await docker.run(
+        container_spec(config, job, Task.SLICE, command), f"openparts-test-{job}", 120, 200
+    )
+    assert outcome.exit_code == 0, outcome.logs
+    assert "estimated printing time" in outcome.logs
