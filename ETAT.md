@@ -164,12 +164,12 @@ Comptes et services externes :
 
 Légal (France, comptes stockés) :
 
-- [ ] Mentions légales.
-- [ ] Politique de confidentialité (RGPD) : comptes (login, nom, avatar,
+- [x] Mentions légales (`/mentions-legales`).
+- [x] Politique de confidentialité (RGPD, `/confidentialite`) : comptes (login, nom, avatar,
       profil de la forge), sessions, adresses IP (limite de débit, journaux),
       durées de conservation.
-- [ ] Conditions d'utilisation.
-- [ ] Contact et procédure de retrait (demandes légales) ; l'outil existe
+- [x] Conditions d'utilisation (`/conditions`).
+- [x] Contact et procédure de retrait (demandes légales) ; l'outil existe
       (`openparts-admin retirer`).
 
 Contenu et sécurité du site :

@@ -173,6 +173,17 @@ chaque forge proposée :
    `api_url` se règlent pour une instance auto-hébergée. `OPENPARTS_SECRET_KEY`
    est générée par `make env`.
 
+## Pages légales
+
+Le site publie des mentions légales, une politique de confidentialité et des
+conditions d'utilisation (liens en pied de page). Les coordonnées propres à
+votre instance viennent de `.env` : `OPENPARTS_CONTACT_EMAIL` (contact pour
+les retraits et les données personnelles), `OPENPARTS_PUBLISHER` (éditeur ;
+vide pour un particulier non professionnel) et `OPENPARTS_HOSTING`
+(hébergeur). Relisez les textes (`web/src/app/pages/legal/`) avant d'ouvrir
+une instance au public : ils décrivent les données et les cookies de la
+plateforme telle qu'elle est livrée.
+
 ## Personnaliser une pièce
 
 Sur la fiche d'une pièce, la rubrique « Personnaliser cette pièce » propose un

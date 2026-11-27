@@ -237,6 +237,10 @@ services:
       OPENPARTS_API_INTERNAL_URL: http://api:8000
       OPENPARTS_SITE_URL: ${SITE_URL:-http://localhost:8080}
       OPENPARTS_SOURCE_URL: ${OPENPARTS_SOURCE_URL:-https://github.com/Bouelon/OPENPARTS}
+      # Pages légales : contact, éditeur (vide : particulier non professionnel), hébergeur.
+      OPENPARTS_CONTACT_EMAIL: ${OPENPARTS_CONTACT_EMAIL:-}
+      OPENPARTS_PUBLISHER: ${OPENPARTS_PUBLISHER:-}
+      OPENPARTS_HOSTING: ${OPENPARTS_HOSTING:-}
       # Hôtes acceptés par le rendu serveur (protection contre les requêtes forgées).
       NG_ALLOWED_HOSTS: ${NG_ALLOWED_HOSTS:-localhost,127.0.0.1}
       # Adresse du visiteur transmise par Caddy, puis par le rendu serveur à l'API

@@ -15,6 +15,7 @@ import {
   SITE_CONFIG,
   SITE_CONFIG_KEY,
   type SiteConfig,
+  optionalText,
   trimSlash,
 } from './core/site-config';
 
@@ -23,6 +24,9 @@ function serverSiteConfig(): SiteConfig {
   return {
     siteUrl: trimSlash(process.env['OPENPARTS_SITE_URL'] ?? DEFAULT_SITE_CONFIG.siteUrl),
     sourceUrl: process.env['OPENPARTS_SOURCE_URL'] ?? DEFAULT_SITE_CONFIG.sourceUrl,
+    contactEmail: optionalText(process.env['OPENPARTS_CONTACT_EMAIL']),
+    publisher: optionalText(process.env['OPENPARTS_PUBLISHER']),
+    hosting: optionalText(process.env['OPENPARTS_HOSTING']),
   };
 }
 

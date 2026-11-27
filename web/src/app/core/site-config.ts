@@ -6,12 +6,27 @@ export interface SiteConfig {
   readonly siteUrl: string;
   /** Code source de la plateforme (AGPL-3.0, section 13). */
   readonly sourceUrl: string;
+  /** Adresse de contact (mentions légales, demandes de retrait, données personnelles). */
+  readonly contactEmail: string | null;
+  /** Éditeur du site ; null : particulier non professionnel, identité confiée à l'hébergeur. */
+  readonly publisher: string | null;
+  /** Hébergeur : nom, adresse, téléphone, sur une ligne. */
+  readonly hosting: string | null;
 }
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   siteUrl: 'http://localhost:8080',
   sourceUrl: 'https://github.com/Bouelon/OPENPARTS',
+  contactEmail: null,
+  publisher: null,
+  hosting: null,
 };
+
+/** Variable d'environnement facultative : vide ou absente donne null. */
+export function optionalText(value: string | undefined): string | null {
+  const text = value?.trim();
+  return text ? text : null;
+}
 
 export const SITE_CONFIG = new InjectionToken<SiteConfig>('SITE_CONFIG');
 
