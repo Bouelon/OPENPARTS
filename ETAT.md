@@ -110,7 +110,19 @@ Services Docker Compose : `api`, `worker`, `scheduler`, `runner`,
 
 ## À faire
 
-### 1. Mise en ligne (prochaine étape décidée)
+### 1. Mise en ligne (en cours)
+
+**En ligne depuis le 27 novembre 2026 : <https://openparts.nexiondev.com>**,
+sur le VPS OVH qui héberge d'autres sites. nginx-proxy (+ acme-companion)
+termine le HTTPS et Caddy reste en HTTP derrière lui :
+`CADDY_TRUSTED_PROXIES` = réseau du proxy, `compose.override.yaml` local
+(non commité : Caddy sur le réseau du proxy, aucun port publié sur l'hôte,
+`VIRTUAL_HOST`/`LETSENCRYPT_HOST`). Docker 28.5 (API ≥ 1.45), builds sous
+gVisor (`OPENPARTS_SANDBOX_RUNTIME=runsc`, OpenSCAD et PrusaSlicer vérifiés).
+Fait : hébergeur, domaine et DNS, HTTPS et HSTS (par nginx-proxy), `.env` de
+production, API non publiée, gVisor. Restent les cases ci-dessous non cochées
+qui ne concernent pas ces points (stockage, sauvegardes, alertes, CI, pare-feu,
+OAuth, légal, contenu).
 
 Infrastructure :
 
