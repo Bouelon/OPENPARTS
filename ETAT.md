@@ -156,9 +156,11 @@ Infrastructure :
 
 Comptes et services externes :
 
-- [ ] Applications OAuth sur les forges proposées (GitHub, Codeberg,
-      GitLab…), adresse de retour `https://<domaine>/api/auth/callback/<id>`,
-      puis `OPENPARTS_OAUTH_PROVIDERS` (voir README, « Activer la connexion »).
+- [x] Connexion par Codeberg (application OAuth de l'organisation `openparts`),
+      active depuis le 27 novembre 2026.
+- [ ] Autres forges (GitHub, GitLab…) : application OAuth, adresse de retour
+      `https://<domaine>/api/auth/callback/<id>`, puis `OPENPARTS_OAUTH_PROVIDERS`
+      (voir README, « Activer la connexion »).
 - [ ] Demander à Prusa l'approbation du domaine pour `prusaslicer://`
       (sinon le bouton propose le téléchargement).
 
