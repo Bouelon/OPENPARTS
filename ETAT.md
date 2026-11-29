@@ -181,6 +181,13 @@ Contenu et sécurité du site :
       pièce, les 3 exemples et 10 pièces CC0), toutes construites et validées
       en production le 27 novembre 2026. Sources de travail : `~/openparts-catalogue`
       sur le serveur.
+- [x] Récolte de pièces libres d'autres auteurs (OpenSCAD, licence libre
+      explicite, crédit + licence d'origine + `forked_from`) : 112 pièces,
+      87 sur Codeberg `openparts` (plafond de 100 dépôts par organisation
+      atteint) et 25 sur notre Forgejo [git.nexiondev.com/openparts](https://git.nexiondev.com/openparts)
+      (`~/forgejo` sur le serveur, inscriptions fermées, sauvegardé chaque
+      nuit). Catalogue à 125 pièces, toutes validées, le 29 novembre 2026.
+- [ ] Prévenir les auteurs des pièces reprises (modèle prêt, rien envoyé).
 - [ ] Politique de sécurité du contenu (CSP) stricte : demande un nonce par
       requête dans le serveur de rendu Angular.
 
