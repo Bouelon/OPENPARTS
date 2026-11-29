@@ -182,12 +182,16 @@ Contenu et sécurité du site :
       en production le 27 novembre 2026. Sources de travail : `~/openparts-catalogue`
       sur le serveur.
 - [x] Récolte de pièces libres d'autres auteurs (OpenSCAD, licence libre
-      explicite, crédit + licence d'origine + `forked_from`) : 112 pièces,
+      explicite, crédit + licence d'origine + `forked_from`) : 192 pièces,
       87 sur Codeberg `openparts` (plafond de 100 dépôts par organisation
-      atteint) et 25 sur notre Forgejo [git.nexiondev.com/openparts](https://git.nexiondev.com/openparts)
+      atteint) et 105 sur notre Forgejo [git.nexiondev.com/openparts](https://git.nexiondev.com/openparts)
       (`~/forgejo` sur le serveur, inscriptions fermées, sauvegardé chaque
-      nuit). Catalogue à 125 pièces, toutes validées, le 29 novembre 2026.
-- [ ] Prévenir les auteurs des pièces reprises (modèle prêt, rien envoyé).
+      nuit). Catalogue à 205 pièces, toutes validées, le 29 novembre 2026.
+      L'API limite les soumissions à 30 par heure : un gros lot se soumet
+      en plusieurs heures.
+- [ ] Prévenir les auteurs des pièces reprises : 172 messages, un par dépôt
+      source. Les 8 de Codeberg sont envoyés (29 novembre 2026) ; GitHub (152)
+      et GitLab (12) attendent un compte et un jeton.
 - [ ] Politique de sécurité du contenu (CSP) stricte : demande un nonce par
       requête dans le serveur de rendu Angular.
 
@@ -195,7 +199,7 @@ Contenu et sécurité du site :
 
 - [x] **Site en français et en anglais** (i18n intégré d'Angular, anglais sous
       `/en/`, sélecteur de langue, `hreflang`, retour de connexion dans la même
-      langue ; voir web/README.md, « Langues »). Pas encore déployé.
+      langue ; voir web/README.md, « Langues »). En ligne le 29 novembre 2026.
 - [ ] Messages d'erreur de l'API en anglais sur le site anglais (aujourd'hui
       en français dans les deux langues).
 - [ ] Nom et description des pièces en plusieurs langues (champ facultatif
