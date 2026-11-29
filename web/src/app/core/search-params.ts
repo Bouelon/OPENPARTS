@@ -23,9 +23,9 @@ export const MATERIALS: readonly Material[] = [
 export type SortOption = 'relevance' | 'recent' | 'name';
 
 export const SORT_LABELS: Readonly<Record<SortOption, string>> = {
-  relevance: 'Pertinence',
-  recent: 'Plus récentes',
-  name: 'Nom',
+  relevance: $localize`:@@search.sort.relevance:Pertinence`,
+  recent: $localize`:@@search.sort.recent:Plus récentes`,
+  name: $localize`:@@search.sort.name:Nom`,
 };
 
 export const PER_PAGE = 24;

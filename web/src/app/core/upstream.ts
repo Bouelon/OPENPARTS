@@ -14,13 +14,13 @@ export function upstreamBadge(state: UpstreamState): UpstreamBadge | null {
   switch (state) {
     case 'moved':
       return {
-        label: 'Tag déplacé',
-        detail: 'le tag désigne désormais un autre commit ; la version publiée reste celle d’origine',
+        label: $localize`:@@upstream.moved.label:Tag déplacé`,
+        detail: $localize`:@@upstream.moved.detail:le tag désigne désormais un autre commit ; la version publiée reste celle d’origine`,
       };
     case 'removed':
       return {
-        label: 'Tag supprimé',
-        detail: 'le tag n’existe plus dans le dépôt ; OpenParts en conserve la source',
+        label: $localize`:@@upstream.removed.label:Tag supprimé`,
+        detail: $localize`:@@upstream.removed.detail:le tag n’existe plus dans le dépôt ; OpenParts en conserve la source`,
       };
     default:
       return null;

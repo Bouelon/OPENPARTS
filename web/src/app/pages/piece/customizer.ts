@@ -11,7 +11,7 @@ import {
 
 import type { FileOut, Parameter, VariantOut } from '../../api/generated';
 import { ApiError } from '../../core/api';
-import { formatBytes, formatDuration, formatGrams, formatSize } from '../../core/format';
+import { formatBytes, formatDuration, formatGrams, formatSize, localeTag } from '../../core/format';
 import {
   type ParameterValue,
   type ParameterValues,
@@ -31,11 +31,11 @@ const POLL_MS = 2000;
 /** Plage permise, en toutes lettres (« De 20 à 120. »). */
 export function rangeText(parameter: Parameter): string {
   if (parameter.type !== 'number' && parameter.type !== 'integer') return '';
-  const show = (value: number) => value.toLocaleString('fr-FR');
+  const show = (value: number) => value.toLocaleString(localeTag());
   const { min, max } = parameter;
-  if (typeof min === 'number' && typeof max === 'number') return `De ${show(min)} à ${show(max)}.`;
-  if (typeof min === 'number') return `Au moins ${show(min)}.`;
-  if (typeof max === 'number') return `Au plus ${show(max)}.`;
+  if (typeof min === 'number' && typeof max === 'number') return $localize`:@@customizer.range.between:De ${show(min)}:min: à ${show(max)}:max:.`;
+  if (typeof min === 'number') return $localize`:@@customizer.range.min:Au moins ${show(min)}:min:.`;
+  if (typeof max === 'number') return $localize`:@@customizer.range.max:Au plus ${show(max)}:max:.`;
   return '';
 }
 /** Attente maximale d'une variante (construction et validation) : 3 minutes. */
@@ -126,10 +126,21 @@ const MAX_POLLS = 90;
           </div>
         }
         <div class="customizer__actions">
-          <button type="submit" class="button button--primary" [disabled]="busy() || invalid()">
+          <button
+            type="submit"
+            class="button button--primary"
+            [disabled]="busy() || invalid()"
+            i18n="@@customizer.generate"
+          >
             <op-icon name="cube" /> Générer cette variante
           </button>
-          <button type="button" class="button" [disabled]="busy() || isDefault()" (click)="reset()">
+          <button
+            type="button"
+            class="button"
+            [disabled]="busy() || isDefault()"
+            (click)="reset()"
+            i18n="@@customizer.reset"
+          >
             <op-icon name="reset" /> Valeurs par défaut
           </button>
         </div>
@@ -144,7 +155,7 @@ const MAX_POLLS = 90;
         @if (ready(); as variant) {
           @for (item of [variant]; track item.parameters_hash) {
             <op-viewer
-              [name]="name() + ' (variante)'"
+              [name]="variantName()"
               [stlUrl]="fileOf(item, 'stl')?.url ?? null"
               [thumbnailUrl]="fileOf(item, 'png')?.url ?? null"
             />
@@ -163,7 +174,7 @@ const MAX_POLLS = 90;
             }
             @if (fileOf(variant, '3mf'); as threemf) {
               <div class="customizer__actions">
-                <a class="button button--primary" [href]="threemf.url" download>
+                <a class="button button--primary" [href]="threemf.url" download i18n="@@customizer.download-3mf">
                   <op-icon name="download" /> Télécharger le 3MF
                 </a>
                 <op-slicer-menu [fileUrl]="threemf.url" />
@@ -177,7 +188,7 @@ const MAX_POLLS = 90;
             }
           </div>
         } @else if (!message()) {
-          <p class="muted small customizer__intro">
+          <p class="muted small customizer__intro" i18n="@@customizer.intro">
             Réglez les valeurs, puis générez la variante : elle est construite par OpenParts
             avec le même OpenSCAD que la version d'origine, vérifiée, puis proposée au
             téléchargement et au trancheur. Une variante déjà demandée est servie tout de suite.
@@ -205,6 +216,10 @@ export class Customizer {
   protected readonly message = signal<string | null>(null);
   protected readonly failed = signal(false);
   protected readonly formatBytes = formatBytes;
+  /** Nom affiché par la visionneuse de la variante. */
+  protected readonly variantName = computed(
+    () => $localize`:@@customizer.variant-name:${this.name()}:name: (variante)`,
+  );
 
   protected readonly problems = computed(() => {
     const values = this.values();
@@ -212,7 +227,7 @@ export class Customizer {
     const problems: Record<string, string> = {};
     for (const parameter of this.parameters()) {
       const problem = unreadable[parameter.name]
-        ? 'valeur illisible'
+        ? $localize`:@@customizer.unreadable-value:valeur illisible`
         : valueProblem(parameter, values[parameter.name] ?? null);
       if (problem) problems[parameter.name] = problem;
     }
@@ -233,11 +248,11 @@ export class Customizer {
     const slicing = validation?.slicing;
     const rows: { label: string; value: string }[] = [];
     const size = formatSize(validation?.mesh?.size_mm);
-    if (size) rows.push({ label: 'Dimensions', value: size });
+    if (size) rows.push({ label: $localize`:@@customizer.facts.dimensions:Dimensions`, value: size });
     const time = formatDuration(slicing?.ok ? slicing.print_time_s : null);
-    if (time) rows.push({ label: 'Temps estimé', value: time });
+    if (time) rows.push({ label: $localize`:@@customizer.facts.print-time:Temps estimé`, value: time });
     const grams = formatGrams(slicing?.ok ? slicing.filament_g : null);
-    if (grams) rows.push({ label: 'Filament estimé', value: grams });
+    if (grams) rows.push({ label: $localize`:@@customizer.facts.filament:Filament estimé`, value: grams });
     return rows;
   });
 
@@ -289,7 +304,7 @@ export class Customizer {
     this.busy.set(true);
     this.failed.set(false);
     this.variant.set(null);
-    this.message.set('Demande envoyée…');
+    this.message.set($localize`:@@customizer.status.sent:Demande envoyée…`);
     this.variants.request(this.pieceId(), this.tag(), this.values()).subscribe({
       next: (variant) => this.follow(variant, MAX_POLLS),
       error: (error: unknown) => this.fail(error),
@@ -309,7 +324,10 @@ export class Customizer {
     if (variant.status === 'failed') {
       this.failed.set(true);
       this.busy.set(false);
-      this.message.set(`La construction de cette variante a échoué : ${variant.error ?? 'erreur inconnue'}.`);
+      const reason = variant.error ?? $localize`:@@customizer.status.unknown-error:erreur inconnue`;
+      this.message.set(
+        $localize`:@@customizer.status.build-failed:La construction de cette variante a échoué : ${reason}:reason:.`,
+      );
       return;
     }
     const validating =
@@ -317,19 +335,25 @@ export class Customizer {
       (!variant.validation || ['queued', 'running'].includes(variant.validation.status));
     if (variant.status === 'ready') {
       this.busy.set(false);
-      this.message.set(validating ? 'Variante prête. Estimation de l’impression en cours…' : null);
+      this.message.set(
+        validating
+          ? $localize`:@@customizer.status.estimating:Variante prête. Estimation de l’impression en cours…`
+          : null,
+      );
     } else {
       this.message.set(
         variant.build?.status === 'running'
-          ? 'Construction de la variante en cours…'
-          : 'Variante en file d’attente…',
+          ? $localize`:@@customizer.status.building:Construction de la variante en cours…`
+          : $localize`:@@customizer.status.queued:Variante en file d’attente…`,
       );
     }
     if (variant.status === 'ready' && !validating) return;
     if (remaining <= 0) {
       this.busy.set(false);
       this.message.set(
-        variant.status === 'ready' ? null : 'La variante prend du temps : réessayez dans un instant.',
+        variant.status === 'ready'
+          ? null
+          : $localize`:@@customizer.status.timeout:La variante prend du temps : réessayez dans un instant.`,
       );
       return;
     }
@@ -345,9 +369,15 @@ export class Customizer {
     this.busy.set(false);
     this.failed.set(true);
     if (error instanceof ApiError && error.status === 429) {
-      this.message.set('Vous avez demandé beaucoup de variantes : réessayez un peu plus tard.');
+      this.message.set(
+        $localize`:@@customizer.status.too-many:Vous avez demandé beaucoup de variantes : réessayez un peu plus tard.`,
+      );
     } else {
-      this.message.set(error instanceof ApiError ? `Impossible : ${error.message}.` : 'Erreur inattendue.');
+      this.message.set(
+        error instanceof ApiError
+          ? $localize`:@@customizer.status.api-error:Impossible : ${error.message}:detail:.`
+          : $localize`:@@customizer.status.unexpected-error:Erreur inattendue.`,
+      );
     }
   }
 

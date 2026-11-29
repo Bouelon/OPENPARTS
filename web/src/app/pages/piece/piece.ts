@@ -25,6 +25,7 @@ import {
   formatGrams,
   formatSize,
   formatVolume,
+  localeTag,
 } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { upstreamBadge } from '../../core/upstream';
@@ -44,17 +45,17 @@ interface PieceView {
 }
 
 const SUPPORTS: Readonly<Record<Supports, string>> = {
-  none: 'aucun',
-  buildplate: 'depuis le plateau',
-  everywhere: 'partout',
+  none: $localize`:@@piece.supports.none:aucun`,
+  buildplate: $localize`:@@piece.supports.buildplate:depuis le plateau`,
+  everywhere: $localize`:@@piece.supports.everywhere:partout`,
 };
 
 const PARAMETER_TYPES: Readonly<Record<Parameter['type'], string>> = {
-  number: 'Nombre',
-  integer: 'Entier',
-  boolean: 'Oui ou non',
-  string: 'Texte',
-  enum: 'Choix',
+  number: $localize`:@@piece.parameter-type.number:Nombre`,
+  integer: $localize`:@@piece.parameter-type.integer:Entier`,
+  boolean: $localize`:@@piece.parameter-type.boolean:Oui ou non`,
+  string: $localize`:@@piece.parameter-type.string:Texte`,
+  enum: $localize`:@@piece.parameter-type.enum:Choix`,
 };
 
 const SPDX_ID = /^[A-Za-z0-9.+-]+$/;
@@ -126,25 +127,28 @@ export class PiecePage {
     const mesh = version.validation?.mesh;
     const rows: { label: string; value: string }[] = [];
     const size = formatSize(mesh?.size_mm);
-    if (size) rows.push({ label: 'Dimensions', value: size });
+    if (size) rows.push({ label: $localize`:@@piece.facts.dimensions:Dimensions`, value: size });
     const time = formatDuration(slicing?.ok ? slicing.print_time_s : null);
-    if (time) rows.push({ label: 'Temps estimé', value: time });
+    if (time) rows.push({ label: $localize`:@@piece.facts.print-time:Temps estimé`, value: time });
     const grams = formatGrams(slicing?.ok ? slicing.filament_g : null);
-    if (grams) rows.push({ label: 'Filament estimé', value: grams });
-    if (version.material.length) rows.push({ label: 'Matières conseillées', value: version.material.join(', ') });
+    if (grams) rows.push({ label: $localize`:@@piece.facts.filament:Filament estimé`, value: grams });
+    if (version.material.length) rows.push({ label: $localize`:@@piece.facts.materials:Matières conseillées`, value: version.material.join(', ') });
     const print = version.print;
     if (print) {
       const parts = [
-        print.layer_height_mm ? `couche ${print.layer_height_mm.toLocaleString('fr-FR')} mm` : null,
+        print.layer_height_mm ? $localize`:@@piece.facts.layer-height:couche ${print.layer_height_mm.toLocaleString(localeTag())}:height: mm` : null,
         print.infill_percent !== null && print.infill_percent !== undefined
-          ? `remplissage ${print.infill_percent} %`
+          ? $localize`:@@piece.facts.infill:remplissage ${print.infill_percent}:percent: %`
           : null,
-        print.supports ? `supports : ${SUPPORTS[print.supports]}` : null,
+        print.supports ? $localize`:@@piece.facts.supports:supports : ${SUPPORTS[print.supports]}:supports:` : null,
       ].filter((part): part is string => part !== null);
-      if (parts.length) rows.push({ label: 'Réglages conseillés', value: parts.join(', ') });
+      if (parts.length) rows.push({ label: $localize`:@@piece.facts.print-settings:Réglages conseillés`, value: parts.join(', ') });
     }
     if (version.tolerance_mm) {
-      rows.push({ label: 'Jeu d’assemblage', value: `${version.tolerance_mm.toLocaleString('fr-FR')} mm` });
+      rows.push({
+        label: $localize`:@@piece.facts.tolerance:Jeu d’assemblage`,
+        value: $localize`:@@piece.facts.tolerance-value:${version.tolerance_mm.toLocaleString(localeTag())}:tolerance: mm`,
+      });
     }
     return rows;
   });
@@ -154,14 +158,21 @@ export class PiecePage {
     if (!result?.mesh) return [];
     const mesh = result.mesh;
     return [
-      { ok: mesh.watertight, label: mesh.watertight ? 'Maillage étanche' : 'Maillage non étanche' },
+      { ok: mesh.watertight, label: mesh.watertight
+          ? $localize`:@@piece.checks.watertight:Maillage étanche`
+          : $localize`:@@piece.checks.not-watertight:Maillage non étanche`,
+      },
       {
         ok: mesh.winding_consistent,
-        label: mesh.winding_consistent ? 'Faces orientées de façon cohérente' : 'Orientation des faces incohérente',
+        label: mesh.winding_consistent
+          ? $localize`:@@piece.checks.winding-ok:Faces orientées de façon cohérente`
+          : $localize`:@@piece.checks.winding-bad:Orientation des faces incohérente`,
       },
       {
         ok: result.slicing?.ok ?? false,
-        label: result.slicing?.ok ? 'Tranchage réussi' : 'Tranchage impossible',
+        label: result.slicing?.ok
+          ? $localize`:@@piece.checks.slicing-ok:Tranchage réussi`
+          : $localize`:@@piece.checks.slicing-failed:Tranchage impossible`,
       },
     ];
   });
@@ -170,8 +181,8 @@ export class PiecePage {
     const mesh = this.version()?.validation?.mesh;
     if (!mesh) return [];
     return [
-      { label: 'Volume', value: formatVolume(mesh.volume_mm3) ?? '—' },
-      { label: 'Triangles', value: mesh.triangles.toLocaleString('fr-FR') },
+      { label: $localize`:@@piece.measures.volume:Volume`, value: formatVolume(mesh.volume_mm3) ?? '—' },
+      { label: $localize`:@@piece.measures.triangles:Triangles`, value: mesh.triangles.toLocaleString(localeTag()) },
     ];
   });
 
@@ -184,7 +195,7 @@ export class PiecePage {
   protected readonly sourceMissing = computed(() => this.view()?.piece.source.status === 'missing');
   protected readonly missingSince = computed(() => {
     const since = this.view()?.piece.source.unreachable_since;
-    return since ? ` depuis le ${formatDate(since)}` : '';
+    return since ? $localize`:@@piece.notice.missing-since: depuis le ${formatDate(since)}:date:` : '';
   });
 
   protected readonly typeLabels = PARAMETER_TYPES;
@@ -200,7 +211,7 @@ export class PiecePage {
         const { piece, version } = data.value;
         seo.set({
           title: version?.name ?? piece.name ?? piece.slug,
-          description: version?.description ?? piece.description ?? `Pièce ${piece.slug}`,
+          description: version?.description ?? piece.description ?? $localize`:@@piece.seo.default-description:Pièce ${piece.slug}:slug:`,
           path: `/p/${piece.slug}`,
           image: version?.thumbnail_url ?? null,
           noindex: !version,
@@ -218,11 +229,11 @@ export class PiecePage {
         }
         seo.set({
           title: data.error.notFound
-            ? 'Pièce introuvable'
+            ? $localize`:@@piece.seo.not-found-title:Pièce introuvable`
             : data.error.gone
-              ? 'Pièce retirée'
-              : 'Erreur',
-          description: 'Cette pièce n’existe pas ou plus dans le catalogue.',
+              ? $localize`:@@piece.seo.gone-title:Pièce retirée`
+              : $localize`:@@piece.seo.error-title:Erreur`,
+          description: $localize`:@@piece.seo.error-description:Cette pièce n’existe pas ou plus dans le catalogue.`,
           path: '/',
           noindex: true,
         });
@@ -232,20 +243,22 @@ export class PiecePage {
 
   protected defaultValue(parameter: Parameter): string {
     const value = parameter.default;
-    if (typeof value === 'boolean') return value ? 'oui' : 'non';
-    if (typeof value === 'string') return value === '' ? '(vide)' : `« ${value} »`;
-    return typeof value === 'number' ? value.toLocaleString('fr-FR') : String(value);
+    if (typeof value === 'boolean') return value ? $localize`:@@piece.parameter-value.yes:oui` : $localize`:@@piece.parameter-value.no:non`;
+    if (typeof value === 'string') return value === ''
+        ? $localize`:@@piece.parameter-value.empty:(vide)`
+        : $localize`:@@piece.parameter-value.quoted:« ${value}:value: »`;
+    return typeof value === 'number' ? value.toLocaleString(localeTag()) : String(value);
   }
 
   protected range(parameter: Parameter): string {
     if (parameter.type === 'enum' && Array.isArray(parameter.choices)) {
       return parameter.choices.map((choice) => String(choice)).join(', ');
     }
-    const min = typeof parameter.min === 'number' ? parameter.min.toLocaleString('fr-FR') : null;
-    const max = typeof parameter.max === 'number' ? parameter.max.toLocaleString('fr-FR') : null;
-    if (min !== null && max !== null) return `${min} à ${max}`;
-    if (min !== null) return `au moins ${min}`;
-    if (max !== null) return `au plus ${max}`;
+    const min = typeof parameter.min === 'number' ? parameter.min.toLocaleString(localeTag()) : null;
+    const max = typeof parameter.max === 'number' ? parameter.max.toLocaleString(localeTag()) : null;
+    if (min !== null && max !== null) return $localize`:@@piece.parameter-range.between:${min}:min: à ${max}:max:`;
+    if (min !== null) return $localize`:@@piece.parameter-range.min:au moins ${min}:min:`;
+    if (max !== null) return $localize`:@@piece.parameter-range.max:au plus ${max}:max:`;
     return '—';
   }
 

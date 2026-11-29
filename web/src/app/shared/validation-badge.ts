@@ -23,11 +23,11 @@ export class ValidationBadge {
   protected readonly view = computed((): { label: string; tone: string; icon: IconName | null } => {
     switch (this.validated()) {
       case true:
-        return { label: 'Validée', tone: 'success', icon: 'check' };
+        return { label: $localize`:@@badge.validated:Validée`, tone: 'success', icon: 'check' };
       case false:
-        return { label: 'À vérifier', tone: 'warning', icon: 'alert' };
+        return { label: $localize`:@@badge.toCheck:À vérifier`, tone: 'warning', icon: 'alert' };
       default:
-        return { label: 'Non validée', tone: 'neutral', icon: null };
+        return { label: $localize`:@@badge.notValidated:Non validée`, tone: 'neutral', icon: null };
     }
   });
 }

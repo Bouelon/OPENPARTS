@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   input,
   signal,
@@ -32,22 +33,22 @@ interface Scene {
     <figure class="viewer" [class.is-ready]="state() === 'ready'">
       <div class="viewer__stage" #stage>
         @if (thumbnailUrl(); as src) {
-          <img class="viewer__poster" [src]="src" [alt]="'Vignette de ' + name()" width="512" height="512" />
+          <img class="viewer__poster" [src]="src" [alt]="posterAlt()" width="512" height="512" />
         }
         @if (state() === 'loading') {
-          <span class="viewer__status badge badge--neutral">Chargement du modèle 3D…</span>
+          <span class="viewer__status badge badge--neutral" i18n="@@viewer.loading">Chargement du modèle 3D…</span>
         }
       </div>
       <figcaption class="viewer__caption">
         @if (state() === 'ready') {
-          <span class="muted">Glissez pour tourner, molette ou pincement pour zoomer, flèches du clavier pour déplacer.</span>
-          <button type="button" class="button viewer__reset" (click)="reset()">
+          <span class="muted" i18n="@@viewer.controls-help">Glissez pour tourner, molette ou pincement pour zoomer, flèches du clavier pour déplacer.</span>
+          <button type="button" class="button viewer__reset" (click)="reset()" i18n="@@viewer.reset">
             <op-icon name="reset" /> Recentrer
           </button>
         } @else if (state() === 'error') {
-          <span class="muted">Aperçu 3D indisponible : vignette affichée.</span>
+          <span class="muted" i18n="@@viewer.unavailable">Aperçu 3D indisponible : vignette affichée.</span>
         } @else {
-          <span class="muted">Aperçu de {{ name() }}</span>
+          <span class="muted" i18n="@@viewer.preview-of">Aperçu de {{ name() }}</span>
         }
       </figcaption>
     </figure>
@@ -59,6 +60,8 @@ export class Viewer {
   readonly name = input.required<string>();
 
   protected readonly state = signal<ViewerState>('idle');
+  /** Texte de remplacement de la vignette. */
+  protected readonly posterAlt = computed(() => $localize`:@@viewer.poster-alt:Vignette de ${this.name()}:name:`);
   private readonly stage = viewChild.required<ElementRef<HTMLDivElement>>('stage');
   private scene: Scene | null = null;
 
@@ -168,7 +171,7 @@ async function createScene(host: HTMLElement, url: string, name: string): Promis
   canvas.classList.add('viewer__canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', `Modèle 3D de ${name}, manipulable`);
+  canvas.setAttribute('aria-label', $localize`:@@viewer.canvas-label:Modèle 3D de ${name}:name:, manipulable`);
   host.appendChild(canvas);
 
   const controls = new OrbitControls(camera, canvas);

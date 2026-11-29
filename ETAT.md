@@ -193,6 +193,14 @@ Contenu et sécurité du site :
 
 ### 2. Produit (après la mise en ligne)
 
+- [x] **Site en français et en anglais** (i18n intégré d'Angular, anglais sous
+      `/en/`, sélecteur de langue, `hreflang`, retour de connexion dans la même
+      langue ; voir web/README.md, « Langues »). Pas encore déployé.
+- [ ] Messages d'erreur de l'API en anglais sur le site anglais (aujourd'hui
+      en français dans les deux langues).
+- [ ] Nom et description des pièces en plusieurs langues (champ facultatif
+      du manifeste) : les copies de la récolte ont un texte français.
+
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la

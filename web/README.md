@@ -59,6 +59,29 @@ make e2e          # à la racine : pile démarrée et pièces d'exemple indexée
 npm run e2e       # BASE_URL=http://localhost:8080 par défaut
 ```
 
+## Langues
+
+Le site existe en français (langue source, à la racine) et en anglais (sous
+`/en/`), avec l'i18n intégré d'Angular : `npm run build` produit un build par
+langue (`dist/…/browser/` et `browser/en/`), servis par le même serveur de rendu.
+Les chemins des pages sont identiques dans les deux langues ; le sélecteur de
+l'en-tête et les liens `hreflang` renvoient vers la même page dans l'autre
+langue (`src/app/core/i18n.ts`). Seule l'interface est traduite : le nom et la
+description d'une pièce viennent de son manifeste, dans la langue de l'auteur,
+et les messages d'erreur renvoyés par l'API restent en français.
+
+- Tout texte affiché se balise : attribut `i18n="@@zone.nom"` dans les modèles,
+  `` $localize`:@@zone.nom:Texte` `` dans le code, avec un identifiant explicite.
+- Après un ajout ou un changement de texte :
+  `npx ng extract-i18n` (met à jour `src/locale/messages.json`), puis ajouter
+  ou corriger la traduction dans `src/locale/messages.en.json`. Le build
+  échoue tant qu'une traduction manque.
+- `npm start` sert le français ; `npx ng serve -c development-en` l'anglais.
+- Pages légales : la traduction anglaise est donnée pour information, la
+  version française fait foi (mention affichée sur ces pages).
+- Ajouter une langue : une entrée dans `i18n.locales` d'`angular.json`, un
+  fichier `messages.<code>.json`, et la langue dans `LANGUAGES` (`core/i18n.ts`).
+
 ## Interface
 
 Le standard de la catégorie, exécuté avec soin (références : MakerWorld,

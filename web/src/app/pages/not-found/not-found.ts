@@ -18,10 +18,10 @@ import { SearchBox } from '../../shared/search-box';
   `,
   template: `
     <div class="page lost">
-      <h1>Page introuvable</h1>
-      <p class="muted">Cette adresse ne correspond à aucune page. Cherchez une pièce :</p>
+      <h1 i18n="@@notfound.title">Page introuvable</h1>
+      <p class="muted" i18n="@@notfound.text">Cette adresse ne correspond à aucune page. Cherchez une pièce :</p>
       <op-search-box inputId="recherche-404" />
-      <p><a routerLink="/">Retour à l'accueil</a></p>
+      <p><a routerLink="/" i18n="@@notfound.backHome">Retour à l'accueil</a></p>
     </div>
   `,
 })
@@ -32,8 +32,8 @@ export class NotFoundPage {
       response.status = 404;
     }
     inject(Seo).set({
-      title: 'Page introuvable',
-      description: 'Cette page n’existe pas.',
+      title: $localize`:@@notfound.seo.title:Page introuvable`,
+      description: $localize`:@@notfound.seo.description:Cette page n’existe pas.`,
       path: '/',
       noindex: true,
     });

@@ -5,12 +5,12 @@ import { catchError, forkJoin, map, of, startWith } from 'rxjs';
 
 import type { PieceList, SearchOut } from '../../api/generated';
 import { Api, type Loaded, loaded } from '../../core/api';
-import { plural } from '../../core/format';
 import { Seo } from '../../core/seo';
 import { SITE_CONFIG } from '../../core/site-config';
 import { Icon } from '../../shared/icon';
 import { PieceCard } from '../../shared/piece-card';
 import { SearchBox } from '../../shared/search-box';
+import { localeTag } from '../../core/format';
 
 interface HomeData {
   readonly latest: PieceList;
@@ -49,7 +49,7 @@ export class HomePage {
   protected readonly tags = computed(() => entries(this.facets()?.['tags']).slice(0, QUICK_TAGS));
   protected readonly total = computed(() => {
     const data = this.data();
-    return data.state === 'ready' ? plural(data.value.latest.total, 'pièce') : null;
+    return data.state === 'ready' ? { n: data.value.latest.total, label: new Intl.NumberFormat(localeTag()).format(data.value.latest.total) } : null;
   });
 
   protected readonly latest = computed(() => {
@@ -64,9 +64,9 @@ export class HomePage {
 
   constructor() {
     inject(Seo).set({
-      title: 'OpenParts',
+      title: $localize`:@@home.seo.title:OpenParts`,
       description:
-        'Catalogue open source de pièces imprimables en 3D, construites et vérifiées automatiquement à partir de leur code OpenSCAD.',
+        $localize`:@@home.seo.description:Catalogue open source de pièces imprimables en 3D, construites et vérifiées automatiquement à partir de leur code OpenSCAD.`,
       path: '/',
     });
   }

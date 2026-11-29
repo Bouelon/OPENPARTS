@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { Injectable, LOCALE_ID, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Observable, catchError, tap, throwError } from 'rxjs';
 
@@ -13,6 +13,7 @@ import type {
   ProviderOut,
 } from '../api/generated';
 import { ApiError } from './api';
+import { languageOf, localizedPath, stripLanguagePrefix } from './i18n';
 import { API_BASE_URL, trimSlash } from './site-config';
 
 /**
@@ -28,6 +29,7 @@ export class Session {
   private readonly http = inject(HttpClient);
   private readonly base = trimSlash(inject(API_BASE_URL));
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly language = languageOf(inject(LOCALE_ID));
 
   /** Compte connecté ; `undefined` tant que ce n'est pas connu (et sur le serveur). */
   readonly account = signal<AccountOut | null | undefined>(undefined);
@@ -54,9 +56,14 @@ export class Session {
     });
   }
 
-  /** Adresse de connexion par une forge ; `claim` demande aussi la preuve de gestion. */
+  /**
+   * Adresse de connexion par une forge ; `claim` demande aussi la preuve de gestion.
+   * `next` est un chemin du routeur : on y remet le préfixe de la langue affichée,
+   * pour revenir sur la même page dans la même langue (« /p/x » → « /en/p/x »).
+   */
   loginUrl(providerId: string, next: string, claim?: string): string {
-    const params = new URLSearchParams({ next });
+    const back = localizedPath(stripLanguagePrefix(next), this.language);
+    const params = new URLSearchParams({ next: back });
     if (claim) params.set('claim', claim);
     return `${this.base}/auth/login/${encodeURIComponent(providerId)}?${params.toString()}`;
   }
@@ -99,8 +106,8 @@ function toError(error: unknown): Observable<never> {
   if (error instanceof HttpErrorResponse) {
     const detail: unknown = error.error?.detail;
     return throwError(
-      () => new ApiError(error.status, typeof detail === 'string' ? detail : 'le service ne répond pas'),
+      () => new ApiError(error.status, typeof detail === 'string' ? detail : $localize`:@@api.error.noResponse:le service ne répond pas`),
     );
   }
-  return throwError(() => new ApiError(0, 'erreur inattendue'));
+  return throwError(() => new ApiError(0, $localize`:@@api.error.unexpected:erreur inattendue`));
 }

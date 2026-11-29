@@ -85,11 +85,29 @@
   flex: 1 1 100%;
 }
 
+.site-lang {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+
+.site-lang__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+
+  &:hover {
+    color: var(--accent-hover);
+  }
+}
+
 .site-account {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-left: auto;
   font-size: var(--text-sm);
 }
 
@@ -143,6 +161,10 @@
 
   .site-account {
     order: 3;
+  }
+
+  .site-lang {
+    order: 4;
     margin-left: 0;
   }
 }

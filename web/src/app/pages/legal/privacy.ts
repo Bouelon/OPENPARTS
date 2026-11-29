@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Seo } from '../../core/seo';
+import { DEFAULT_LANGUAGE, languageOf } from '../../core/i18n';
 import { LEGAL_UPDATED, LegalContact } from './contact';
 
 @Component({
@@ -11,66 +12,69 @@ import { LEGAL_UPDATED, LegalContact } from './contact';
   styleUrl: './legal.scss',
   template: `
     <article class="page legal">
-      <h1>Politique de confidentialité</h1>
-      <p class="legal__updated">Mise à jour le {{ updated }}.</p>
-      <p>
+      <h1 i18n="@@legal.privacy.title">Politique de confidentialité</h1>
+      <p class="legal__updated" i18n="@@legal.privacy.updated">Mise à jour le {{ updated }}.</p>
+      @if (translated) {
+        <p class="legal__updated" i18n="@@legal.translationNote">Cette page est une traduction fournie pour information ; la version française fait foi.</p>
+      }
+      <p i18n="@@legal.privacy.intro">
         OpenParts collecte le moins de données possible : pas de publicité, pas de mesure
         d'audience, pas de traceur ni de ressource tierce chargée par vos pages. Le responsable du
         traitement est l'éditeur du site (voir les <a routerLink="/mentions-legales">mentions
         légales</a>), joignable à <op-legal-contact />.
       </p>
 
-      <h2>Si vous consultez le site</h2>
-      <p>Aucun compte n'est nécessaire. Seule votre adresse IP est utilisée :</p>
+      <h2 i18n="@@legal.privacy.visit.heading">Si vous consultez le site</h2>
+      <p i18n="@@legal.privacy.visit.ipOnly">Aucun compte n'est nécessaire. Seule votre adresse IP est utilisée :</p>
       <ul>
-        <li>
+        <li i18n="@@legal.privacy.visit.rateLimit">
           pour limiter le nombre de requêtes par visiteur et protéger le service : elle sert de clé
           à un compteur effacé automatiquement en moins d'une heure ;
         </li>
-        <li>
+        <li i18n="@@legal.privacy.visit.logs">
           dans les journaux techniques du serveur d'entrée, pour la sécurité et le diagnostic : ces
           journaux sont de taille limitée et remplacés automatiquement au fil du temps.
         </li>
       </ul>
-      <p>Base légale : l'intérêt légitime de l'éditeur à assurer la sécurité du service.</p>
+      <p i18n="@@legal.privacy.visit.legalBasis">Base légale : l'intérêt légitime de l'éditeur à assurer la sécurité du service.</p>
 
-      <h2>Si vous vous connectez</h2>
-      <p>
+      <h2 i18n="@@legal.privacy.login.heading">Si vous vous connectez</h2>
+      <p i18n="@@legal.privacy.login.forge">
         La connexion passe par une forge (Codeberg, GitHub, GitLab…) : OpenParts ne connaît pas votre
         mot de passe. La forge nous transmet votre identifiant, votre nom public, l'adresse de votre
         avatar et de votre profil, que nous conservons avec la date de création du compte et de la
         dernière connexion. Le jeton d'accès de la forge n'est pas conservé.
       </p>
-      <p>
+      <p i18n="@@legal.privacy.login.session">
         Une session dure 30 jours au plus ; seule une empreinte de son jeton est stockée. Votre
         avatar est affiché depuis le serveur de la forge, qui voit alors votre adresse IP.
       </p>
-      <p>
+      <p i18n="@@legal.privacy.login.legalBasis">
         Base légale : l'exécution du service que vous demandez (gérer vos pièces). Ces données sont
         conservées tant que le compte existe ; écrivez à <op-legal-contact /> pour le supprimer.
       </p>
 
-      <h2>Cookies</h2>
-      <p>Le site n'utilise que des cookies techniques, indispensables et sans consentement préalable :</p>
+      <h2 i18n="@@legal.privacy.cookies.heading">Cookies</h2>
+      <p i18n="@@legal.privacy.cookies.intro">Le site n'utilise que des cookies techniques, indispensables et sans consentement préalable :</p>
       <dl>
         <dt><code>op_session</code></dt>
-        <dd>votre session de connexion, 30 jours au plus ;</dd>
+        <dd i18n="@@legal.privacy.cookies.session">votre session de connexion, 30 jours au plus ;</dd>
         <dt><code>XSRF-TOKEN</code></dt>
-        <dd>protection contre les requêtes forgées, même durée ;</dd>
+        <dd i18n="@@legal.privacy.cookies.xsrf">protection contre les requêtes forgées, même durée ;</dd>
         <dt><code>op_oauth</code></dt>
-        <dd>le temps de la connexion à la forge, puis effacé.</dd>
+        <dd i18n="@@legal.privacy.cookies.oauth">le temps de la connexion à la forge, puis effacé.</dd>
       </dl>
-      <p>Sans connexion, aucun cookie n'est déposé.</p>
+      <p i18n="@@legal.privacy.cookies.none">Sans connexion, aucun cookie n'est déposé.</p>
 
-      <h2>Destinataires et hébergement</h2>
-      <p>
+      <h2 i18n="@@legal.privacy.recipients.heading">Destinataires et hébergement</h2>
+      <p i18n="@@legal.privacy.recipients.body">
         Les données ne sont ni vendues ni transmises à des tiers. Elles sont hébergées par
         l'hébergeur indiqué dans les mentions légales, et sauvegardées chaque nuit sur un serveur de
         l'éditeur ; les sauvegardes sont conservées 12 mois au plus.
       </p>
 
-      <h2>Vos droits</h2>
-      <p>
+      <h2 i18n="@@legal.privacy.rights.heading">Vos droits</h2>
+      <p i18n="@@legal.privacy.rights.body">
         Vous pouvez demander l'accès à vos données, leur rectification, leur effacement, leur
         portabilité, ou vous opposer à leur traitement ou en demander la limitation, en écrivant à
         <op-legal-contact />. Si vous estimez que vos droits ne sont pas respectés, vous pouvez
@@ -82,11 +86,13 @@ import { LEGAL_UPDATED, LegalContact } from './contact';
 })
 export class PrivacyPage {
   protected readonly updated = LEGAL_UPDATED;
+  /** Hors du français, les textes légaux sont une traduction : la version française fait foi. */
+  protected readonly translated = languageOf(inject(LOCALE_ID)) !== DEFAULT_LANGUAGE;
 
   constructor() {
     inject(Seo).set({
-      title: 'Politique de confidentialité',
-      description: 'Données personnelles et cookies sur OpenParts.',
+      title: $localize`:@@legal.privacy.seo.title:Politique de confidentialité`,
+      description: $localize`:@@legal.privacy.seo.description:Données personnelles et cookies sur OpenParts.`,
       path: '/confidentialite',
     });
   }

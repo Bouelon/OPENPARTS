@@ -1,19 +1,27 @@
-<a class="skip-link" href="#contenu">Aller au contenu</a>
+<a class="skip-link" href="#contenu" i18n="@@app.skip">Aller au contenu</a>
 
 <header class="site-header">
   <div class="page site-header__inner">
-    <a class="brand" routerLink="/" aria-label="OpenParts, accueil">
+    <a class="brand" routerLink="/" aria-label="OpenParts, accueil" i18n-aria-label="@@app.brand.label">
       <op-icon class="brand__mark" name="cube" />
       <span class="brand__name">OpenParts</span>
     </a>
-    <nav class="site-nav" aria-label="Navigation principale">
+    <nav class="site-nav" aria-label="Navigation principale" i18n-aria-label="@@app.nav.label">
       <a
         routerLink="/recherche"
         routerLinkActive="is-active"
         ariaCurrentWhenActive="page"
         class="site-nav__link"
+        i18n="@@app.nav.catalogue"
         >Catalogue</a
       >
+    </nav>
+    <nav class="site-lang" aria-label="Langue" i18n-aria-label="@@app.lang.label">
+      @for (other of otherLanguages; track other.code) {
+        <a class="site-lang__link" [href]="hrefIn(other)" [attr.hreflang]="other.code" [attr.lang]="other.code">{{
+          other.label
+        }}</a>
+      }
     </nav>
     <div class="site-account">
       @if (session.account(); as account) {
@@ -23,16 +31,16 @@
           }
           <span class="site-account__login">{{ account.login }}</span>
         </span>
-        <button type="button" class="site-account__action" (click)="logout()">Se déconnecter</button>
+        <button type="button" class="site-account__action" (click)="logout()" i18n="@@app.logout">Se déconnecter</button>
       } @else if (session.account() === null && session.enabled()) {
-        <a class="site-account__action" routerLink="/connexion" [queryParams]="{ retour: currentUrl() }"
+        <a class="site-account__action" routerLink="/connexion" [queryParams]="{ retour: currentUrl() }" i18n="@@app.login"
           >Se connecter</a
         >
       }
     </div>
     @if (showHeaderSearch()) {
       <div class="site-header__search">
-        <op-search-box size="compact" inputId="recherche-en-tete" placeholder="Rechercher une pièce" />
+        <op-search-box size="compact" inputId="recherche-en-tete" placeholder="Rechercher une pièce" i18n-placeholder="@@app.search.placeholder" />
       </div>
     }
   </div>
@@ -44,19 +52,19 @@
 
 <footer class="site-footer">
   <div class="page site-footer__inner">
-    <p>
+    <p i18n="@@app.footer.tagline">
       <strong>OpenParts</strong> : pièces imprimables en 3D, construites et vérifiées à partir de
       leur code source.
     </p>
     <ul class="site-footer__links">
       <li>
-        <a [href]="config.sourceUrl" rel="noopener">Code source de la plateforme (AGPL-3.0)</a>
+        <a [href]="config.sourceUrl" rel="noopener" i18n="@@app.footer.source">Code source de la plateforme (AGPL-3.0)</a>
       </li>
-      <li><a [href]="config.sourceUrl + '/blob/main/THIRD_PARTY.md'" rel="noopener">Logiciels tiers</a></li>
+      <li><a [href]="config.sourceUrl + '/blob/main/THIRD_PARTY.md'" rel="noopener" i18n="@@app.footer.thirdparty">Logiciels tiers</a></li>
       <li><a href="/api/docs">API</a></li>
-      <li><a routerLink="/mentions-legales">Mentions légales</a></li>
-      <li><a routerLink="/confidentialite">Confidentialité</a></li>
-      <li><a routerLink="/conditions">Conditions d'utilisation</a></li>
+      <li><a routerLink="/mentions-legales" i18n="@@app.footer.legal">Mentions légales</a></li>
+      <li><a routerLink="/confidentialite" i18n="@@app.footer.privacy">Confidentialité</a></li>
+      <li><a routerLink="/conditions" i18n="@@app.footer.terms">Conditions d'utilisation</a></li>
     </ul>
   </div>
 </footer>

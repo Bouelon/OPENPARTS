@@ -14,7 +14,7 @@
         (click)="filtersOpen.set(!filtersOpen())"
       >
         <op-icon name="filter" />
-        Filtres
+        <ng-container i18n="@@search.filters.toggle">Filtres</ng-container>
         @if (filterCount()) {
           <span class="badge badge--neutral num">{{ filterCount() }}</span>
         }
@@ -27,14 +27,14 @@
         action="/recherche"
         method="get"
       >
-        <h2 id="titre-filtres" class="filters__title">Filtrer</h2>
+        <h2 id="titre-filtres" class="filters__title" i18n="@@search.filters.title">Filtrer</h2>
         @if (state().q) {
           <input type="hidden" name="q" [value]="state().q" />
         }
 
         @if (materials().length) {
           <fieldset class="facet">
-            <legend>Matière</legend>
+            <legend i18n="@@search.facet.material">Matière</legend>
             @for (option of materials(); track option.value) {
               <label class="facet__option">
                 <input
@@ -53,7 +53,7 @@
 
         @if (tags().length) {
           <fieldset class="facet">
-            <legend>Usage</legend>
+            <legend i18n="@@search.facet.use">Usage</legend>
             @for (option of tags(); track option.value) {
               <label class="facet__option">
                 <input
@@ -72,7 +72,7 @@
 
         @if (licenses().length) {
           <fieldset class="facet">
-            <legend>Licence</legend>
+            <legend i18n="@@search.facet.license">Licence</legend>
             @for (option of licenses(); track option.value) {
               <label class="facet__option">
                 <input
@@ -90,7 +90,7 @@
         }
 
         <fieldset class="facet">
-          <legend>Options</legend>
+          <legend i18n="@@search.facet.options">Options</legend>
           <label class="facet__option">
             <input
               type="checkbox"
@@ -99,7 +99,7 @@
               [checked]="state().free"
               (change)="setFlag('free', isChecked($event))"
             />
-            <span>Licence libre uniquement</span>
+            <span i18n="@@search.option.freeOnly">Licence libre uniquement</span>
           </label>
           <label class="facet__option">
             <input
@@ -109,13 +109,13 @@
               [checked]="state().validated"
               (change)="setFlag('validated', isChecked($event))"
             />
-            <span>Validées uniquement</span>
+            <span i18n="@@search.option.validatedOnly">Validées uniquement</span>
           </label>
         </fieldset>
 
         @if (filterCount()) {
           <button type="button" class="button filters__clear" (click)="clearFilters()">
-            <op-icon name="close" /> Effacer les filtres
+            <op-icon name="close" /> <ng-container i18n="@@search.filters.clear">Effacer les filtres</ng-container>
           </button>
         }
       </form>
@@ -125,15 +125,15 @@
       <div class="results__bar">
         <h2 id="titre-resultats" class="results__count" aria-live="polite">
           @if (count(); as c) {
-            {{ c }}
+            <ng-container i18n="@@search.results.count">{c.n, plural, =0 {{{ c.label }} pièce} =1 {{{ c.label }} pièce} other {{{ c.label }} pièces}}</ng-container>
           } @else if (failed()) {
-            Recherche indisponible
+            <ng-container i18n="@@search.results.unavailable">Recherche indisponible</ng-container>
           } @else {
-            Recherche…
+            <ng-container i18n="@@search.results.loading">Recherche…</ng-container>
           }
         </h2>
         <label class="sort">
-          <span>Trier par</span>
+          <span i18n="@@search.sort.label">Trier par</span>
           <select [value]="state().sort" (change)="setSort(selectValue($event))">
             @for (option of sortOptions; track option) {
               <option [value]="option" [selected]="option === state().sort">{{ sortLabels[option] }}</option>
@@ -143,21 +143,21 @@
       </div>
 
       @if (filterCount()) {
-        <ul class="active" aria-label="Filtres actifs">
+        <ul class="active" aria-label="Filtres actifs" i18n-aria-label="@@search.active.label">
           @for (m of state().materials; track m) {
-            <li><a class="chip" routerLink="." [queryParams]="withoutParams('materials', m)" [attr.aria-label]="'Retirer le filtre ' + m">{{ m }} <op-icon name="close" /></a></li>
+            <li><a class="chip" routerLink="." [queryParams]="withoutParams('materials', m)" [attr.aria-label]="removeFilterLabel(m)">{{ m }} <op-icon name="close" /></a></li>
           }
           @for (t of state().tags; track t) {
-            <li><a class="chip" routerLink="." [queryParams]="withoutParams('tags', t)" [attr.aria-label]="'Retirer le filtre ' + t">{{ t }} <op-icon name="close" /></a></li>
+            <li><a class="chip" routerLink="." [queryParams]="withoutParams('tags', t)" [attr.aria-label]="removeFilterLabel(t)">{{ t }} <op-icon name="close" /></a></li>
           }
           @for (l of state().licenses; track l) {
-            <li><a class="chip" routerLink="." [queryParams]="withoutParams('licenses', l)" [attr.aria-label]="'Retirer le filtre ' + l">{{ l }} <op-icon name="close" /></a></li>
+            <li><a class="chip" routerLink="." [queryParams]="withoutParams('licenses', l)" [attr.aria-label]="removeFilterLabel(l)">{{ l }} <op-icon name="close" /></a></li>
           }
           @if (state().free) {
-            <li><a class="chip" routerLink="." [queryParams]="flagOffParams('free')" aria-label="Retirer le filtre licence libre">Licence libre <op-icon name="close" /></a></li>
+            <li><a class="chip" routerLink="." [queryParams]="flagOffParams('free')" aria-label="Retirer le filtre licence libre" i18n-aria-label="@@search.active.removeFree"><ng-container i18n="@@search.active.free">Licence libre</ng-container> <op-icon name="close" /></a></li>
           }
           @if (state().validated) {
-            <li><a class="chip" routerLink="." [queryParams]="flagOffParams('validated')" aria-label="Retirer le filtre validées">Validées <op-icon name="close" /></a></li>
+            <li><a class="chip" routerLink="." [queryParams]="flagOffParams('validated')" aria-label="Retirer le filtre validées" i18n-aria-label="@@search.active.removeValidated"><ng-container i18n="@@search.active.validated">Validées</ng-container> <op-icon name="close" /></a></li>
           }
         </ul>
       }
@@ -170,7 +170,7 @@
             }
           </ul>
           @if (pages().length) {
-            <nav class="pager" aria-label="Pages de résultats">
+            <nav class="pager" aria-label="Pages de résultats" i18n-aria-label="@@search.pager.label">
               <ul>
                 @for (page of pages(); track page; let i = $index) {
                   @if (i > 0 && page - pages()[i - 1]! > 1) {
@@ -182,7 +182,7 @@
                       routerLink="."
                       [queryParams]="pageParams(page)"
                       [attr.aria-current]="page === state().page ? 'page' : null"
-                      [attr.aria-label]="'Page ' + page"
+                      [attr.aria-label]="pageLabel(page)"
                       >{{ page }}</a
                     >
                   </li>
@@ -192,19 +192,19 @@
           }
         } @else {
           <div class="empty">
-            <h3>Aucune pièce ne correspond</h3>
-            <p class="muted">
+            <h3 i18n="@@search.empty.title">Aucune pièce ne correspond</h3>
+            <p class="muted" i18n="@@search.empty.text">
               Essayez un mot plus général, vérifiez l'orthographe ou retirez un filtre.
             </p>
             @if (filterCount()) {
-              <button type="button" class="button" (click)="clearFilters()">Effacer les filtres</button>
+              <button type="button" class="button" (click)="clearFilters()" i18n="@@search.empty.clear">Effacer les filtres</button>
             }
           </div>
         }
       } @else if (failed()) {
         <div class="notice" role="alert">
           <op-icon name="alert" />
-          <p>La recherche est momentanément indisponible. Réessayez dans un instant.</p>
+          <p i18n="@@search.error.unavailable">La recherche est momentanément indisponible. Réessayez dans un instant.</p>
         </div>
       } @else {
         <ul class="grid" aria-hidden="true">

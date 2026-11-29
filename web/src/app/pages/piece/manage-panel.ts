@@ -22,14 +22,13 @@ import { Icon } from '../../shared/icon';
 
 /** Messages affichés au retour de la forge (paramètres posés par l'API). */
 export const RETURN_MESSAGES: Readonly<Record<string, string>> = {
-  'gestion=ok': 'C’est confirmé : vous gérez cette pièce.',
-  'gestion=refus':
-    'La forge n’a pas confirmé vos droits d’administration sur ce dépôt. Vous pouvez aussi prouver la gestion par un tag.',
-  'gestion=autre-forge': 'Ce dépôt n’est pas hébergé sur cette forge : utilisez la vérification par tag.',
-  'connexion=annulee': 'Connexion annulée.',
-  'connexion=refusee': 'La connexion n’a pas abouti. Réessayez.',
-  'connexion=erreur': 'La forge n’a pas répondu correctement. Réessayez dans un instant.',
-  'connexion=expiree': 'La connexion a expiré. Réessayez.',
+  'gestion=ok': $localize`:@@manage.return.ok:C’est confirmé : vous gérez cette pièce.`,
+  'gestion=refus': $localize`:@@manage.return.refused:La forge n’a pas confirmé vos droits d’administration sur ce dépôt. Vous pouvez aussi prouver la gestion par un tag.`,
+  'gestion=autre-forge': $localize`:@@manage.return.other-forge:Ce dépôt n’est pas hébergé sur cette forge : utilisez la vérification par tag.`,
+  'connexion=annulee': $localize`:@@manage.return.login-cancelled:Connexion annulée.`,
+  'connexion=refusee': $localize`:@@manage.return.login-refused:La connexion n’a pas abouti. Réessayez.`,
+  'connexion=erreur': $localize`:@@manage.return.login-error:La forge n’a pas répondu correctement. Réessayez dans un instant.`,
+  'connexion=expiree': $localize`:@@manage.return.login-expired:La connexion a expiré. Réessayez.`,
 };
 
 /** Nombre de relectures attendues après le tag (une toutes les 3 s). */
@@ -47,7 +46,7 @@ const POLL_MS = 3000;
   styleUrl: './manage-panel.scss',
   template: `
     <details class="manage" [open]="open()">
-      <summary>{{ gone() ? 'Vous gérez cette pièce ?' : 'Vous êtes l’auteur ? Gérez cette pièce' }}</summary>
+      <summary>{{ summaryText() }}</summary>
 
       @if (returnMessage(); as text) {
         <p class="notice manage__return" [class.notice--warning]="!returnOk()" role="status">
@@ -56,8 +55,8 @@ const POLL_MS = 3000;
       }
 
       @if (hookUrl(); as url) {
-        <h3>Nouvelles versions sans attendre</h3>
-        <p class="muted small">
+        <h3 i18n="@@manage.webhook.title">Nouvelles versions sans attendre</h3>
+        <p class="muted small" i18n="@@manage.webhook.text">
           OpenParts relit ce dépôt régulièrement. Pour qu'un nouveau tag soit publié aussitôt,
           ajoutez ce webhook dans les réglages du dépôt (GitHub, GitLab, Forgejo, Gitea…), pour les
           événements « push » ou « tag ». Ni secret ni type de contenu particulier : OpenParts relit
@@ -66,62 +65,72 @@ const POLL_MS = 3000;
         <code class="manage__code">{{ url }}</code>
       }
 
-      <h3>Gérer la pièce sur OpenParts</h3>
+      <h3 i18n="@@manage.title">Gérer la pièce sur OpenParts</h3>
       @if (!session.known()) {
-        <p class="muted small">Chargement…</p>
+        <p class="muted small" i18n="@@manage.loading">Chargement…</p>
       } @else if (!session.enabled()) {
-        <p class="muted small">La connexion n'est pas activée sur cette instance d'OpenParts.</p>
+        <p class="muted small" i18n="@@manage.login-disabled">La connexion n'est pas activée sur cette instance d'OpenParts.</p>
       } @else if (!session.account()) {
-        <p class="small">
+        <p class="small" i18n="@@manage.login-intro">
           Connectez-vous avec votre compte de forge pour relire le dépôt à la demande, ou retirer
           la pièce du catalogue.
         </p>
-        <a class="button" routerLink="/connexion" [queryParams]="{ retour: here() }">Se connecter</a>
+        <a class="button" routerLink="/connexion" [queryParams]="{ retour: here() }" i18n="@@manage.login">Se connecter</a>
       } @else if (state(); as m) {
         @if (m.manages) {
-          <p class="small"><op-icon name="check" /> Vous gérez cette pièce.</p>
+          <p class="small" i18n="@@manage.manages"><op-icon name="check" /> Vous gérez cette pièce.</p>
           @if (m.hidden) {
             @if (m.hidden_by_manager) {
-              <p class="small">Elle est retirée du catalogue à votre demande.</p>
-              <button type="button" class="button button--primary" [disabled]="busy()" (click)="republish()">
+              <p class="small" i18n="@@manage.hidden-by-manager">Elle est retirée du catalogue à votre demande.</p>
+              <button
+                type="button"
+                class="button button--primary"
+                [disabled]="busy()"
+                (click)="republish()"
+                i18n="@@manage.republish"
+              >
                 Republier la pièce
               </button>
             } @else {
-              <p class="small">
+              <p class="small" i18n="@@manage.hidden-by-admin">
                 Elle a été retirée par l'administration de la plateforme : contactez-la pour la
                 republier.
               </p>
             }
           } @else {
             <div class="manage__actions">
-              <button type="button" class="button" [disabled]="busy()" (click)="recheck()">
+              <button type="button" class="button" [disabled]="busy()" (click)="recheck()" i18n="@@manage.recheck">
                 <op-icon name="reset" /> Relire le dépôt maintenant
               </button>
             </div>
             <form class="manage__hide" (submit)="hide($event, reason.value)">
-              <label for="raison-retrait">Retirer la pièce du catalogue</label>
-              <p class="muted small">
+              <label for="raison-retrait" i18n="@@manage.hide.label">Retirer la pièce du catalogue</label>
+              <p class="muted small" i18n="@@manage.hide.help">
                 Elle disparaît de la liste, de la recherche et de sa fiche. Vous pourrez la
                 republier ensuite.
               </p>
               <textarea id="raison-retrait" #reason rows="2" maxlength="1000" required
-                placeholder="Raison du retrait"></textarea>
-              <button type="submit" class="button" [disabled]="busy()">Retirer du catalogue</button>
+                placeholder="Raison du retrait" i18n-placeholder="@@manage.hide.placeholder"></textarea>
+              <button type="submit" class="button" [disabled]="busy()" i18n="@@manage.hide.submit">Retirer du catalogue</button>
             </form>
           }
         } @else {
           @if (m.providers.length) {
-            <p class="small">Prouvez que vous administrez le dépôt de cette pièce :</p>
+            <p class="small" i18n="@@manage.claim.intro-forge">Prouvez que vous administrez le dépôt de cette pièce :</p>
             <div class="manage__actions">
               @for (provider of m.providers; track provider.id) {
-                <a class="button button--primary" [href]="session.loginUrl(provider.id, here(), slug())">
+                <a
+                  class="button button--primary"
+                  [href]="session.loginUrl(provider.id, here(), slug())"
+                  i18n="@@manage.claim.verify-with"
+                >
                   Vérifier avec {{ provider.name }}
                 </a>
               }
             </div>
-            <p class="small">Ou poussez un tag de vérification dans le dépôt :</p>
+            <p class="small" i18n="@@manage.claim.or-tag">Ou poussez un tag de vérification dans le dépôt :</p>
           } @else {
-            <p class="small">
+            <p class="small" i18n="@@manage.claim.intro-tag">
               Prouvez que vous administrez le dépôt de cette pièce en y poussant un tag de
               vérification :
             </p>
@@ -130,13 +139,13 @@ const POLL_MS = 3000;
             <pre class="manage__code"><code>git tag {{ tag }}
 git push origin {{ tag }}</code></pre>
             @if (m.claim.expires_at; as expires) {
-              <p class="muted small">Ce tag est valable jusqu'au {{ formatDate(expires) }}. Vous pourrez le supprimer ensuite.</p>
+              <p class="muted small" i18n="@@manage.claim.valid-until">Ce tag est valable jusqu'au {{ formatDate(expires) }}. Vous pourrez le supprimer ensuite.</p>
             }
-            <button type="button" class="button" [disabled]="busy()" (click)="verify()">
+            <button type="button" class="button" [disabled]="busy()" (click)="verify()" i18n="@@manage.claim.verify">
               J'ai poussé le tag : vérifier
             </button>
           } @else {
-            <button type="button" class="button" [disabled]="busy()" (click)="startTag()">
+            <button type="button" class="button" [disabled]="busy()" (click)="startTag()" i18n="@@manage.claim.start">
               Obtenir un tag de vérification
             </button>
           }
@@ -184,6 +193,11 @@ export class ManagePanel {
     const flag = this.returnFlag();
     return flag ? (RETURN_MESSAGES[flag] ?? null) : null;
   });
+  protected readonly summaryText = computed(() =>
+    this.gone()
+      ? $localize`:@@manage.summary.gone:Vous gérez cette pièce ?`
+      : $localize`:@@manage.summary.author:Vous êtes l’auteur ? Gérez cette pièce`,
+  );
   protected readonly returnOk = computed(() => this.returnFlag() === 'gestion=ok');
   protected readonly open = computed(() => this.gone() || this.returnFlag() !== null);
   private readonly url = toSignal(
@@ -218,13 +232,15 @@ export class ManagePanel {
   }
 
   protected verify(): void {
-    this.message.set('Vérification en cours : lecture des tags du dépôt…');
+    this.message.set($localize`:@@manage.message.verifying:Vérification en cours : lecture des tags du dépôt…`);
     this.run(this.session.recheck(this.slug()), () => this.poll(POLLS));
   }
 
   protected recheck(): void {
     this.run(this.session.recheck(this.slug()), () =>
-      this.message.set('Relecture demandée : les nouveaux tags seront publiés dans quelques minutes.'),
+      this.message.set(
+        $localize`:@@manage.message.recheck-requested:Relecture demandée : les nouveaux tags seront publiés dans quelques minutes.`,
+      ),
     );
   }
 
@@ -232,14 +248,14 @@ export class ManagePanel {
     event.preventDefault();
     if (!reason.trim()) return;
     this.run(this.session.hide(this.slug(), reason), () => {
-      this.message.set('La pièce est retirée du catalogue.');
+      this.message.set($localize`:@@manage.message.hidden:La pièce est retirée du catalogue.`);
       this.reload();
     });
   }
 
   protected republish(): void {
     this.run(this.session.show(this.slug()), () => {
-      this.message.set('La pièce est de nouveau publiée.');
+      this.message.set($localize`:@@manage.message.republished:La pièce est de nouveau publiée.`);
       this.reload();
     });
   }
@@ -256,7 +272,11 @@ export class ManagePanel {
         this.loadError.set(null);
       },
       error: (error: unknown) =>
-        this.loadError.set(error instanceof ApiError ? error.message : 'erreur inattendue'),
+        this.loadError.set(
+          error instanceof ApiError
+            ? error.message
+            : $localize`:@@manage.message.load-unexpected-error:erreur inattendue`,
+        ),
     });
   }
 
@@ -268,16 +288,18 @@ export class ManagePanel {
         next: (state) => {
           this.state.set(state);
           if (state.manages) {
-            this.message.set('C’est confirmé : vous gérez cette pièce. Vous pouvez supprimer le tag.');
+            this.message.set(
+              $localize`:@@manage.message.confirmed:C’est confirmé : vous gérez cette pièce. Vous pouvez supprimer le tag.`,
+            );
           } else if (remaining > 1) {
             this.poll(remaining - 1);
           } else {
             this.message.set(
-              'Tag pas encore vu. Vérifiez qu’il est bien poussé dans le dépôt, puis réessayez.',
+              $localize`:@@manage.message.tag-not-seen:Tag pas encore vu. Vérifiez qu’il est bien poussé dans le dépôt, puis réessayez.`,
             );
           }
         },
-        error: () => this.message.set('Vérification interrompue : réessayez.'),
+        error: () => this.message.set($localize`:@@manage.message.verify-interrupted:Vérification interrompue : réessayez.`),
       });
     }, POLL_MS);
   }
@@ -296,7 +318,11 @@ export class ManagePanel {
       },
       error: (error: unknown) => {
         this.busy.set(false);
-        this.message.set(error instanceof ApiError ? `Échec : ${error.message}.` : 'Échec inattendu.');
+        this.message.set(
+          error instanceof ApiError
+            ? $localize`:@@manage.message.failed:Échec : ${error.message}:detail:.`
+            : $localize`:@@manage.message.unexpected-failure:Échec inattendu.`,
+        );
       },
     });
   }

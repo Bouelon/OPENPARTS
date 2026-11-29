@@ -4,6 +4,7 @@ import { Observable, catchError, throwError } from 'rxjs';
 
 import type { Parameter, VariantOut } from '../api/generated';
 import { ApiError } from './api';
+import { localeTag } from './format';
 import { API_BASE_URL, trimSlash } from './site-config';
 
 export type ParameterValue = number | boolean | string;
@@ -70,25 +71,25 @@ export function parseValue(parameter: Parameter, input: string | boolean): Param
 
 /** Problème d'une valeur, avant envoi (les mêmes contrôles sont refaits par l'API). */
 export function valueProblem(parameter: Parameter, value: ParameterValue | null): string | null {
-  if (value === null) return 'valeur illisible';
+  if (value === null) return $localize`:@@variants.problem.unreadable:valeur illisible`;
   if (typeof value === 'number') {
-    if (typeof parameter.min === 'number' && value < parameter.min) return `au moins ${format(parameter.min)}`;
-    if (typeof parameter.max === 'number' && value > parameter.max) return `au plus ${format(parameter.max)}`;
+    if (typeof parameter.min === 'number' && value < parameter.min) return $localize`:@@variants.problem.min:au moins ${format(parameter.min)}:min:`;
+    if (typeof parameter.max === 'number' && value > parameter.max) return $localize`:@@variants.problem.max:au plus ${format(parameter.max)}:max:`;
   }
-  if (typeof value === 'string' && value.length > 200) return '200 caractères au plus';
+  if (typeof value === 'string' && value.length > 200) return $localize`:@@variants.problem.tooLong:200 caractères au plus`;
   return null;
 }
 
 function format(value: number): string {
-  return value.toLocaleString('fr-FR');
+  return value.toLocaleString(localeTag());
 }
 
 function toError(error: unknown): Observable<never> {
   if (error instanceof HttpErrorResponse) {
     const detail: unknown = error.error?.detail;
     return throwError(
-      () => new ApiError(error.status, typeof detail === 'string' ? detail : 'le service ne répond pas'),
+      () => new ApiError(error.status, typeof detail === 'string' ? detail : $localize`:@@api.error.noResponse:le service ne répond pas`),
     );
   }
-  return throwError(() => new ApiError(0, 'erreur inattendue'));
+  return throwError(() => new ApiError(0, $localize`:@@api.error.unexpected:erreur inattendue`));
 }

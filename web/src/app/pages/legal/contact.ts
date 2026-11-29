@@ -10,7 +10,7 @@ import { SITE_CONFIG } from '../../core/site-config';
     @if (config.contactEmail; as email) {
       <a [href]="'mailto:' + email">{{ email }}</a>
     } @else {
-      <span>l'adresse indiquée par l'hébergeur du site</span>
+      <span i18n="@@legal.contact.fallback">l'adresse indiquée par l'hébergeur du site</span>
     }
   `,
 })
@@ -19,4 +19,4 @@ export class LegalContact {
 }
 
 /** Date de la dernière mise à jour des trois textes. */
-export const LEGAL_UPDATED = '27 novembre 2026';
+export const LEGAL_UPDATED = $localize`:@@legal.updatedDate:27 novembre 2026`;

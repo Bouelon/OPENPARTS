@@ -28,7 +28,9 @@ import { Icon } from '../../shared/icon';
     <details class="menu" #menu>
       <summary class="button menu__summary">
         <op-icon name="external" />
+        <ng-container i18n="@@slicer.open">
         Ouvrir dans le trancheur
+        </ng-container>
         <op-icon class="menu__chevron" name="chevron" />
       </summary>
       <div class="menu__panel">
@@ -39,7 +41,7 @@ import { Icon } from '../../shared/icon';
             </li>
           }
         </ul>
-        <p class="menu__note">
+        <p class="menu__note" i18n="@@slicer.note">
           Le trancheur doit être installé sur cet appareil. PrusaSlicer n'ouvre que les liens des
           sites qu'il a approuvés : s'il refuse,
           <a [href]="fileUrl()" download>téléchargez le 3MF</a> et ouvrez-le.

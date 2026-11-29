@@ -119,10 +119,10 @@ export class Api {
 function toApiError(error: unknown): ApiError {
   if (error instanceof HttpErrorResponse) {
     const detail: unknown = error.error?.detail;
-    const message = typeof detail === 'string' ? detail : 'le service ne répond pas';
+    const message = typeof detail === 'string' ? detail : $localize`:@@api.error.noResponse:le service ne répond pas`;
     return new ApiError(error.status, message);
   }
-  return new ApiError(0, 'erreur inattendue');
+  return new ApiError(0, $localize`:@@api.error.unexpected:erreur inattendue`);
 }
 
 /** Résultat à afficher : données, erreur, ou chargement en cours. */
@@ -138,7 +138,7 @@ export function loaded<T>(source: Observable<T>): Observable<Loaded<T>> {
     catchError((error: unknown) =>
       of<Loaded<T>>({
         state: 'error',
-        error: error instanceof ApiError ? error : new ApiError(0, 'erreur inattendue'),
+        error: error instanceof ApiError ? error : new ApiError(0, $localize`:@@api.error.unexpected:erreur inattendue`),
       }),
     ),
   );

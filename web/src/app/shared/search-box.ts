@@ -21,7 +21,7 @@ import { Icon } from './icon';
       method="get"
       (submit)="submit($event, field.value)"
     >
-      <label class="visually-hidden" [for]="inputId()">Rechercher une pièce</label>
+      <label class="visually-hidden" [for]="inputId()" i18n="@@searchbox.label">Rechercher une pièce</label>
       <op-icon class="search__icon" name="search" />
       <input
         #field
@@ -36,7 +36,7 @@ import { Icon } from './icon';
         maxlength="200"
       />
       <button class="search__submit button button--primary" type="submit">
-        <span class="search__label" [class.visually-hidden]="size() === 'compact'">Rechercher</span>
+        <span class="search__label" [class.visually-hidden]="size() === 'compact'" i18n="@@searchbox.submit">Rechercher</span>
         <op-icon class="search__submit-icon" [class.search__submit-icon--always]="size() === 'compact'" name="search" />
       </button>
     </form>
@@ -46,7 +46,7 @@ export class SearchBox {
   readonly value = input('');
   readonly size = input<'large' | 'compact'>('large');
   readonly inputId = input('recherche');
-  readonly placeholder = input('Crochet, boîte, PETG…');
+  readonly placeholder = input($localize`:@@searchbox.placeholder:Crochet, boîte, PETG…`);
 
   private readonly router = inject(Router);
 

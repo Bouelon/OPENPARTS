@@ -1,6 +1,6 @@
 <section class="intro page" aria-labelledby="titre-accueil">
-  <h1 id="titre-accueil">Trouvez une pièce à imprimer</h1>
-  <p class="intro__lead">
+  <h1 id="titre-accueil" i18n="@@home.intro.title">Trouvez une pièce à imprimer</h1>
+  <p class="intro__lead" i18n="@@home.intro.lead">
     Des pièces open source, construites et vérifiées automatiquement à partir de leur code
     OpenSCAD : étanchéité, dimensions, temps et filament estimés.
   </p>
@@ -11,16 +11,16 @@
   @if (materials().length || tags().length) {
     <div class="quick">
       <div class="quick__group">
-        <h2 class="quick__title">Fiabilité</h2>
+        <h2 class="quick__title" i18n="@@home.quick.reliability">Fiabilité</h2>
         <ul class="quick__list">
           <li>
-            <a class="chip" routerLink="/recherche" [queryParams]="{ validee: '1' }">Validées uniquement</a>
+            <a class="chip" routerLink="/recherche" [queryParams]="{ validee: '1' }" i18n="@@home.quick.validatedOnly">Validées uniquement</a>
           </li>
         </ul>
       </div>
       @if (materials().length) {
         <div class="quick__group">
-          <h2 class="quick__title">Par matière</h2>
+          <h2 class="quick__title" i18n="@@home.quick.byMaterial">Par matière</h2>
           <ul class="quick__list">
             @for (item of materials(); track item[0]) {
               <li>
@@ -34,7 +34,7 @@
       }
       @if (tags().length) {
         <div class="quick__group">
-          <h2 class="quick__title">Par usage</h2>
+          <h2 class="quick__title" i18n="@@home.quick.byUse">Par usage</h2>
           <ul class="quick__list">
             @for (item of tags(); track item[0]) {
               <li>
@@ -52,9 +52,9 @@
 
 <section class="latest page" aria-labelledby="titre-dernieres">
   <div class="latest__head">
-    <h2 id="titre-dernieres">Dernières pièces</h2>
+    <h2 id="titre-dernieres" i18n="@@home.latest.title">Dernières pièces</h2>
     @if (total(); as count) {
-      <a routerLink="/recherche" [queryParams]="{ tri: 'recent' }">Voir les {{ count }}</a>
+      <a routerLink="/recherche" [queryParams]="{ tri: 'recent' }" i18n="@@home.latest.seeAll">Voir les {count.n, plural, =0 {{{ count.label }} pièce} =1 {{{ count.label }} pièce} other {{{ count.label }} pièces}}</a>
     }
   </div>
 
@@ -68,18 +68,18 @@
     } @else {
       <div class="empty">
         <op-icon name="cube" style="--icon-size: 2rem" />
-        <h3>Le catalogue est encore vide</h3>
-        <p class="muted">
+        <h3 i18n="@@home.empty.title">Le catalogue est encore vide</h3>
+        <p class="muted" i18n="@@home.empty.text">
           Une pièce, c'est un dépôt git public avec un fichier OpenSCAD et un manifeste
           <code>piece.yaml</code>. Ajoutez la vôtre avec <code>POST /pieces</code>.
         </p>
-        <a [href]="config.sourceUrl + '#ajouter-une-pièce'" rel="noopener">Comment ajouter une pièce</a>
+        <a [href]="config.sourceUrl + '#ajouter-une-pièce'" rel="noopener" i18n="@@home.empty.howToAdd">Comment ajouter une pièce</a>
       </div>
     }
   } @else if (data().state === 'error') {
     <div class="notice" role="alert">
       <op-icon name="alert" />
-      <p>Le catalogue est momentanément indisponible. Réessayez dans un instant.</p>
+      <p i18n="@@home.error.unavailable">Le catalogue est momentanément indisponible. Réessayez dans un instant.</p>
     </div>
   } @else {
     <ul class="grid" aria-hidden="true">

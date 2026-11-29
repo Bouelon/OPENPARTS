@@ -12,7 +12,6 @@ import { map, startWith, switchMap } from 'rxjs';
 
 import type { Material, SearchOut } from '../../api/generated';
 import { Api, type Loaded, loaded } from '../../core/api';
-import { plural } from '../../core/format';
 import {
   EMPTY_SEARCH,
   SORT_LABELS,
@@ -28,6 +27,7 @@ import { Seo } from '../../core/seo';
 import { Icon } from '../../shared/icon';
 import { PieceCard } from '../../shared/piece-card';
 import { SearchBox } from '../../shared/search-box';
+import { localeTag } from '../../core/format';
 
 interface FacetOption {
   readonly value: string;
@@ -49,7 +49,12 @@ export class SearchPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly sortLabels = SORT_LABELS;
+  /** Libellés affichés du tri ; les clés (valeurs d'URL) restent celles de SORT_LABELS. */
+  protected readonly sortLabels: Readonly<Record<SortOption, string>> = {
+    relevance: $localize`:@@search.sort.relevance:Pertinence`,
+    recent: $localize`:@@search.sort.recent:Plus récentes`,
+    name: $localize`:@@search.sort.name:Nom`,
+  };
   protected readonly sortOptions = Object.keys(SORT_LABELS) as SortOption[];
   protected readonly filtersOpen = signal(false);
 
@@ -74,11 +79,15 @@ export class SearchPage {
   protected readonly filterCount = computed(() => activeFilterCount(this.state()));
   protected readonly heading = computed(() => {
     const q = this.state().q;
-    return q ? `Résultats pour « ${q} »` : 'Catalogue';
+    return q
+      ? $localize`:@@search.heading.query:Résultats pour « ${q}:query: »`
+      : $localize`:@@search.heading.catalogue:Catalogue`;
   });
   protected readonly count = computed(() => {
     const found = this.found();
-    return found ? plural(found.total, 'pièce') : null;
+    return found
+      ? { n: found.total, label: new Intl.NumberFormat(localeTag()).format(found.total) }
+      : null;
   });
 
   protected readonly materials = computed(() => this.options('materials', 'materials'));
@@ -102,9 +111,11 @@ export class SearchPage {
       const state = this.state();
       const filtered = Boolean(state.q) || activeFilterCount(state) > 0 || state.page > 1;
       seo.set({
-        title: state.q ? `Recherche « ${state.q} »` : 'Catalogue',
+        title: state.q
+          ? $localize`:@@search.seo.titleQuery:Recherche « ${state.q}:query: »`
+          : $localize`:@@search.seo.title:Catalogue`,
         description:
-          'Recherchez des pièces imprimables en 3D par nom, usage, matière ou licence. Chaque pièce est construite et vérifiée automatiquement.',
+          $localize`:@@search.seo.description:Recherchez des pièces imprimables en 3D par nom, usage, matière ou licence. Chaque pièce est construite et vérifiée automatiquement.`,
         path: '/recherche',
         noindex: filtered,
       });
@@ -121,6 +132,14 @@ export class SearchPage {
 
   protected setSort(value: string): void {
     this.apply({ ...this.state(), sort: value as SortOption, page: 1 });
+  }
+
+  protected removeFilterLabel(value: string): string {
+    return $localize`:@@search.active.remove:Retirer le filtre ${value}:value:`;
+  }
+
+  protected pageLabel(page: number): string {
+    return $localize`:@@search.pager.page:Page ${page}:page:`;
   }
 
   protected isChecked(event: Event): boolean {
