@@ -188,10 +188,21 @@ Contenu et sécurité du site :
       (`~/forgejo` sur le serveur, inscriptions fermées, sauvegardé chaque
       nuit). Catalogue à 205 pièces, toutes validées, le 29 novembre 2026.
       L'API limite les soumissions à 30 par heure : un gros lot se soumet
-      en plusieurs heures.
+      en plusieurs heures. Toutes ont un nom et une description en anglais
+      (version 1.0.1, 30 novembre 2026). Licence corrigée sur 32 pièces : la
+      détection prenait des GPL pour des AGPL ou des LGPL (le texte de la
+      GPLv3 cite l'AGPL, celui de la GPLv2 cite la LGPL).
+- [ ] Lot 7 : 220 pièces de plus (dont 54 pour drones, FPV et
+      radiocommande), toutes construites et vérifiées, en cours de
+      publication sur git.nexiondev.com depuis le 30 novembre 2026 (environ
+      8 h au rythme de 30 par heure).
 - [ ] Prévenir les auteurs des pièces reprises : 172 messages, un par dépôt
       source. Les 8 de Codeberg sont envoyés (29 novembre 2026) ; GitHub (152)
       et GitLab (12) attendent un compte et un jeton.
+- [x] Mesure de fréquentation sans traceur : rapport GoAccess nocturne tiré
+      des journaux de nginx-proxy, adresses IP tronquées, robots écartés,
+      journaux gardés 13 mois (page de confidentialité). Rapport privé sur
+      stats.nexiondev.com ; détails dans `~/ops/README.md` sur le serveur.
 - [ ] Politique de sécurité du contenu (CSP) stricte : demande un nonce par
       requête dans le serveur de rendu Angular.
 
@@ -202,12 +213,12 @@ Contenu et sécurité du site :
       langue ; voir web/README.md, « Langues »). En ligne le 29 novembre 2026.
 - [x] Messages d'erreur de l'API en anglais : l'API traduit le « detail »
       selon Accept-Language, le site envoie la langue de la page
-      (`api/src/openparts/api/messages.py`). Pas encore déployé. Restent en
+      (`api/src/openparts/api/messages.py`). En ligne. Restent en
       français : les erreurs de validation du manifeste dans le journal des jobs.
 - [x] Nom et description des pièces en plusieurs langues : champ facultatif
       `translations` du manifeste (spec/README.md), affiché par le site et
-      cherché par Meilisearch. Pas encore déployé ; les copies de la récolte
-      n'ont pas encore de traduction anglaise.
+      cherché par Meilisearch. En ligne ; toutes les pièces de la récolte
+      sont traduites.
 
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
