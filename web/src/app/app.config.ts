@@ -15,6 +15,7 @@ import {
 
 import { routes } from './app.routes';
 import { forwardedForInterceptor } from './core/forwarded-for';
+import { languageHeaderInterceptor } from './core/language-header';
 import { API_BASE_URL, DEFAULT_SITE_CONFIG, SITE_CONFIG, SITE_CONFIG_KEY } from './core/site-config';
 
 export const appConfig: ApplicationConfig = {
@@ -27,7 +28,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
     // Rendu serveur : l'adresse du visiteur suit les appels à l'API (sans effet dans le navigateur).
-    provideHttpClient(withFetch(), withInterceptors([forwardedForInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([forwardedForInterceptor, languageHeaderInterceptor])),
     // Les réponses de l'API sont transmises par le client Api (voir core/api.ts).
     provideClientHydration(withNoHttpTransferCache()),
     { provide: API_BASE_URL, useValue: '/api' },

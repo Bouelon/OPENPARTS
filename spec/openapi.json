@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OpenParts",
-    "description": "API d'OpenParts, catalogue open source de pièces imprimables en 3D.\n\nLes pièces sont du code OpenSCAD versionné dans des dépôts git publics.\nLa plateforme les indexe, les compile, les valide et expose les fichiers\nproduits (STL, 3MF), qui ne sont qu'un cache régénérable.\n\n- **Consulter** : `GET /pieces` (liste), `GET /pieces/{id}` (fiche),\n  `GET /search` (recherche et filtres), `GET /files/{id}` (téléchargement).\n- **Ajouter une pièce** : `POST /pieces` avec l'URL du dépôt, puis suivez le\n  job renvoyé avec `GET /jobs/{id}`.\n\nLes erreurs ont la forme `{\"detail\": \"message lisible\"}` (en français). Les\nerreurs de validation des paramètres (422) suivent le format standard de\nFastAPI, avec une liste dans `detail`.\n",
+    "description": "API d'OpenParts, catalogue open source de pièces imprimables en 3D.\n\nLes pièces sont du code OpenSCAD versionné dans des dépôts git publics.\nLa plateforme les indexe, les compile, les valide et expose les fichiers\nproduits (STL, 3MF), qui ne sont qu'un cache régénérable.\n\n- **Consulter** : `GET /pieces` (liste), `GET /pieces/{id}` (fiche),\n  `GET /search` (recherche et filtres), `GET /files/{id}` (téléchargement).\n- **Ajouter une pièce** : `POST /pieces` avec l'URL du dépôt, puis suivez le\n  job renvoyé avec `GET /jobs/{id}`.\n\nLes erreurs ont la forme `{\"detail\": \"message lisible\"}`, en français, ou en\nanglais si l'en-tête `Accept-Language` préfère l'anglais. Les\nerreurs de validation des paramètres (422) suivent le format standard de\nFastAPI, avec une liste dans `detail`.\n",
     "license": {
       "name": "AGPL-3.0-only",
       "identifier": "AGPL-3.0-only"

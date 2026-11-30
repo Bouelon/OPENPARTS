@@ -16,6 +16,7 @@ from redis.asyncio import Redis
 from openparts import __version__
 from openparts.api import health
 from openparts.api.deps import Resources
+from openparts.api.messages import ErrorLanguageMiddleware
 from openparts.api.ratelimit import RateLimiter, RateLimitMiddleware, parse_networks, rules_from
 from openparts.api.routes import (
     auth,
@@ -55,7 +56,8 @@ produits (STL, 3MF), qui ne sont qu'un cache régénérable.
 - **Ajouter une pièce** : `POST /pieces` avec l'URL du dépôt, puis suivez le
   job renvoyé avec `GET /jobs/{id}`.
 
-Les erreurs ont la forme `{"detail": "message lisible"}` (en français). Les
+Les erreurs ont la forme `{"detail": "message lisible"}`, en français, ou en
+anglais si l'en-tête `Accept-Language` préfère l'anglais. Les
 erreurs de validation des paramètres (422) suivent le format standard de
 FastAPI, avec une liste dans `detail`.
 """
@@ -179,6 +181,8 @@ def create_app(settings: Settings | None = None, *, resources: Resources | None 
         lifespan=lifespan,
     )
     app.add_middleware(RateLimitMiddleware)
+    # Ajouté en dernier, donc le plus à l'extérieur : traduit aussi les refus de la limite.
+    app.add_middleware(ErrorLanguageMiddleware)
     app.include_router(manage.router)  # avant le catalogue : chemins plus précis
     app.include_router(variants.router)
     app.include_router(catalog.router)

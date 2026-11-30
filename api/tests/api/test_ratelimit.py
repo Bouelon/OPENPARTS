@@ -153,6 +153,16 @@ async def test_lectures_au_dela_du_plafond(client: httpx.AsyncClient) -> None:
     assert (await client.get("/rien", headers=visitor("198.51.100.1"))).status_code == 404
 
 
+async def test_refus_en_anglais(client: httpx.AsyncClient) -> None:
+    headers = {**visitor("203.0.113.8"), "Accept-Language": "en-GB,en;q=0.9"}
+    for _ in range(3):
+        assert (await client.get("/rien", headers=headers)).status_code == 404
+    response = await client.get("/rien", headers=headers)
+    assert response.status_code == 429
+    assert response.json()["detail"].startswith("too many requests: try again in ")
+    assert response.headers["retry-after"]
+
+
 async def test_ecritures_plafond_separe(client: httpx.AsyncClient) -> None:
     for _ in range(2):
         assert (await client.post("/rien", headers=visitor("203.0.113.9"))).status_code != 429
