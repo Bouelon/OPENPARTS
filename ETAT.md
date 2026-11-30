@@ -186,7 +186,10 @@ Contenu et sécurité du site :
       87 sur Codeberg `openparts` (plafond de 100 dépôts par organisation
       atteint) et 105 sur notre Forgejo [git.nexiondev.com/openparts](https://git.nexiondev.com/openparts)
       (`~/forgejo` sur le serveur, inscriptions fermées, sauvegardé chaque
-      nuit). Catalogue à 205 pièces, toutes validées, le 29 novembre 2026.
+      nuit). Catalogue à 205 pièces, toutes construites, le 29 novembre 2026 ;
+      36 n'ont pas le badge « validée » parce que leur maillage n'est pas
+      étanche (elles se tranchent quand même, sauf `puzzle`, qui dépasse le
+      délai de 120 s).
       L'API limite les soumissions à 30 par heure : un gros lot se soumet
       en plusieurs heures. Toutes ont un nom et une description en anglais
       (version 1.0.1, 30 novembre 2026). Licence corrigée sur 32 pièces : la
