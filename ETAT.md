@@ -200,10 +200,14 @@ Contenu et sécurité du site :
 - [x] **Site en français et en anglais** (i18n intégré d'Angular, anglais sous
       `/en/`, sélecteur de langue, `hreflang`, retour de connexion dans la même
       langue ; voir web/README.md, « Langues »). En ligne le 29 novembre 2026.
-- [ ] Messages d'erreur de l'API en anglais sur le site anglais (aujourd'hui
-      en français dans les deux langues).
-- [ ] Nom et description des pièces en plusieurs langues (champ facultatif
-      du manifeste) : les copies de la récolte ont un texte français.
+- [x] Messages d'erreur de l'API en anglais : l'API traduit le « detail »
+      selon Accept-Language, le site envoie la langue de la page
+      (`api/src/openparts/api/messages.py`). Pas encore déployé. Restent en
+      français : les erreurs de validation du manifeste dans le journal des jobs.
+- [x] Nom et description des pièces en plusieurs langues : champ facultatif
+      `translations` du manifeste (spec/README.md), affiché par le site et
+      cherché par Meilisearch. Pas encore déployé ; les copies de la récolte
+      n'ont pas encore de traduction anglaise.
 
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
