@@ -2728,6 +2728,14 @@
             "type": "string",
             "title": "Description"
           },
+          "translations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Translation"
+            },
+            "type": "object",
+            "title": "Translations",
+            "description": "Nom et description dans d'autres langues, par code de langue (« en »…)."
+          },
           "license": {
             "type": "string",
             "title": "License",
@@ -2890,6 +2898,14 @@
               }
             ],
             "title": "Description"
+          },
+          "translations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Translation"
+            },
+            "type": "object",
+            "title": "Translations",
+            "description": "Nom et description dans d'autres langues (dernière version), par code de langue (« en »…)."
           },
           "license": {
             "anyOf": [
@@ -3510,6 +3526,43 @@
         "title": "Supports",
         "description": "Besoin en supports d'impression."
       },
+      "Translation": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Nom d'affichage dans cette langue."
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description",
+            "description": "Description courte dans cette langue."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Translation",
+        "description": "Nom et description de la pièce dans une autre langue (champ ``translations``)."
+      },
       "UpstreamState": {
         "type": "string",
         "enum": [
@@ -3803,6 +3856,14 @@
           "description": {
             "type": "string",
             "title": "Description"
+          },
+          "translations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Translation"
+            },
+            "type": "object",
+            "title": "Translations",
+            "description": "Nom et description dans d'autres langues, par code de langue (« en »…)."
           },
           "license": {
             "type": "string",

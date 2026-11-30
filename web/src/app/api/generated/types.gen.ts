@@ -615,6 +615,14 @@ export type PieceCard = {
      */
     description: string;
     /**
+     * Translations
+     *
+     * Nom et description dans d'autres langues, par code de langue (« en »…).
+     */
+    translations?: {
+        [key: string]: Translation;
+    };
+    /**
      * License
      *
      * Expression SPDX de la dernière version.
@@ -706,6 +714,14 @@ export type PieceDetail = {
      * Description
      */
     description: string | null;
+    /**
+     * Translations
+     *
+     * Nom et description dans d'autres langues (dernière version), par code de langue (« en »…).
+     */
+    translations?: {
+        [key: string]: Translation;
+    };
     /**
      * License
      */
@@ -1053,6 +1069,26 @@ export type SourceOut = {
 export type Supports = 'none' | 'buildplate' | 'everywhere';
 
 /**
+ * Translation
+ *
+ * Nom et description de la pièce dans une autre langue (champ ``translations``).
+ */
+export type Translation = {
+    /**
+     * Name
+     *
+     * Nom d'affichage dans cette langue.
+     */
+    name?: string | null;
+    /**
+     * Description
+     *
+     * Description courte dans cette langue.
+     */
+    description?: string | null;
+};
+
+/**
  * UpstreamState
  *
  * État du tag d'une version dans le dépôt d'origine, à la dernière vérification.
@@ -1215,6 +1251,14 @@ export type VersionDetail = {
      * Description
      */
     description: string;
+    /**
+     * Translations
+     *
+     * Nom et description dans d'autres langues, par code de langue (« en »…).
+     */
+    translations?: {
+        [key: string]: Translation;
+    };
     /**
      * License
      */

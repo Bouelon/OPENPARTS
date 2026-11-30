@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import type { PieceCard as PieceCardData } from '../api/generated';
 import { formatDuration, formatGrams } from '../core/format';
+import { languageOf, translatedName } from '../core/i18n';
 import { Icon } from './icon';
 import { ValidationBadge } from './validation-badge';
 
@@ -31,7 +32,7 @@ import { ValidationBadge } from './validation-badge';
       </div>
       <div class="card__body">
         <h3 class="card__title">
-          <a class="card__link" [routerLink]="link()">{{ p.name }}</a>
+          <a class="card__link" [routerLink]="link()">{{ name() }}</a>
         </h3>
         <p class="card__meta muted">
           <span class="mono">{{ p.latest_version }}</span>
@@ -57,6 +58,9 @@ export class PieceCard {
   /** Vignette chargée tout de suite (cartes visibles au premier écran). */
   readonly eager = input(false);
 
+  private readonly language = languageOf(inject(LOCALE_ID));
+
+  protected readonly name = computed(() => translatedName(this.piece(), this.language));
   protected readonly link = computed(() => ['/p', ...this.piece().slug.split('/')]);
   protected readonly time = computed(() => formatDuration(this.piece().print_time_s));
   protected readonly grams = computed(() => formatGrams(this.piece().filament_g));

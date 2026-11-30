@@ -27,10 +27,20 @@ INDEX = "pieces"
 
 #: Réglages de l'index : champs cherchés (par ordre d'importance), filtres, tris.
 INDEX_SETTINGS: dict[str, Any] = {
-    "searchableAttributes": ["name", "tags", "description", "authors", "slug"],
+    "searchableAttributes": [
+        "name",
+        "tags",
+        "description",
+        "translations",
+        "authors",
+        "slug",
+    ],
     "filterableAttributes": ["tags", "licenses", "materials", "license_free", "validated"],
     "sortableAttributes": ["indexed_at", "name_sort"],
-    "localizedAttributes": [{"attributePatterns": ["*"], "locales": ["fra"]}],
+    "localizedAttributes": [
+        {"attributePatterns": ["translations.en.*"], "locales": ["eng"]},
+        {"attributePatterns": ["*"], "locales": ["fra"]},
+    ],
     "faceting": {"maxValuesPerFacet": 100, "sortFacetValuesBy": {"*": "count"}},
     "pagination": {"maxTotalHits": 10_000},
 }

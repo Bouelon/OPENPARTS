@@ -10,7 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from openparts.api.account_schemas import AccountOut, PieceRef
 from openparts.db.models import ArtifactKind, JobStatus, UpstreamState
-from openparts.manifest import Author, Material, Parameter, PrintSettings
+from openparts.manifest import Author, Material, Parameter, PrintSettings, Translation
 
 
 class _Out(BaseModel):
@@ -24,6 +24,10 @@ class PieceCard(_Out):
     slug: str = Field(description="hôte/propriétaire/dépôt", examples=["github.com/atelier/cale"])
     name: str
     description: str
+    translations: dict[str, Translation] = Field(
+        default_factory=dict,
+        description="Nom et description dans d'autres langues, par code de langue (« en »…).",
+    )
     license: str = Field(description="Expression SPDX de la dernière version.")
     license_free: bool = Field(description="Faux pour une licence « pas d'usage commercial ».")
     tags: list[str]
@@ -143,6 +147,10 @@ class VersionDetail(VersionSummary):
 
     name: str
     description: str
+    translations: dict[str, Translation] = Field(
+        default_factory=dict,
+        description="Nom et description dans d'autres langues, par code de langue (« en »…).",
+    )
     license: str
     license_free: bool
     authors: list[Author]
@@ -180,6 +188,13 @@ class PieceDetail(_Out):
     repo_url: str
     name: str | None
     description: str | None
+    translations: dict[str, Translation] = Field(
+        default_factory=dict,
+        description=(
+            "Nom et description dans d'autres langues (dernière version), "
+            "par code de langue (« en »…)."
+        ),
+    )
     license: str | None
     tags: list[str]
     forked_from_url: str | None = Field(

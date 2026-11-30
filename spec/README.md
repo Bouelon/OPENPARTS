@@ -66,6 +66,24 @@ Le manifeste complet de référence est
 | `print` | objet | Réglages recommandés : `layer_height_mm` (0 exclu à 1), `infill_percent` (entier, 0 à 100), `supports` (`none`, `buildplate` ou `everywhere`). |
 | `tags` | liste | Mots-clés, 20 au plus : minuscules, chiffres et tirets, 32 caractères au plus, sans doublon. |
 | `forked_from` | texte | URL `https://` du dépôt d'origine, si la pièce est un fork. |
+| `translations` | objet | Nom et description dans d'autres langues (voir plus bas), 20 langues au plus. |
+
+### Traductions
+
+`name` et `description` sont écrits dans la langue de votre choix. Pour les
+autres langues, ajoutez une entrée par code de langue ISO 639 en minuscules
+(`en`, `de`, `es`… ; pas `en-GB`). Chaque entrée donne le nom, la description
+ou les deux. Le site affiche la traduction de sa langue si elle existe, sinon
+`name` et `description`.
+
+```yaml
+name: Cale de porte
+description: Cale pour bloquer une porte, hauteur réglable.
+translations:
+  en:
+    name: Door wedge
+    description: Wedge to hold a door open, adjustable height.
+```
 
 ### Auteurs
 

@@ -76,6 +76,32 @@ async def test_liste(client: httpx.AsyncClient, session: AsyncSession) -> None:
     assert item["thumbnail_url"].endswith("?inline=true")
 
 
+async def test_traductions_dans_la_liste_la_fiche_et_la_version(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    translations = {"en": {"name": "Wedge", "description": "A door wedge."}, "de": {"name": "Keil"}}
+    piece = await add_piece(
+        session,
+        "cale",
+        [
+            ("v1.0.0", manifest("Cale", "1.0.0", translations={"en": {"name": "Old"}})),
+            ("v1.1.0", manifest("Cale", "1.1.0", translations=translations)),
+        ],
+    )
+    await add_piece(session, "boite", [("v1.0.0", manifest("Boîte", "1.0.0"))])
+    expected = {
+        "en": {"name": "Wedge", "description": "A door wedge."},
+        "de": {"name": "Keil", "description": None},
+    }
+    items = (await client.get("/pieces", params={"sort": "name"})).json()["items"]
+    assert [i["translations"] for i in items] == [{}, expected]
+    detail = (await client.get(f"/pieces/{piece.id}")).json()
+    assert detail["translations"] == expected
+    assert detail["latest"]["translations"] == expected
+    version = (await client.get(f"/pieces/{piece.id}/versions/v1.0.0")).json()
+    assert version["translations"] == {"en": {"name": "Old", "description": None}}
+
+
 @pytest.mark.parametrize("params", [{"page": 0}, {"per_page": 101}, {"sort": "prix"}])
 async def test_liste_parametres_invalides(
     client: httpx.AsyncClient, params: dict[str, Any]

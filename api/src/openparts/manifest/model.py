@@ -43,6 +43,7 @@ MAX_PARAMETERS = 100
 MAX_CHOICES = 100
 MAX_TAGS = 20
 MAX_MATERIALS = 10
+MAX_TRANSLATIONS = 20
 
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _TAG_PATTERN = r"^[a-z0-9][a-z0-9-]{0,31}$"
@@ -393,6 +394,29 @@ def _enum_suggestion(value: str, enum: type[StrEnum]) -> str:
 Tag = Annotated[str, StringConstraints(pattern=_TAG_PATTERN)]
 
 
+class Translation(BaseModel):
+    """Nom et description de la pièce dans une autre langue (champ ``translations``)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    name: Annotated[SingleLine, StringConstraints(max_length=100)] | None = Field(
+        default=None, description="Nom d'affichage dans cette langue."
+    )
+    description: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+        | None
+    ) = Field(default=None, description="Description courte dans cette langue.")
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> Self:
+        if self.name is None and self.description is None:
+            raise _error("une traduction doit donner au moins le nom ou la description")
+        return self
+
+
+_LANGUAGE_PATTERN = r"^[a-z]{2,3}$"
+
+
 class Manifest(BaseModel):
     """Contenu du fichier ``piece.yaml`` placé à la racine du dépôt d'une pièce."""
 
@@ -462,6 +486,16 @@ class Manifest(BaseModel):
         default=None,
         max_length=500,
         description="URL https du dépôt d'origine, si la pièce est un fork.",
+    )
+    translations: dict[str, Translation] = Field(
+        default_factory=dict,
+        max_length=MAX_TRANSLATIONS,
+        description=(
+            "Nom et description dans d'autres langues, par code de langue ISO 639 "
+            "en minuscules (« en », « de »…). Le site affiche la traduction de sa langue "
+            "si elle existe, sinon « name » et « description »."
+        ),
+        json_schema_extra={"propertyNames": {"pattern": _LANGUAGE_PATTERN}},
     )
 
     # ----------------------------------------------------------------- validateurs
@@ -566,6 +600,23 @@ class Manifest(BaseModel):
     def _check_forked_from(cls, value: str | None) -> str | None:
         if value is not None:
             _require_https_url(value)
+        return value
+
+    @field_validator("translations", mode="before")
+    @classmethod
+    def _check_languages(cls, value: object) -> object:
+        if isinstance(value, dict):
+            for code in value:
+                if not isinstance(code, str) or not re.match(_LANGUAGE_PATTERN, code):
+                    base = str(code).split("-")[0].split("_")[0].lower()
+                    fixable = re.match(_LANGUAGE_PATTERN, base)
+                    hint = f" ; proposition : « {base} »" if fixable else ""
+                    raise _error(
+                        "code de langue invalide : « {code} ». Code ISO 639 en minuscules "
+                        "attendu, par exemple « en »{hint}",
+                        code=str(code),
+                        hint=hint,
+                    )
         return value
 
     @model_validator(mode="after")

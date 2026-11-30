@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_LANGUAGE, LANGUAGES, languageOf, localizedPath, stripLanguagePrefix } from './i18n';
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGES,
+  languageOf,
+  localizedPath,
+  stripLanguagePrefix,
+  translatedDescription,
+  translatedName,
+} from './i18n';
 
 const fr = DEFAULT_LANGUAGE;
 const en = languageOf('en');
@@ -51,5 +59,25 @@ describe('stripLanguagePrefix', () => {
         expect(stripLanguagePrefix(localizedPath(path, language))).toBe(path);
       }
     }
+  });
+});
+
+describe('translatedName / translatedDescription', () => {
+  const piece = {
+    name: 'Cale de porte',
+    description: 'Une cale.',
+    translations: { en: { name: 'Door wedge', description: null }, de: { name: null, description: 'Ein Keil.' } },
+  };
+
+  it('prend la traduction de la langue quand elle existe', () => {
+    expect(translatedName(piece, en)).toBe('Door wedge');
+    expect(translatedDescription(piece, { ...en, code: 'de' })).toBe('Ein Keil.');
+  });
+
+  it('retombe sur le texte d’origine pour un champ non traduit ou une langue absente', () => {
+    expect(translatedDescription(piece, en)).toBe('Une cale.');
+    expect(translatedName(piece, fr)).toBe('Cale de porte');
+    expect(translatedName({ name: 'Boîte', description: 'x' }, en)).toBe('Boîte');
+    expect(translatedName({ name: null, description: null }, en)).toBeNull();
   });
 });

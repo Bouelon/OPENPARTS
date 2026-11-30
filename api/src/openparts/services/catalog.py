@@ -176,6 +176,7 @@ def piece_document(piece: Piece, latest: VersionState, versions_count: int) -> d
         "name": manifest.name,
         "name_sort": manifest.name.casefold(),
         "description": manifest.description,
+        "translations": {code: tr.model_dump() for code, tr in manifest.translations.items()},
         "license": manifest.license,
         "licenses": list(license_info.licenses),
         "license_free": license_info.is_free,

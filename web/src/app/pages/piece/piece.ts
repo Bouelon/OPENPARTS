@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  LOCALE_ID,
   RESPONSE_INIT,
   computed,
   effect,
@@ -27,6 +28,7 @@ import {
   formatVolume,
   localeTag,
 } from '../../core/format';
+import { languageOf, translatedDescription, translatedName } from '../../core/i18n';
 import { Seo } from '../../core/seo';
 import { upstreamBadge } from '../../core/upstream';
 import { Icon } from '../../shared/icon';
@@ -71,6 +73,7 @@ export class PiecePage {
   private readonly api = inject(Api);
   private readonly route = inject(ActivatedRoute);
   private readonly response = inject(RESPONSE_INIT, { optional: true });
+  private readonly language = languageOf(inject(LOCALE_ID));
 
   protected readonly data = toSignal(
     combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
@@ -103,6 +106,15 @@ export class PiecePage {
   });
 
   protected readonly version = computed(() => this.view()?.version ?? null);
+  /** Nom et description dans la langue du site (traduction du manifeste s'il y en a une). */
+  protected readonly title = computed(() => {
+    const view = this.view();
+    return view ? this.titleOf(view.piece, view.version) : '';
+  });
+  protected readonly description = computed(() => {
+    const version = this.version();
+    return version ? translatedDescription(version, this.language) : null;
+  });
   protected readonly isLatest = computed(() => {
     const view = this.view();
     return !view?.version || view.version.tag === view.piece.latest?.tag;
@@ -203,6 +215,14 @@ export class PiecePage {
   protected readonly formatDate = formatDate;
   protected readonly formatBytes = formatBytes;
 
+  private titleOf(piece: PieceDetail, version: VersionDetail | null): string {
+    return (
+      (version && translatedName(version, this.language)) ??
+      translatedName(piece, this.language) ??
+      piece.slug
+    );
+  }
+
   constructor() {
     const seo = inject(Seo);
     effect(() => {
@@ -210,8 +230,11 @@ export class PiecePage {
       if (data.state === 'ready') {
         const { piece, version } = data.value;
         seo.set({
-          title: version?.name ?? piece.name ?? piece.slug,
-          description: version?.description ?? piece.description ?? $localize`:@@piece.seo.default-description:Pièce ${piece.slug}:slug:`,
+          title: this.titleOf(piece, version),
+          description:
+            (version && translatedDescription(version, this.language)) ??
+            translatedDescription(piece, this.language) ??
+            $localize`:@@piece.seo.default-description:Pièce ${piece.slug}:slug:`,
           path: `/p/${piece.slug}`,
           image: version?.thumbnail_url ?? null,
           noindex: !version,

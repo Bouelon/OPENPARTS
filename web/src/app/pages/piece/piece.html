@@ -5,7 +5,7 @@
     <nav class="crumbs" aria-label="Fil d'Ariane" i18n-aria-label="@@piece.crumbs.label">
       <ol>
         <li><a routerLink="/recherche" i18n="@@piece.crumbs.catalogue">Catalogue</a></li>
-        <li aria-current="page">{{ version?.name ?? piece.name ?? piece.slug }}</li>
+        <li aria-current="page">{{ title() }}</li>
       </ol>
     </nav>
 
@@ -29,7 +29,7 @@
       <div class="piece__top">
         <div class="piece__viewer">
           <op-viewer
-            [name]="version.name"
+            [name]="title()"
             [stlUrl]="files().stl?.url ?? null"
             [thumbnailUrl]="version.thumbnail_url"
           />
@@ -37,7 +37,7 @@
 
         <div class="piece__summary">
           <div class="piece__title">
-            <h1>{{ version.name }}</h1>
+            <h1>{{ title() }}</h1>
             <p class="piece__version muted">
               <span class="mono">{{ version.tag }}</span>
               · <ng-container i18n="@@piece.summary.published-on">publiée le {{ formatDate(version.created_at) }}</ng-container>
@@ -57,7 +57,7 @@
             }
           </div>
 
-          <p class="piece__description">{{ version.description }}</p>
+          <p class="piece__description">{{ description() }}</p>
           <p class="piece__authors muted">
             <ng-container i18n="@@piece.summary.authors-by">
             Par
@@ -220,7 +220,7 @@
             <op-customizer
               [pieceId]="piece.id"
               [tag]="version.tag"
-              [name]="version.name"
+              [name]="title()"
               [parameters]="version.parameters"
             />
           } @else if (version.parameters.length) {

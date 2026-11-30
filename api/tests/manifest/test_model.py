@@ -323,6 +323,41 @@ def test_forked_from() -> None:
         assert [p for p, _ in issues] == ["forked_from"], (value, issues)
 
 
+# --------------------------------------------------------------------------- traductions
+
+
+def test_traductions_facultatives() -> None:
+    assert Manifest.model_validate(BASE).translations == {}
+    manifest = validate(
+        translations={
+            "en": {"name": "Door wedge", "description": "  A door wedge.  "},
+            "de": {"name": "Türkeil"},
+        }
+    )
+    assert manifest.translations["en"].name == "Door wedge"
+    assert manifest.translations["en"].description == "A door wedge."
+    assert manifest.translations["de"].description is None
+
+
+@pytest.mark.parametrize(
+    ("translations", "expected"),
+    [
+        ({"EN": {"name": "Wedge"}}, "code de langue invalide : « EN »"),
+        ({"en-GB": {"name": "Wedge"}}, "proposition : « en »"),
+        ({"english": {"name": "Wedge"}}, "code de langue invalide"),
+        ({"en": {}}, "au moins le nom ou la description"),
+        ({"en": {"name": "Wedge", "title": "x"}}, "champ inconnu"),
+        ({"en": {"name": "Ligne 1\nLigne 2"}}, "translations.en.name"),
+        ({"en": {"name": "x" * 101}}, "translations.en.name"),
+        ({"en": {"description": "x" * 2001}}, "translations.en.description"),
+        ({f"l{chr(97 + i)}": {"name": "x"} for i in range(21)}, "20 au plus"),
+    ],
+)
+def test_traductions_invalides(translations: dict[str, Any], expected: str) -> None:
+    issues = issues_of({**BASE, "translations": translations})
+    assert any(expected in p or expected in msg for p, msg in issues), issues
+
+
 # --------------------------------------------------------------------------- erreurs
 
 

@@ -12,6 +12,7 @@ from openparts.manifest.model import (
     ParameterType,
     PrintSettings,
     Supports,
+    Translation,
 )
 from openparts.manifest.schema import manifest_json_schema, render_schema
 
@@ -29,6 +30,7 @@ __all__ = [
     "ParameterType",
     "PrintSettings",
     "Supports",
+    "Translation",
     "analyze_license",
     "load_manifest",
     "load_manifest_file",

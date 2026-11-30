@@ -218,6 +218,45 @@
       ],
       "title": "Supports",
       "type": "string"
+    },
+    "Translation": {
+      "additionalProperties": false,
+      "description": "Nom et description de la pièce dans une autre langue (champ ``translations``).",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[^\\r\\n]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Nom d'affichage dans cette langue.",
+          "title": "Name"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Description courte dans cette langue.",
+          "title": "Description"
+        }
+      },
+      "title": "Translation",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -360,6 +399,18 @@
       "default": null,
       "description": "URL https du dépôt d'origine, si la pièce est un fork.",
       "title": "Forked From"
+    },
+    "translations": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Translation"
+      },
+      "description": "Nom et description dans d'autres langues, par code de langue ISO 639 en minuscules (« en », « de »…). Le site affiche la traduction de sa langue si elle existe, sinon « name » et « description ».",
+      "maxProperties": 20,
+      "propertyNames": {
+        "pattern": "^[a-z]{2,3}$"
+      },
+      "title": "Translations",
+      "type": "object"
     }
   },
   "required": [

@@ -111,12 +111,14 @@ async def test_document_de_catalogue(session: AsyncSession) -> None:
                     license="MIT OR CC-BY-NC-4.0",
                     tags=["maison", "atelier"],
                     material=["PETG", "PLA"],
+                    translations={"en": {"name": "Wall hook"}},
                 ),
             ),
         ],
     )
     document = (await piece_documents(session, [piece]))[piece.id]
     assert document["name"] == "Crochet mural"
+    assert document["translations"] == {"en": {"name": "Wall hook", "description": None}}
     assert document["name_sort"] == "crochet mural"
     assert document["slug"] == "github.com/atelier/crochet"
     assert document["license"] == "MIT OR CC-BY-NC-4.0"

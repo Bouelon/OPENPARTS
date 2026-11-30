@@ -60,3 +60,24 @@ export function stripLanguagePrefix(path: string): string {
   }
   return path;
 }
+
+/** Texte d'une pièce dans une langue (traduction du manifeste). */
+export interface TranslatedText {
+  readonly name?: string | null;
+  readonly description?: string | null;
+}
+
+/** Pièce ou version avec son nom, sa description et leurs traductions (champ `translations`). */
+export interface Translatable extends TranslatedText {
+  readonly translations?: Readonly<Record<string, TranslatedText>>;
+}
+
+/** Nom de la pièce dans la langue donnée, sinon le nom d'origine. */
+export function translatedName(item: Translatable, language: Language): string | null {
+  return item.translations?.[language.code]?.name ?? item.name ?? null;
+}
+
+/** Description de la pièce dans la langue donnée, sinon la description d'origine. */
+export function translatedDescription(item: Translatable, language: Language): string | null {
+  return item.translations?.[language.code]?.description ?? item.description ?? null;
+}
