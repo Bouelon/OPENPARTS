@@ -35,6 +35,12 @@ import { LEGAL_UPDATED, LegalContact } from './contact';
           dans les journaux techniques du serveur d'entrée, pour la sécurité et le diagnostic : ces
           journaux sont de taille limitée et remplacés automatiquement au fil du temps.
         </li>
+        <li i18n="@@legal.privacy.visit.stats">
+          pour mesurer la fréquentation du site (pages vues, nombre de visiteurs) : chaque nuit, les
+          visites de la veille sont recopiées avec une adresse tronquée (dernier nombre effacé), qui
+          ne permet plus de vous identifier, et conservées 13 mois au plus. Aucun cookie, aucun
+          service tiers.
+        </li>
       </ul>
       <p i18n="@@legal.privacy.visit.legalBasis">Base légale : l'intérêt légitime de l'éditeur à assurer la sécurité du service.</p>
 
