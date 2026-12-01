@@ -1,0 +1,55 @@
+// Page « Comment ça marche » : texte long, comme les pages légales.
+:host {
+  display: block;
+}
+
+.guide {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 46rem;
+  padding-block: var(--space-7) var(--space-8);
+}
+
+.guide__lead {
+  font-size: var(--text-lg);
+}
+
+.guide__toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+
+section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+h2 {
+  margin-top: var(--space-5);
+  scroll-margin-top: var(--space-6);
+}
+
+h3 {
+  margin-top: var(--space-3);
+}
+
+ul,
+ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.guide__code {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -6,7 +6,6 @@ import { catchError, forkJoin, map, of, startWith } from 'rxjs';
 import type { PieceList, SearchOut } from '../../api/generated';
 import { Api, type Loaded, loaded } from '../../core/api';
 import { Seo } from '../../core/seo';
-import { SITE_CONFIG } from '../../core/site-config';
 import { Icon } from '../../shared/icon';
 import { PieceCard } from '../../shared/piece-card';
 import { SearchBox } from '../../shared/search-box';
@@ -29,7 +28,6 @@ const QUICK_TAGS = 8;
 })
 export class HomePage {
   private readonly api = inject(Api);
-  protected readonly config = inject(SITE_CONFIG);
 
   protected readonly data = toSignal(
     loaded(

@@ -15,6 +15,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/piece/piece').then((m) => m.PiecePage),
   },
   {
+    path: 'comment-ca-marche',
+    loadComponent: () => import('./pages/guide/guide').then((m) => m.GuidePage),
+  },
+  {
     path: 'connexion',
     loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage),
   },

@@ -234,6 +234,14 @@ Contenu et sécurité du site :
       quand la file est vide). Une copie donne 1,00, une variante du même
       dépôt 0,85 à 0,96. Test Playwright ajouté dans `e2e/fiche.spec.ts`,
       pas encore lancé (`make e2e` redémarre la pile de production).
+- [x] **Page « Comment ça marche »** (`/comment-ca-marche`, 1er décembre
+      2026) : principe, fiche d'une pièce, origine des pièces (récolte,
+      retrait sur demande), publier sa pièce (manifeste, tag, `POST
+      /pieces`), réclamer une pièce, autres façons d'aider. Liens dans
+      l'en-tête, le pied de page et l'accueil vide. Test Playwright
+      `e2e/guide.spec.ts` pas encore lancé. Le lien « Code source de la
+      plateforme » du pied de page mène au dépôt GitHub privé (404 pour
+      les visiteurs).
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la

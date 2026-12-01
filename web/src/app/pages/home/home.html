@@ -73,7 +73,7 @@
           Une pièce, c'est un dépôt git public avec un fichier OpenSCAD et un manifeste
           <code>piece.yaml</code>. Ajoutez la vôtre avec <code>POST /pieces</code>.
         </p>
-        <a [href]="config.sourceUrl + '#ajouter-une-pièce'" rel="noopener" i18n="@@home.empty.howToAdd">Comment ajouter une pièce</a>
+        <a routerLink="/comment-ca-marche" fragment="participer" i18n="@@home.empty.howToAdd">Comment ajouter une pièce</a>
       </div>
     }
   } @else if (data().state === 'error') {
