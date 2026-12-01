@@ -111,6 +111,8 @@ def file_metadata(
     """
     authors = ", ".join(author.name for author in manifest.authors)
     description = f"Source : {piece.repo_url} ({version.tag}, commit {version.commit_sha})."
+    if manifest.forked_from:
+        description += f" D'après : {manifest.forked_from}."
     if params:
         description += " Paramètres : " + ", ".join(f"{k}={v}" for k, v in params.items()) + "."
     return {

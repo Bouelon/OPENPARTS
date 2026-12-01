@@ -13,10 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tests.fakes import FakeStorage
 
 from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, JobStatus, Piece, Version
+from openparts.manifest import Manifest
 from openparts.queue import Queue
 from openparts.services.artifacts import SOURCE_PARAMETERS_HASH, parameters_hash, source_key
 from openparts_worker.archive import make_archive, sha256_of
-from openparts_worker.building import build_version
+from openparts_worker.building import build_version, file_metadata
 from openparts_worker.context import WorkerContext
 from openparts_worker.jobs import run_job
 from worker.tests.gitserver import GitServer
@@ -129,6 +130,7 @@ async def test_build_reussi(
         f"{piece.repo_url} ({version.tag}, commit {version.commit_sha})" in metadata["description"]
     )
     assert "Paramètres" not in metadata["description"]
+    assert "D'après" not in metadata["description"]  # pièce originale (pas de forked_from)
 
     artifacts = {a.kind: a for a in await session.scalars(select(Artifact))}
     assert set(artifacts) == {
@@ -378,3 +380,27 @@ async def test_variante_alteree_refusee(
     await run_build(session, context, unknown)
     assert unknown.error is not None
     assert "paramètre inconnu" in unknown.error
+
+
+def test_metadonnees_d_une_piece_derivee() -> None:
+    manifest = Manifest.model_validate(
+        {
+            "name": "Cale",
+            "version": "1.0.0",
+            "license": "CC-BY-4.0",
+            "entrypoint": "main.scad",
+            "description": "Une cale.",
+            "authors": ["Camille", "Dominique"],
+            "forked_from": "https://github.com/camille/cale",
+        }
+    )
+    piece = Piece(repo_url="https://git.example.org/openparts/cale")
+    version = Version(tag="v1.0.0", commit_sha="a" * 40)
+    metadata = file_metadata(piece, version, manifest, {"hauteur": 30})
+    assert metadata["designer"] == "Camille, Dominique"
+    assert metadata["copyright"] == "© Camille, Dominique, licence CC-BY-4.0"
+    assert metadata["description"] == (
+        "Source : https://git.example.org/openparts/cale (v1.0.0, commit " + "a" * 40 + ")."
+        " D'après : https://github.com/camille/cale. Paramètres : hauteur=30."
+        " Construit par OpenParts."
+    )
