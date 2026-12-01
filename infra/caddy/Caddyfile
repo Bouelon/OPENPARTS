@@ -1,5 +1,6 @@
 # Point d'entrée unique d'OpenParts.
 #   /api/*            → API (préfixe retiré)
+#   /robots.txt, /sitemap.xml → API (référencement)
 #   /<bucket>/*       → stockage S3 (URL signées des téléchargements, même origine)
 #   tout le reste     → site (rendu serveur Angular)
 #
@@ -29,6 +30,15 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		Cross-Origin-Opener-Policy same-origin
 		-Server
+	}
+
+	# Référencement : construits par l'API depuis la base.
+	handle /robots.txt {
+		reverse_proxy api:8000
+	}
+
+	handle /sitemap.xml {
+		reverse_proxy api:8000
 	}
 
 	handle_path /api/* {

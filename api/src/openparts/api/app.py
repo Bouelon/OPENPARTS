@@ -27,6 +27,7 @@ from openparts.api.routes import (
     manage,
     pieces,
     search,
+    seo,
     variants,
 )
 from openparts.config import Settings, get_settings
@@ -193,4 +194,5 @@ def create_app(settings: Settings | None = None, *, resources: Resources | None 
     app.include_router(auth.router)
     app.include_router(jobs.router)
     app.include_router(health.router)
+    app.include_router(seo.router)
     return app
