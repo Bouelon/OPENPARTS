@@ -223,19 +223,17 @@ Contenu et sécurité du site :
       cherché par Meilisearch. En ligne ; toutes les pièces de la récolte
       sont traduites.
 
-- [ ] **Pièces semblables** (en cours). Étape 1 faite, sur la branche
-      `similarite` : à la validation, la vignette passe dans un troisième
-      conteneur du bac à sable (`infra/sandbox/embed`, DINOv2-small en ONNX)
-      qui en tire un vecteur, rangé dans `versions.embedding` (migration
-      0005) ; `GET /pieces/{id}/similar` renvoie les plus proches (cosinus,
-      seuil 0,6) ; `openparts-admin similarite --limite N` calcule les
-      vecteurs des pièces déjà publiées. Testé sur la récolte : une copie
-      donne 1,00, une variante du même dépôt 0,85 à 0,96. Étape 2 faite : bloc
-      « Pièces semblables » sur la fiche (jusqu'à 6 cartes, masqué s'il n'y
-      en a pas), en français et en anglais, test Playwright ajouté dans
-      `e2e/fiche.spec.ts` (pas encore lancé : `make e2e` redémarre la pile
-      de production). Reste la mise en ligne : construire `sandbox-embed`,
-      migrer, redémarrer, puis `openparts-admin similarite` par lots.
+- [x] **Pièces semblables**, en ligne le 1er décembre 2026. À la
+      validation, la vignette passe dans un troisième conteneur du bac à
+      sable (`infra/sandbox/embed`, DINOv2-small en ONNX, sans réseau) qui
+      en tire un vecteur, rangé dans `versions.embedding` (migration 0005) ;
+      `GET /pieces/{id}/similar` renvoie les plus proches (cosinus, seuil
+      0,6) et la fiche affiche jusqu'à 6 cartes. Les pièces publiées avant
+      ont été rattrapées par `openparts-admin similarite --limite N`
+      (relance leur validation, ~35 s chacune : lancer par petits lots
+      quand la file est vide). Une copie donne 1,00, une variante du même
+      dépôt 0,85 à 0,96. Test Playwright ajouté dans `e2e/fiche.spec.ts`,
+      pas encore lancé (`make e2e` redémarre la pile de production).
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la
