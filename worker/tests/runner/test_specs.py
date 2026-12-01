@@ -15,6 +15,7 @@ from openparts_worker.runner.specs import (
     check_entrypoint,
     container_spec,
     embed_command,
+    metadata_options,
     openscad_command,
     openscad_value,
     slice_command,
@@ -104,6 +105,36 @@ def test_commande_openscad() -> None:
         "-D",
         'texte="a b"',
     ]
+
+
+def test_metadonnees_du_3mf() -> None:
+    command = openscad_command(
+        "a.scad", {}, {"title": "Cale « 2 » & co", "license-terms": "MIT", "designer": ""}
+    )
+    assert command == [
+        "openparts-build",
+        "/src/a.scad",
+        "-O",
+        "export-3mf/meta-data-title=Cale « 2 » & co",
+        "-O",
+        "export-3mf/meta-data-license-terms=MIT",
+    ]
+
+
+def test_metadonnees_sans_caracteres_de_controle() -> None:
+    assert metadata_options({"description": "ligne 1\nligne 2\x00\tfin"}) == [
+        "-O",
+        "export-3mf/meta-data-description=ligne 1 ligne 2 fin",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("metadata", "message"),
+    [({"rating": "5"}, "inconnue"), ({"title": "x" * 2001}, "trop longue")],
+)
+def test_metadonnees_refusees(metadata: dict[str, str], message: str) -> None:
+    with pytest.raises(SpecError, match=message):
+        metadata_options(metadata)
 
 
 @pytest.mark.parametrize("name", ["$fn", "a=b", "1x", "a b", "-o", "x" * 65])

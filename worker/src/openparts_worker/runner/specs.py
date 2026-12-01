@@ -19,9 +19,12 @@ import re
 import uuid
 from enum import StrEnum
 from pathlib import PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from openparts_worker.runner.settings import RunnerSettings
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 SANDBOX_USER = "10001:10001"
 SANDBOX_LABEL = "dev.openparts.sandbox"
@@ -31,6 +34,7 @@ SLICER_TMPFS_MB = 256
 EMBED_TMPFS_MB = 1
 
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+_CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 class Task(StrEnum):
@@ -95,7 +99,32 @@ def check_entrypoint(entrypoint: str) -> str:
     return str(PurePosixPath("/src") / path)
 
 
-def openscad_command(entrypoint: str, parameters: dict[str, Any]) -> list[str]:
+#: Métadonnées acceptées dans le 3MF (option ``export-3mf/meta-data-<nom>`` d'OpenSCAD).
+METADATA_KEYS = frozenset({"title", "designer", "description", "copyright", "license-terms"})
+MAX_METADATA_LENGTH = 2000
+
+
+def metadata_options(metadata: Mapping[str, str]) -> list[str]:
+    """Options OpenSCAD qui inscrivent titre, auteurs, licence… dans le 3MF.
+
+    Chaque valeur devient un argument distinct (aucun shell) ; les caractères de
+    contrôle sont remplacés par des espaces.
+    """
+    options: list[str] = []
+    for key, value in metadata.items():
+        if key not in METADATA_KEYS:
+            raise SpecError(f"métadonnée inconnue : {key!r}")
+        if len(value) > MAX_METADATA_LENGTH:
+            raise SpecError(f"métadonnée trop longue : {key}")
+        clean = " ".join(_CONTROL_RE.sub(" ", value).split())
+        if clean:
+            options += ["-O", f"export-3mf/meta-data-{key}={clean}"]
+    return options
+
+
+def openscad_command(
+    entrypoint: str, parameters: dict[str, Any], metadata: Mapping[str, str] | None = None
+) -> list[str]:
     """Commande du script de build dans l'image OpenSCAD."""
     if len(parameters) > MAX_PARAMETERS:
         raise SpecError("trop de paramètres")
@@ -104,7 +133,7 @@ def openscad_command(entrypoint: str, parameters: dict[str, Any]) -> list[str]:
         if not _IDENTIFIER_RE.match(name):
             raise SpecError(f"nom de paramètre invalide : {name!r}")
         command += ["-D", f"{name}={openscad_value(value)}"]
-    return command
+    return command + metadata_options(metadata or {})
 
 
 def slice_command(layer_height_mm: float, infill_percent: int, supports: Supports) -> list[str]:

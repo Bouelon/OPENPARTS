@@ -44,6 +44,8 @@ class RunRequest(BaseModel):
     task: Task
     entrypoint: str | None = Field(default=None, max_length=255)
     parameters: dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, str] = Field(default_factory=dict, max_length=10)
+    """Titre, auteurs, licence… inscrits dans le 3MF (build OpenSCAD seulement)."""
     layer_height_mm: float = 0.2
     infill_percent: int = 20
     supports: Supports = Supports.NONE
@@ -71,7 +73,7 @@ def build_command(request: RunRequest) -> list[str]:
     if request.task is Task.OPENSCAD:
         if request.entrypoint is None:
             raise SpecError("point d'entrée manquant")
-        return openscad_command(request.entrypoint, request.parameters)
+        return openscad_command(request.entrypoint, request.parameters, request.metadata)
     if request.task is Task.EMBED:
         return embed_command()
     return slice_command(request.layer_height_mm, request.infill_percent, request.supports)

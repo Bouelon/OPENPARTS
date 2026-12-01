@@ -101,6 +101,27 @@ async def restore_source(
         archive.unlink(missing_ok=True)
 
 
+def file_metadata(
+    piece: Piece, version: Version, manifest: Manifest, params: dict[str, Any] | None
+) -> dict[str, str]:
+    """Métadonnées inscrites dans le 3MF : le fichier garde son attribution hors du site.
+
+    Les licences comme CC-BY ou la GPL demandent de citer l'auteur et la licence, et
+    de pouvoir retrouver la source exacte : dépôt, tag et commit.
+    """
+    authors = ", ".join(author.name for author in manifest.authors)
+    description = f"Source : {piece.repo_url} ({version.tag}, commit {version.commit_sha})."
+    if params:
+        description += " Paramètres : " + ", ".join(f"{k}={v}" for k, v in params.items()) + "."
+    return {
+        "title": manifest.name,
+        "designer": authors,
+        "copyright": f"© {authors}, licence {manifest.license}",
+        "license-terms": manifest.license,
+        "description": description + " Construit par OpenParts.",
+    }
+
+
 async def build_version(
     session: AsyncSession, job: BuildJob, log: JobLog, context: WorkerContext
 ) -> dict[str, Any]:
@@ -130,7 +151,13 @@ async def build_version(
         log.add("OpenSCAD : lancement dans le bac à sable")
         try:
             run = await context.sandbox.run(
-                job.id, "openscad", entrypoint=manifest.entrypoint, parameters=params
+                job.id,
+                "openscad",
+                entrypoint=manifest.entrypoint,
+                parameters=params,
+                metadata=file_metadata(
+                    piece, version, manifest, params if job.parameters is not None else None
+                ),
             )
         except SandboxError as exc:
             raise JobError(f"bac à sable indisponible : {exc}") from exc

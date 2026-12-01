@@ -89,6 +89,25 @@ async def test_build_openscad(client: httpx.AsyncClient, fake: FakeClient) -> No
     assert timeout == 30
 
 
+async def test_metadonnees_transmises(client: httpx.AsyncClient, fake: FakeClient) -> None:
+    body = request(metadata={"license-terms": "MIT"})
+    response = await client.post("/v1/runs", json=body, headers=AUTH)
+    assert response.status_code == 200
+    [(spec, _, _)] = fake.runs
+    assert spec["Cmd"] == [
+        "openparts-build",
+        "/src/a.scad",
+        "-O",
+        "export-3mf/meta-data-license-terms=MIT",
+    ]
+
+
+async def test_metadonnee_inconnue_refusee(client: httpx.AsyncClient, fake: FakeClient) -> None:
+    response = await client.post("/v1/runs", json=request(metadata={"rating": "5"}), headers=AUTH)
+    assert response.status_code == 422
+    assert fake.runs == []
+
+
 async def test_tranchage(client: httpx.AsyncClient, fake: FakeClient) -> None:
     body = {
         "job_id": str(uuid.uuid4()),

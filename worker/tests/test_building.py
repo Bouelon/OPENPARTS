@@ -119,7 +119,16 @@ async def test_build_reussi(
 
     [(job_id, task, options)] = sandbox.calls
     assert (job_id, task) == (job.id, "openscad")
+    metadata = options.pop("metadata")
     assert options == {"entrypoint": "main.scad", "parameters": {"largeur": 10}}
+    # Attribution inscrite dans le 3MF : auteur, licence, source exacte.
+    assert metadata["designer"] == "Camille"
+    assert metadata["license-terms"] == "CC0-1.0"
+    assert metadata["title"] == "Cale"
+    assert (
+        f"{piece.repo_url} ({version.tag}, commit {version.commit_sha})" in metadata["description"]
+    )
+    assert "Paramètres" not in metadata["description"]
 
     artifacts = {a.kind: a for a in await session.scalars(select(Artifact))}
     assert set(artifacts) == {
@@ -312,6 +321,7 @@ async def test_build_d_une_variante(
 
     _, task, options = sandbox.calls[-1]
     assert (task, options["parameters"]) == ("openscad", {"largeur": 25})
+    assert "Paramètres : largeur=25." in options["metadata"]["description"]
     variant_files = list(
         await session.scalars(select(Artifact).where(Artifact.parameters_hash == variant_hash))
     )
