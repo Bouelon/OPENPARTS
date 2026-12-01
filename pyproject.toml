@@ -74,6 +74,16 @@ files = ["api/src", "api/tests", "api/migrations", "worker/src", "worker/tests",
 module = ["testcontainers.*", "license_expression.*"]
 ignore_missing_imports = true
 
+# Conversion du modèle de similarité : ne tourne qu'à la construction de l'image
+# infra/sandbox/embed, où torch et transformers sont installés.
+[[tool.mypy.overrides]]
+module = ["torch.*", "transformers.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["infra.sandbox.embed.export"]
+disallow_subclassing_any = false
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true

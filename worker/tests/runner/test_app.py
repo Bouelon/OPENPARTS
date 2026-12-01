@@ -100,6 +100,13 @@ async def test_tranchage(client: httpx.AsyncClient, fake: FakeClient) -> None:
     assert fake.runs[0][0]["Cmd"] == ["openparts-slice", "0.2", "15", "everywhere"]
 
 
+async def test_vecteur_de_similarite(client: httpx.AsyncClient, fake: FakeClient) -> None:
+    body = {"job_id": str(uuid.uuid4()), "task": "embed"}
+    assert (await client.post("/v1/runs", json=body, headers=AUTH)).status_code == 200
+    assert fake.runs[0][0]["Cmd"] == ["openparts-embed"]
+    assert fake.runs[0][0]["Image"] == "openparts/sandbox-embed:local"
+
+
 @pytest.mark.parametrize(
     "body",
     [

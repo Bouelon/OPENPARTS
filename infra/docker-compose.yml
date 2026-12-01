@@ -294,6 +294,7 @@ services:
       OPENPARTS_BUILDS_VOLUME: openparts-builds
       OPENPARTS_OPENSCAD_IMAGE: openparts/sandbox-openscad:local
       OPENPARTS_SLICER_IMAGE: openparts/sandbox-slicer:local
+      OPENPARTS_EMBED_IMAGE: openparts/sandbox-embed:local
       OPENPARTS_SANDBOX_RUNTIME: ${OPENPARTS_SANDBOX_RUNTIME:-}
     <<: *hardening
     networks: [default, docker-api]
@@ -308,6 +309,8 @@ services:
       sandbox-openscad:
         condition: service_completed_successfully
       sandbox-slicer:
+        condition: service_completed_successfully
+      sandbox-embed:
         condition: service_completed_successfully
     restart: unless-stopped
 
@@ -342,6 +345,14 @@ services:
     build:
       context: sandbox/slicer
     image: openparts/sandbox-slicer:local
+    network_mode: none
+    restart: "no"
+
+  # Vecteur de similarité des vignettes (DINOv2-small en ONNX), voir sandbox/embed.
+  sandbox-embed:
+    build:
+      context: sandbox/embed
+    image: openparts/sandbox-embed:local
     network_mode: none
     restart: "no"
 

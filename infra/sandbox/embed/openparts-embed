@@ -1,0 +1,60 @@
+#!/usr/bin/env -S python3 -I
+"""Vecteur de similarité d'une vignette, dans le bac à sable.
+
+    openparts-embed
+
+Lit /input/thumbnail.png (lecture seule), écrit /results/embedding.json :
+{"model": "...", "vector": [768 nombres]}. La vignette vient d'un build de code
+non fiable : elle n'est décodée qu'ici, sans réseau, avec des bornes strictes.
+"""
+
+import json
+import sys
+
+import numpy as np
+import onnxruntime
+from PIL import Image
+
+MODEL = "dinov2-small-cls-mean-v1"
+MAX_SIDE = 4096
+Image.MAX_IMAGE_PIXELS = MAX_SIDE * MAX_SIDE
+MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+
+
+def pixels(path: str) -> np.ndarray:
+    """Prétraitement de DINOv2 : petit côté à 256 (bicubique), recadrage central 224, normalisation."""
+    with Image.open(path, formats=["PNG"]) as image:
+        if max(image.size) > MAX_SIDE:
+            raise ValueError("vignette trop grande")
+        image = image.convert("RGB")
+        w, h = image.size
+        scale = 256 / min(w, h)
+        image = image.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.BICUBIC)
+        w, h = image.size
+        left, top = (w - 224) // 2, (h - 224) // 2
+        image = image.crop((left, top, left + 224, top + 224))
+        array = (np.asarray(image, dtype=np.float32) / 255.0 - MEAN) / STD
+    return array.transpose(2, 0, 1)[None]
+
+
+def main() -> int:
+    if len(sys.argv) > 1:
+        print(__doc__)
+        return 0
+    onnxruntime.disable_telemetry_events()
+    session = onnxruntime.InferenceSession(
+        "/opt/openparts/embed.onnx", providers=["CPUExecutionProvider"]
+    )
+    vector = session.run(["vector"], {"pixels": pixels("/input/thumbnail.png")})[0][0]
+    if vector.shape != (768,) or not np.all(np.isfinite(vector)):
+        print("vecteur invalide", file=sys.stderr)
+        return 1
+    with open("/results/embedding.json", "w", encoding="utf-8") as out:
+        json.dump({"model": MODEL, "vector": [round(float(x), 6) for x in vector]}, out)
+    print(f"vecteur calculé ({MODEL})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,4 +1,5 @@
-"""Commande ``openparts-admin`` : retirer une pièce du catalogue, ou la republier.
+"""Commande ``openparts-admin`` : retirer une pièce du catalogue, ou la republier ;
+calculer les vecteurs de similarité qui manquent.
 
 Supprimer son dépôt ne retire pas une pièce : sa source et ses fichiers restent
 publiés, comme le permet sa licence. Le retrait se fait ici, sur demande de
@@ -10,6 +11,12 @@ Exemples ::
 
     openparts-admin retirer github.com/atelier/cale --raison "demande de l'auteur"
     openparts-admin republier github.com/atelier/cale
+    openparts-admin similarite --limite 50
+
+``similarite`` relance la validation de la dernière version des pièces publiées
+qui n'ont pas encore de vecteur de similarité (pièces publiées avant cette
+fonction) : la validation le calcule. À lancer par lots, la file est partagée
+avec les builds des visiteurs.
 """
 
 from __future__ import annotations
@@ -20,13 +27,18 @@ import datetime as dt
 import sys
 from typing import TYPE_CHECKING
 
+import dramatiq
 from sqlalchemy import select
 
 from openparts.config import get_settings
 from openparts.db import create_engine, create_sessionmaker
-from openparts.db.models import Piece
+from openparts.db.models import Artifact, ArtifactKind, JobKind, Piece, Version
+from openparts.manifest import Manifest
+from openparts.queue import create_broker
 from openparts.search import SearchIndex
-from openparts.services.catalog import sync_search
+from openparts.services.artifacts import parameters_hash
+from openparts.services.catalog import published, semver_key, sync_search
+from openparts.services.jobs import create_job, dispatch
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -79,10 +91,66 @@ async def show_piece(session: AsyncSession, reference: str) -> Piece:
     return piece
 
 
+async def missing_embeddings(session: AsyncSession) -> list[Version]:
+    """Dernière version des pièces publiées, construite, sans vecteur de similarité."""
+    versions = await session.scalars(
+        select(Version).join(Piece, Piece.id == Version.piece_id).where(published())
+    )
+    latest: dict[object, Version] = {}
+    for version in versions:
+        current = latest.get(version.piece_id)
+        if current is None or semver_key(version) > semver_key(current):
+            latest[version.piece_id] = version
+    pending = [v for v in latest.values() if v.embedding is None]
+    if not pending:
+        return []
+    built = {
+        (version_id, params)
+        for version_id, params in (
+            await session.execute(
+                select(Artifact.version_id, Artifact.parameters_hash).where(
+                    Artifact.version_id.in_([v.id for v in pending]),
+                    Artifact.kind == ArtifactKind.STL,
+                )
+            )
+        ).all()
+    }
+    return sorted(
+        (
+            v
+            for v in pending
+            if (v.id, parameters_hash(Manifest.model_validate(v.manifest).default_parameters()))
+            in built
+        ),
+        key=lambda v: (v.created_at, v.id),
+    )
+
+
+async def queue_embeddings(
+    session: AsyncSession, broker: dramatiq.Broker, limit: int | None
+) -> int:
+    """Met en file la validation (qui calcule le vecteur) des versions qui n'en ont pas."""
+    versions = (await missing_embeddings(session))[:limit]
+    for version in versions:
+        piece = await session.get_one(Piece, version.piece_id)
+        job = await create_job(session, JobKind.VALIDATE, piece, version)
+        await dispatch(session, broker, job)
+    return len(versions)
+
+
 async def run(args: argparse.Namespace) -> str:
     """Exécute la commande et met l'index de recherche à jour."""
     settings = get_settings()
     engine = create_engine(settings)
+    if args.command == "similarite":
+        broker = create_broker(settings)
+        try:
+            async with create_sessionmaker(engine)() as session:
+                count = await queue_embeddings(session, broker, args.limite)
+                return f"{count} validation(s) mise(s) en file pour calculer le vecteur"
+        finally:
+            broker.close()
+            await engine.dispose()
     search = SearchIndex.from_settings(settings, timeout_s=30)
     try:
         async with create_sessionmaker(engine)() as session:
@@ -103,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
     """Point d'entrée."""
     parser = argparse.ArgumentParser(
         prog="openparts-admin",
-        description="Retirer une pièce du catalogue, ou la republier.",
+        description="Retirer une pièce du catalogue, ou la republier ; vecteurs de similarité.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     hide = commands.add_parser("retirer", help="retirer une pièce (demande de l'auteur, légale)")
@@ -111,6 +179,12 @@ def main(argv: list[str] | None = None) -> int:
     hide.add_argument("--raison", required=True, help="raison du retrait, conservée en base")
     show = commands.add_parser("republier", help="republier une pièce retirée")
     show.add_argument("piece", help="hôte/propriétaire/dépôt, ou URL du dépôt")
+    similar = commands.add_parser(
+        "similarite", help="calculer les vecteurs de similarité manquants (relance la validation)"
+    )
+    similar.add_argument(
+        "--limite", type=int, default=None, help="nombre maximal de pièces traitées"
+    )
     args = parser.parse_args(argv)
     try:
         print(asyncio.run(run(args)))

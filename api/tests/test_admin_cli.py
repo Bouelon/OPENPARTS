@@ -5,10 +5,13 @@ from __future__ import annotations
 import datetime as dt
 
 import pytest
+from dramatiq.brokers.stub import StubBroker
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from openparts import admin_cli
 from openparts.admin_cli import AdminError, find_piece, hide_piece, show_piece
+from openparts.db.models import BuildJob, JobKind, Version
 from tests.seed import add_piece, manifest
 
 pytestmark = pytest.mark.db
@@ -66,3 +69,31 @@ def test_ligne_de_commande(
     assert "pièce introuvable" in capsys.readouterr().err
     with pytest.raises(SystemExit):
         admin_cli.main(["retirer", "a/b/c"])  # --raison obligatoire
+
+
+async def test_vecteurs_de_similarite_manquants(session: AsyncSession) -> None:
+    sans = await add_piece(
+        session,
+        "sans",
+        [("v1.0.0", manifest("Sans", "1.0.0")), ("v2.0.0", manifest("Sans", "2.0.0"))],
+    )
+    avec = await add_piece(session, "avec", [("v1.0.0", manifest("Avec", "1.0.0"))])
+    await add_piece(session, "non-construite", [("v1.0.0", manifest("NC", "1.0.0"))], built=False)
+    retiree = await add_piece(session, "retiree", [("v1.0.0", manifest("Retirée", "1.0.0"))])
+    retiree.hidden_at = dt.datetime.now(dt.UTC)
+    version_avec = await session.scalar(select(Version).where(Version.piece_id == avec.id))
+    assert version_avec is not None
+    version_avec.embedding, version_avec.embedding_model = [1.0] + [0.0] * 767, "m"
+    await session.flush()
+
+    pending = await admin_cli.missing_embeddings(session)
+    assert [(v.piece_id, v.semver) for v in pending] == [(sans.id, "2.0.0")]
+
+    broker = StubBroker()
+    broker.declare_queue("build")
+    assert await admin_cli.queue_embeddings(session, broker, limit=None) == 1
+    job = await session.scalar(select(BuildJob).where(BuildJob.kind == JobKind.VALIDATE))
+    assert job is not None
+    assert (job.piece_id, job.parameters) == (sans.id, None)
+    assert broker.queues["build"].qsize() == 1  # message envoyé dans la file des builds
+    assert await admin_cli.queue_embeddings(session, broker, limit=0) == 0

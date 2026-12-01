@@ -19,6 +19,7 @@ from openparts.api.catalog_schemas import (
     PieceCard,
     PieceDetail,
     PieceList,
+    SimilarCard,
     SlicingOut,
     SourceOut,
     ValidationOut,
@@ -37,6 +38,7 @@ from openparts.services.catalog import (
     forks_of,
     list_pieces,
     published_piece,
+    similar_pieces,
     source_status,
     version_states,
     versions_of,
@@ -296,6 +298,30 @@ async def get_piece(request: Request, session: SessionDep, piece_id: uuid.UUID) 
     fichiers) et historique des versions."""
     piece = visible(await session.get(Piece, piece_id))
     return await piece_detail(request, session, piece)
+
+
+@router.get(
+    "/{piece_id}/similar",
+    summary="Pièces semblables",
+    response_model=list[SimilarCard],
+    responses=NOT_FOUND,
+)
+async def get_similar(
+    request: Request,
+    session: SessionDep,
+    piece_id: uuid.UUID,
+    limit: Annotated[int, Query(ge=1, le=20, description="Nombre maximal de pièces.")] = 6,
+) -> list[SimilarCard]:
+    """Pièces publiées dont la vignette ressemble le plus à celle de la pièce, de la
+    plus proche à la moins proche. Liste vide si la pièce n'a pas encore de vecteur
+    de similarité (calculé à la validation de sa dernière version)."""
+    piece = visible(await session.get(Piece, piece_id))
+    return [
+        SimilarCard.model_validate(
+            {**card(request, document).model_dump(), "score": round(score, 4)}
+        )
+        for document, score in await similar_pieces(session, piece, limit)
+    ]
 
 
 @router.get(

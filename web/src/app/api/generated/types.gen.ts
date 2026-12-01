@@ -998,6 +998,110 @@ export type SearchOut = {
 };
 
 /**
+ * SimilarCard
+ *
+ * Pièce semblable, avec la proximité de son aspect.
+ */
+export type SimilarCard = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Slug
+     *
+     * hôte/propriétaire/dépôt
+     */
+    slug: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description: string;
+    /**
+     * Translations
+     *
+     * Nom et description dans d'autres langues, par code de langue (« en »…).
+     */
+    translations?: {
+        [key: string]: Translation;
+    };
+    /**
+     * License
+     *
+     * Expression SPDX de la dernière version.
+     */
+    license: string;
+    /**
+     * License Free
+     *
+     * Faux pour une licence « pas d'usage commercial ».
+     */
+    license_free: boolean;
+    /**
+     * Tags
+     */
+    tags: Array<string>;
+    /**
+     * Materials
+     */
+    materials: Array<Material>;
+    /**
+     * Authors
+     */
+    authors: Array<string>;
+    /**
+     * Latest Version
+     *
+     * Tag git de la dernière version.
+     */
+    latest_version: string;
+    /**
+     * Versions Count
+     */
+    versions_count: number;
+    /**
+     * Validated
+     *
+     * Verdict de la validation de la dernière version (null : pas encore validée).
+     */
+    validated: boolean | null;
+    /**
+     * Print Time S
+     *
+     * Temps d'impression estimé, en secondes.
+     */
+    print_time_s: number | null;
+    /**
+     * Filament G
+     *
+     * Filament estimé, en grammes.
+     */
+    filament_g: number | null;
+    /**
+     * Size Mm
+     *
+     * Dimensions X, Y, Z en mm.
+     */
+    size_mm: Array<number> | null;
+    /**
+     * Thumbnail Url
+     *
+     * Vignette PNG (redirection vers une URL signée).
+     */
+    thumbnail_url: string | null;
+    /**
+     * Score
+     *
+     * Proximité des vignettes (cosinus de 0 à 1 ; 1 : identiques).
+     */
+    score: number;
+};
+
+/**
  * SlicingOut
  *
  * Estimation d'impression (profil générique, PLA 1,75 mm).
@@ -1851,6 +1955,53 @@ export type GetPieceResponses = {
 };
 
 export type GetPieceResponse = GetPieceResponses[keyof GetPieceResponses];
+
+export type GetSimilarData = {
+    body?: never;
+    path: {
+        /**
+         * Piece Id
+         */
+        piece_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         *
+         * Nombre maximal de pièces.
+         */
+        limit?: number;
+    };
+    url: '/pieces/{piece_id}/similar';
+};
+
+export type GetSimilarErrors = {
+    /**
+     * Introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Pièce retirée du catalogue.
+     */
+    410: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetSimilarError = GetSimilarErrors[keyof GetSimilarErrors];
+
+export type GetSimilarResponses = {
+    /**
+     * Response Get Similar
+     *
+     * Successful Response
+     */
+    200: Array<SimilarCard>;
+};
+
+export type GetSimilarResponse = GetSimilarResponses[keyof GetSimilarResponses];
 
 export type ListVersionsData = {
     body?: never;

@@ -8,6 +8,7 @@ recherche, pour que les deux présentent exactement la même chose.
 from __future__ import annotations
 
 import logging
+import math
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -233,6 +234,50 @@ async def list_pieces(
     )
     documents = await piece_documents(session, pieces)
     return [documents[p.id] for p in pieces if p.id in documents], total
+
+
+#: Score minimal (cosinus) pour proposer une pièce comme semblable.
+MIN_SIMILARITY = 0.6
+
+
+async def similar_pieces(
+    session: AsyncSession, piece: Piece, limit: int
+) -> list[tuple[dict[str, Any], float]]:
+    """Pièces publiées les plus proches de ``piece`` par l'aspect de leur vignette.
+
+    On compare les vecteurs de la dernière version qui en a un, calculés par le
+    même modèle. Renvoie les documents de catalogue et leur score, du plus proche
+    au moins proche, au plus ``limit``.
+    """
+    rows = await session.execute(
+        select(Version.piece_id, Version.semver, Version.embedding, Version.embedding_model)
+        .join(Piece, Piece.id == Version.piece_id)
+        .where(published(), Version.embedding.is_not(None))
+    )
+    latest: dict[uuid.UUID, tuple[semver.Version, list[float], str]] = {}
+    for piece_id, version, vector, model in rows.all():
+        key = semver.Version.parse(version)
+        if vector is None or model is None:
+            continue
+        if piece_id not in latest or key > latest[piece_id][0]:
+            latest[piece_id] = (key, vector, model)
+    if piece.id not in latest:
+        return []
+    _, target, model = latest.pop(piece.id)
+    scores = sorted(
+        (
+            (math.sumprod(target, vector), piece_id)
+            for piece_id, (_, vector, other) in latest.items()
+            if other == model
+        ),
+        reverse=True,
+    )
+    best = [(piece_id, score) for score, piece_id in scores[:limit] if score >= MIN_SIMILARITY]
+    if not best:
+        return []
+    pieces = await session.scalars(select(Piece).where(Piece.id.in_([p for p, _ in best])))
+    documents = await piece_documents(session, list(pieces))
+    return [(documents[p], s) for p, s in best if p in documents]
 
 
 async def sync_search(

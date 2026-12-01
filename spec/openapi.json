@@ -929,6 +929,88 @@
         }
       }
     },
+    "/pieces/{piece_id}/similar": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Pièces semblables",
+        "description": "Pièces publiées dont la vignette ressemble le plus à celle de la pièce, de la\nplus proche à la moins proche. Liste vide si la pièce n'a pas encore de vecteur\nde similarité (calculé à la validation de sa dernière version).",
+        "operationId": "get_similar",
+        "parameters": [
+          {
+            "name": "piece_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Piece Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "description": "Nombre maximal de pièces.",
+              "default": 6,
+              "title": "Limit"
+            },
+            "description": "Nombre maximal de pièces."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SimilarCard"
+                  },
+                  "title": "Response Get Similar"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Pièce retirée du catalogue.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/pieces/{piece_id}/versions": {
       "get": {
         "tags": [
@@ -3386,6 +3468,171 @@
         ],
         "title": "SearchOut",
         "description": "Résultats de recherche, avec la répartition des facettes."
+      },
+      "SimilarCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "description": "hôte/propriétaire/dépôt",
+            "examples": [
+              "github.com/atelier/cale"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "translations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Translation"
+            },
+            "type": "object",
+            "title": "Translations",
+            "description": "Nom et description dans d'autres langues, par code de langue (« en »…)."
+          },
+          "license": {
+            "type": "string",
+            "title": "License",
+            "description": "Expression SPDX de la dernière version."
+          },
+          "license_free": {
+            "type": "boolean",
+            "title": "License Free",
+            "description": "Faux pour une licence « pas d'usage commercial »."
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "materials": {
+            "items": {
+              "$ref": "#/components/schemas/Material"
+            },
+            "type": "array",
+            "title": "Materials"
+          },
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Authors"
+          },
+          "latest_version": {
+            "type": "string",
+            "title": "Latest Version",
+            "description": "Tag git de la dernière version."
+          },
+          "versions_count": {
+            "type": "integer",
+            "title": "Versions Count"
+          },
+          "validated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated",
+            "description": "Verdict de la validation de la dernière version (null : pas encore validée)."
+          },
+          "print_time_s": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Print Time S",
+            "description": "Temps d'impression estimé, en secondes."
+          },
+          "filament_g": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filament G",
+            "description": "Filament estimé, en grammes."
+          },
+          "size_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Mm",
+            "description": "Dimensions X, Y, Z en mm."
+          },
+          "thumbnail_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumbnail Url",
+            "description": "Vignette PNG (redirection vers une URL signée)."
+          },
+          "score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": -1.0,
+            "title": "Score",
+            "description": "Proximité des vignettes (cosinus de 0 à 1 ; 1 : identiques)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "license",
+          "license_free",
+          "tags",
+          "materials",
+          "authors",
+          "latest_version",
+          "versions_count",
+          "validated",
+          "print_time_s",
+          "filament_g",
+          "size_mm",
+          "thumbnail_url",
+          "score"
+        ],
+        "title": "SimilarCard",
+        "description": "Pièce semblable, avec la proximité de son aspect."
       },
       "SlicingOut": {
         "properties": {

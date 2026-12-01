@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from openparts.db.models import BuildJob, JobKind, JobStatus
+from openparts.db.models import BuildJob, JobKind, JobStatus, Version
 from openparts.services.artifacts import parameters_hash
 from openparts_worker.building import build_version
 from openparts_worker.context import WorkerContext
@@ -121,8 +121,7 @@ async def test_validation_reussie(
     assert job.result["mesh"]["watertight"] is True
     assert job.result["slicing"]["ok"] is True
     assert job.result["slicing"]["filament_g"] == 3.68
-    _, task, options = sandbox.calls[-1]
-    assert task == "slice"
+    options = next(o for _, task, o in sandbox.calls if task == "slice")
     # Réglages du manifeste, y compris un remplissage nul (à ne pas confondre avec « absent »).
     assert options == {"layer_height_mm": 0.15, "infill_percent": 0, "supports": "buildplate"}
 
@@ -132,7 +131,7 @@ async def test_reglages_par_defaut(
     session: AsyncSession, context: WorkerContext, git_server: GitServer, sandbox: FakeSandbox
 ) -> None:
     await build_then_validate(session, context, git_server, "defaut")
-    _, _, options = sandbox.calls[-1]
+    options = next(o for _, task, o in sandbox.calls if task == "slice")
     assert options == {"layer_height_mm": 0.2, "infill_percent": 20, "supports": "none"}
 
 
@@ -227,3 +226,69 @@ async def test_validation_d_une_variante(
     assert validation.status is JobStatus.SUCCEEDED, validation.log
     assert validation.result is not None
     assert validation.result["mesh"]["size_mm"] == [60.0, 10.0, 5.0]
+    # Le vecteur de similarité ne vient que du build de référence.
+    assert [task for _, task, _ in sandbox.calls].count("embed") == 0
+    assert version.embedding is None
+
+
+@pytestmark_db
+async def test_vecteur_de_similarite(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer, sandbox: FakeSandbox
+) -> None:
+    job = await build_then_validate(session, context, git_server, "similarite")
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    version = await session.get_one(Version, job.version_id)
+    assert version.embedding_model == "modele-essai"
+    assert version.embedding is not None
+    assert len(version.embedding) == 768
+    assert version.embedding[0] == 1.0
+    assert "similarité : vecteur calculé (modele-essai" in (job.log or "")
+
+
+@pytestmark_db
+@pytest.mark.parametrize(
+    ("embedding", "outcome", "message"),
+    [
+        (b'{"model": "m", "vector": [1.0]}', "ok", "résultat refusé"),
+        (b"pas du JSON", "ok", "résultat refusé"),
+        (None, "error", "similarité : le calcul du vecteur a échoué"),
+    ],
+)
+async def test_vecteur_en_echec_sans_effet_sur_la_validation(
+    session: AsyncSession,
+    context: WorkerContext,
+    git_server: GitServer,
+    sandbox: FakeSandbox,
+    embedding: bytes | None,
+    outcome: str,
+    message: str,
+) -> None:
+    if embedding is not None:
+        sandbox.embedding = embedding
+    _, _, build = await setup_version(session, context, "vecteur-refuse")
+    await run_build(session, context, build)
+    validation = await session.scalar(select(BuildJob).where(BuildJob.kind == JobKind.VALIDATE))
+    assert validation is not None
+    original = sandbox.run
+
+    async def run(job_id: object, task: str, **options: object):  # type: ignore[no-untyped-def]
+        if task == "embed" and outcome != "ok":
+            sandbox.outcome = outcome
+        try:
+            return await original(job_id, task, **options)  # type: ignore[arg-type]
+        finally:
+            sandbox.outcome = "ok"
+
+    sandbox.run = run  # type: ignore[method-assign]
+    await run_job(
+        session,
+        str(validation.id),
+        JobKind.VALIDATE,
+        lambda s, j, log: validate_version(s, j, log, context),
+    )
+    assert validation.status is JobStatus.SUCCEEDED, validation.log
+    assert validation.result is not None
+    assert validation.result["passed"] is True
+    assert message in (validation.log or "")
+    version = await session.get_one(Version, validation.version_id)
+    assert version.embedding is None

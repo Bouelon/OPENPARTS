@@ -28,6 +28,7 @@ SANDBOX_LABEL = "dev.openparts.sandbox"
 MAX_PARAMETERS = 100
 MAX_STRING_LENGTH = 1000
 SLICER_TMPFS_MB = 256
+EMBED_TMPFS_MB = 1
 
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
@@ -37,6 +38,7 @@ class Task(StrEnum):
 
     OPENSCAD = "openscad"
     SLICE = "slice"
+    EMBED = "embed"
 
 
 class Supports(StrEnum):
@@ -114,6 +116,11 @@ def slice_command(layer_height_mm: float, infill_percent: int, supports: Support
     return ["openparts-slice", f"{layer_height_mm:g}", str(infill_percent), supports.value]
 
 
+def embed_command() -> list[str]:
+    """Commande du calcul du vecteur de similarité (sans argument : la vignette est en /input)."""
+    return ["openparts-embed"]
+
+
 def _volume(
     settings: RunnerSettings, subpath: str, target: str, *, read_only: bool
 ) -> dict[str, Any]:
@@ -139,12 +146,12 @@ def container_spec(
         ]
         out_mb = settings.artifact_max_size_mb
     else:
-        image = settings.slicer_image
+        image = settings.slicer_image if task is Task.SLICE else settings.embed_image
         mounts = [
             _volume(settings, f"{job}/in", "/input", read_only=True),
             _volume(settings, f"{job}/out", "/results", read_only=False),
         ]
-        out_mb = SLICER_TMPFS_MB
+        out_mb = SLICER_TMPFS_MB if task is Task.SLICE else EMBED_TMPFS_MB
 
     memory = settings.build_memory_mb * 1024 * 1024
     host_config: dict[str, Any] = {

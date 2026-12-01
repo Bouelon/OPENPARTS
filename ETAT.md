@@ -223,6 +223,16 @@ Contenu et sécurité du site :
       cherché par Meilisearch. En ligne ; toutes les pièces de la récolte
       sont traduites.
 
+- [ ] **Pièces semblables** (en cours). Étape 1 faite, sur la branche
+      `similarite` : à la validation, la vignette passe dans un troisième
+      conteneur du bac à sable (`infra/sandbox/embed`, DINOv2-small en ONNX)
+      qui en tire un vecteur, rangé dans `versions.embedding` (migration
+      0005) ; `GET /pieces/{id}/similar` renvoie les plus proches (cosinus,
+      seuil 0,6) ; `openparts-admin similarite --limite N` calcule les
+      vecteurs des pièces déjà publiées. Testé sur la récolte : une copie
+      donne 1,00, une variante du même dépôt 0,85 à 0,96. Reste l'étape 2 :
+      le bloc « Pièces semblables » sur la fiche du site, puis la mise en
+      ligne (construire `sandbox-embed`, migrer, lancer le rattrapage).
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la

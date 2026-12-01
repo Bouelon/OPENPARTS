@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -37,6 +38,13 @@ def open_stl() -> bytes:
     return buffer.getvalue()
 
 
+def unit_embedding(axis: int = 0, model: str = "modele-essai") -> bytes:
+    """``embedding.json`` valide : vecteur unitaire de 768 nombres selon ``axis``."""
+    vector = [0.0] * 768
+    vector[axis] = 1.0
+    return json.dumps({"model": model, "vector": vector}).encode()
+
+
 @dataclass
 class FakeSandbox:
     """Runner simulé : écrit les fichiers attendus dans le dossier du job."""
@@ -44,6 +52,7 @@ class FakeSandbox:
     builds_dir: Path
     outcome: str = "ok"  # ok | timeout | oom | error | missing
     stl: bytes = field(default_factory=box_stl)
+    embedding: bytes = field(default_factory=unit_embedding)
     calls: list[tuple[uuid.UUID, str, dict[str, Any]]] = field(default_factory=list)
 
     async def run(self, job_id: uuid.UUID, task: str, **options: Any) -> SandboxResult:
@@ -55,6 +64,9 @@ class FakeSandbox:
                 (out / "piece.stl").write_bytes(self.stl)
                 (out / "piece.3mf").write_bytes(b"PK\x03\x04 3mf")
                 (out / "thumbnail.png").write_bytes(b"\x89PNG vignette")
+            elif task == "embed":
+                assert (self.builds_dir / str(job_id) / "in" / "thumbnail.png").is_file()
+                (out / "embedding.json").write_bytes(self.embedding)
             else:
                 assert (self.builds_dir / str(job_id) / "in" / "piece.stl").is_file()
                 (out / "slice-stats.txt").write_text(STATS)

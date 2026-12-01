@@ -21,6 +21,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
+    REAL,
     BigInteger,
     CheckConstraint,
     Enum,
@@ -219,6 +220,10 @@ class Version(UuidPrimaryKey, Base):
     )
     upstream_changed_at: Mapped[dt.datetime | None]
     """Date du dernier changement de ``upstream``."""
+    embedding: Mapped[list[float] | None] = mapped_column(ARRAY(REAL))
+    """Vecteur de similarité de la vignette du build de référence (norme 1)."""
+    embedding_model: Mapped[str | None] = mapped_column(String(64))
+    """Modèle qui a calculé ``embedding`` : on ne compare que des vecteurs du même modèle."""
 
     piece: Mapped[Piece] = relationship(back_populates="versions")
     artifacts: Mapped[list[Artifact]] = relationship(

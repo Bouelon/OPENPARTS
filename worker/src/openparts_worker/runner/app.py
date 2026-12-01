@@ -27,6 +27,7 @@ from openparts_worker.runner.specs import (
     Supports,
     Task,
     container_spec,
+    embed_command,
     openscad_command,
     slice_command,
 )
@@ -71,6 +72,8 @@ def build_command(request: RunRequest) -> list[str]:
         if request.entrypoint is None:
             raise SpecError("point d'entrée manquant")
         return openscad_command(request.entrypoint, request.parameters)
+    if request.task is Task.EMBED:
+        return embed_command()
     return slice_command(request.layer_height_mm, request.infill_percent, request.supports)
 
 

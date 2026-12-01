@@ -44,6 +44,14 @@ class PieceCard(_Out):
     thumbnail_url: str | None = Field(description="Vignette PNG (redirection vers une URL signée).")
 
 
+class SimilarCard(PieceCard):
+    """Pièce semblable, avec la proximité de son aspect."""
+
+    score: float = Field(
+        description="Proximité des vignettes (cosinus de 0 à 1 ; 1 : identiques).", ge=-1, le=1
+    )
+
+
 class PieceList(_Out):
     """Page de pièces."""
 

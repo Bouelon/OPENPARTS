@@ -28,6 +28,7 @@ from openparts.services.artifacts import parameters_hash
 from openparts_worker.building import checked_output, job_dir, prepare_dirs
 from openparts_worker.jobs import JobError, JobLog
 from openparts_worker.sandbox import SandboxError
+from openparts_worker.similarity import compute_embedding
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -192,6 +193,9 @@ async def validate_version(
         else:
             slicing = {"ok": False, "error": run.explain("PrusaSlicer"), "settings": options}
             issues.append(f"tranchage impossible : {run.explain('PrusaSlicer')}")
+        await compute_embedding(
+            session, job, version, params_hash=params_hash, root=root, log=log, context=context
+        )
     finally:
         shutil.rmtree(root, ignore_errors=True)
 

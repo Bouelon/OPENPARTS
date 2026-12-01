@@ -14,6 +14,7 @@ from openparts_worker.runner.specs import (
     Task,
     check_entrypoint,
     container_spec,
+    embed_command,
     openscad_command,
     openscad_value,
     slice_command,
@@ -122,6 +123,15 @@ def test_points_d_entree_refuses(entrypoint: str) -> None:
 
 def test_un_point_d_entree_ne_peut_pas_ressembler_a_une_option() -> None:
     assert check_entrypoint("-o.scad") == "/src/-o.scad"
+
+
+def test_calcul_du_vecteur_de_similarite() -> None:
+    assert embed_command() == ["openparts-embed"]
+    spec = container_spec(settings(embed_image="registre/embed@sha256:abc"), JOB, Task.EMBED, ["x"])
+    assert spec["Image"] == "registre/embed@sha256:abc"
+    # Le résultat ne pèse que quelques kilo-octets : petit tmpfs.
+    assert "size=1m" in spec["HostConfig"]["Tmpfs"]["/out"]
+    assert container_spec(settings(), JOB, Task.SLICE, ["x"])["Image"] == settings().slicer_image
 
 
 def test_commande_de_tranchage() -> None:

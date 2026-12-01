@@ -49,6 +49,7 @@ depuis le dépôt git et le manifeste.
 | `socket-proxy` | Filtre l'API Docker : conteneurs uniquement | `linuxserver/socket-proxy:3.4.7` |
 | `sandbox-openscad` | Image du conteneur de build (construite, puis arrêtée) | `infra/sandbox/openscad` |
 | `sandbox-slicer` | Image du conteneur de tranchage (construite, puis arrêtée) | `infra/sandbox/slicer` |
+| `sandbox-embed` | Image du calcul du vecteur de similarité (construite, puis arrêtée) | `infra/sandbox/embed` |
 | `migrate` | Applique les migrations Alembic, puis s'arrête | image `api` |
 | `postgres` | Pièces, versions, jobs, fichiers produits | `postgres:18` |
 | `valkey` | File de tâches Dramatiq (protocole Redis) | `valkey/valkey:9.1` |
@@ -572,6 +573,16 @@ La configuration refuse de démarrer s'ils sont définis en production.
   sans écran. Le profil `infra/sandbox/slicer/printer.ini` décrit une
   imprimante générique (plateau 250 × 210 × 220 mm, buse 0,4 mm, PLA
   1,75 mm) : les estimations sont indicatives.
+- **Pièces semblables** : à la validation du build de référence, la vignette
+  passe dans un troisième conteneur du bac à sable (`infra/sandbox/embed`),
+  qui en tire un vecteur de 768 nombres avec DINOv2-small (poids officiels de
+  Meta, Apache-2.0, révision figée), converti en ONNX à la construction de
+  l'image : l'image finale n'a ni torch ni réseau. La vignette vient d'un
+  build de code non fiable : elle n'est décodée que dans le bac à sable. Le
+  vecteur est rangé dans `versions.embedding` ; `GET /pieces/{id}/similar`
+  compare la pièce aux autres (cosinus, seuil 0,6). Les vecteurs ne se
+  comparent qu'entre eux d'un même modèle (`versions.embedding_model`). Un
+  échec du calcul est noté au journal sans faire échouer la validation.
 - **git** : dulwich plutôt que la ligne de commande git. Aucun paquet
   système n'est nécessaire, et la surface d'attaque est bien plus réduite
   (pas de hooks, d'aides de protocole ni de configuration système).
@@ -599,6 +610,9 @@ La configuration refuse de démarrer s'ils sont définis en production.
       build:
         secrets: [extra_ca]
     sandbox-slicer:
+      build:
+        secrets: [extra_ca]
+    sandbox-embed:
       build:
         secrets: [extra_ca]
     git-examples:

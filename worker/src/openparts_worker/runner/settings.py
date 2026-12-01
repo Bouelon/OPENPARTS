@@ -20,6 +20,7 @@ class RunnerSettings(BaseSettings):
     builds_volume: str = "openparts-builds"
     openscad_image: str = "openparts/sandbox-openscad:local"
     slicer_image: str = "openparts/sandbox-slicer:local"
+    embed_image: str = "openparts/sandbox-embed:local"
     sandbox_runtime: str | None = None
     """Runtime OCI des conteneurs de build, par exemple « runsc » (gVisor) en production."""
 
