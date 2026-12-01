@@ -230,9 +230,12 @@ Contenu et sécurité du site :
       0005) ; `GET /pieces/{id}/similar` renvoie les plus proches (cosinus,
       seuil 0,6) ; `openparts-admin similarite --limite N` calcule les
       vecteurs des pièces déjà publiées. Testé sur la récolte : une copie
-      donne 1,00, une variante du même dépôt 0,85 à 0,96. Reste l'étape 2 :
-      le bloc « Pièces semblables » sur la fiche du site, puis la mise en
-      ligne (construire `sandbox-embed`, migrer, lancer le rattrapage).
+      donne 1,00, une variante du même dépôt 0,85 à 0,96. Étape 2 faite : bloc
+      « Pièces semblables » sur la fiche (jusqu'à 6 cartes, masqué s'il n'y
+      en a pas), en français et en anglais, test Playwright ajouté dans
+      `e2e/fiche.spec.ts` (pas encore lancé : `make e2e` redémarre la pile
+      de production). Reste la mise en ligne : construire `sandbox-embed`,
+      migrer, redémarrer, puis `openparts-admin similarite` par lots.
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la

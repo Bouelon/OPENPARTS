@@ -7,7 +7,7 @@ import {
   effect,
   inject,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, switchMap, throwError } from 'rxjs';
 
@@ -15,6 +15,7 @@ import type {
   FileOut,
   Parameter,
   PieceDetail,
+  SimilarCard,
   Supports,
   VersionDetail,
 } from '../../api/generated';
@@ -32,6 +33,7 @@ import { languageOf, translatedDescription, translatedName } from '../../core/i1
 import { Seo } from '../../core/seo';
 import { upstreamBadge } from '../../core/upstream';
 import { Icon } from '../../shared/icon';
+import { PieceCard } from '../../shared/piece-card';
 import { ValidationBadge } from '../../shared/validation-badge';
 import { Customizer } from './customizer';
 import { ManagePanel } from './manage-panel';
@@ -64,7 +66,7 @@ const SPDX_ID = /^[A-Za-z0-9.+-]+$/;
 
 @Component({
   selector: 'op-piece',
-  imports: [RouterLink, Icon, ValidationBadge, SlicerMenu, Viewer, ManagePanel, Customizer],
+  imports: [RouterLink, Icon, ValidationBadge, SlicerMenu, Viewer, ManagePanel, Customizer, PieceCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './piece.html',
   styleUrl: './piece.scss',
@@ -106,6 +108,16 @@ export class PiecePage {
   });
 
   protected readonly version = computed(() => this.view()?.version ?? null);
+
+  /** Pièces qui ressemblent à celle-ci (aspect de la vignette) ; vide en cas d'erreur. */
+  protected readonly similar = toSignal(
+    toObservable(computed(() => this.view()?.piece.id ?? null)).pipe(
+      switchMap((id) =>
+        id ? this.api.similar(id).pipe(catchError(() => of<SimilarCard[]>([]))) : of<SimilarCard[]>([]),
+      ),
+    ),
+    { initialValue: [] as SimilarCard[] },
+  );
   /** Nom et description dans la langue du site (traduction du manifeste s'il y en a une). */
   protected readonly title = computed(() => {
     const view = this.view();

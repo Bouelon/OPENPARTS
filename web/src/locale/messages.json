@@ -244,6 +244,8 @@
     "piece.license.forked-from-url": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Dérivée de {$START_LINK}{$INTERPOLATION}{$CLOSE_LINK}",
     "piece.forks.title": "Dérivées",
     "piece.forks.intro": "Pièces du catalogue qui partent de celle-ci.",
+    "piece.similar.title": "Pièces semblables",
+    "piece.similar.intro": "Pièces du catalogue qui ressemblent à celle-ci.",
     "piece.pending.text": " Cette pièce n'a pas encore de version publiée. Elle apparaîtra dès qu'un tag de version (par exemple {$START_TAG_CODE}v1.0.0{$CLOSE_TAG_CODE}) aura été indexé. ",
     "piece.pending.see-repo": "Voir le dépôt",
     "piece.error.not-found-title": "Pièce introuvable",

@@ -330,6 +330,18 @@
             </ul>
           </section>
         }
+
+        @if (similar().length) {
+          <section class="section" aria-labelledby="titre-semblables">
+            <h2 id="titre-semblables" i18n="@@piece.similar.title">Pièces semblables</h2>
+            <p class="muted small" i18n="@@piece.similar.intro">Pièces du catalogue qui ressemblent à celle-ci.</p>
+            <ul class="grid">
+              @for (other of similar(); track other.id) {
+                <li><op-piece-card [piece]="other" /></li>
+              }
+            </ul>
+          </section>
+        }
       </div>
     } @else {
       <div class="piece__pending">

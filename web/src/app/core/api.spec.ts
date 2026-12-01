@@ -56,6 +56,14 @@ describe('client de l’API', () => {
     expect(await again).toEqual({ id: 'y' });
   });
 
+  it('demande les pièces semblables d’une pièce', async () => {
+    const { api, http } = setup('browser');
+    const result = firstValueFrom(api.similar('p 1', 4));
+    http.expectOne('/api/pieces/p%201/similar?limit=4').flush([{ id: 'q', score: 0.9 }]);
+    expect(await result).toEqual([{ id: 'q', score: 0.9 }]);
+    http.verify();
+  });
+
   it('rend les erreurs lisibles', async () => {
     const { api, http } = setup('browser');
     const result = firstValueFrom(loaded(api.version('p', 'v9')));

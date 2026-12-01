@@ -13,6 +13,7 @@ import type {
   PieceDetail,
   PieceList,
   SearchOut,
+  SimilarCard,
   VersionDetail,
 } from '../api/generated';
 import { API_BASE_URL, trimSlash } from './site-config';
@@ -86,6 +87,11 @@ export class Api {
   pieceBySlug(host: string, owner: string, repo: string): Observable<PieceDetail> {
     const path = [host, owner, repo].map(encodeURIComponent).join('/');
     return this.get<PieceDetail>(`/pieces/by-slug/${path}`);
+  }
+
+  /** Pièces dont la vignette ressemble le plus à celle de la pièce (liste vide sans vecteur). */
+  similar(pieceId: string, limit = 6): Observable<SimilarCard[]> {
+    return this.get<SimilarCard[]>(`/pieces/${encodeURIComponent(pieceId)}/similar`, { limit });
   }
 
   version(pieceId: string, tag: string): Observable<VersionDetail> {

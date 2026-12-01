@@ -63,6 +63,18 @@ test.describe('fiche d’une pièce', () => {
     await expect(items.first()).toBeHidden();
   });
 
+  test('pièces semblables : bloc affiché seulement s’il y en a', async ({ page, request }) => {
+    const piece = await (await request.get('/api/pieces/by-slug/git-examples/openparts/crochet-mural')).json();
+    const response = await request.get(`/api/pieces/${piece.id}/similar`);
+    expect(response.status()).toBe(200);
+    const similar = (await response.json()) as { slug: string; score: number }[];
+    for (const item of similar) expect(item.score).toBeGreaterThanOrEqual(0.6);
+    await page.goto(CROCHET);
+    const section = page.getByRole('region', { name: 'Pièces semblables' });
+    await expect(section).toHaveCount(similar.length ? 1 : 0);
+    if (similar.length) await expect(section.locator('.card')).toHaveCount(similar.length);
+  });
+
   test('historique des versions', async ({ page }) => {
     await page.goto(CALE);
     const versions = page.getByRole('region', { name: 'Versions' }).getByRole('listitem');

@@ -244,6 +244,8 @@
     "piece.license.forked-from-url": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Derived from {$START_LINK}{$INTERPOLATION}{$CLOSE_LINK}",
     "piece.forks.title": "Derivatives",
     "piece.forks.intro": "Parts in the catalogue that build on this one.",
+    "piece.similar.title": "Similar parts",
+    "piece.similar.intro": "Parts in the catalogue that look like this one.",
     "piece.pending.text": " This part has no published version yet. It will appear as soon as a version tag (for example {$START_TAG_CODE}v1.0.0{$CLOSE_TAG_CODE}) has been indexed. ",
     "piece.pending.see-repo": "See the repository",
     "piece.error.not-found-title": "Part not found",
