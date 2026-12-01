@@ -1,25 +1,57 @@
 # OpenParts
 
-Catalogue open source de pièces imprimables en 3D, pensé comme un « GitHub de
-l'impression 3D » (nom provisoire).
+**Catalogue libre de pièces imprimables en 3D, où chaque pièce est du code
+OpenSCAD.** Réglez les mesures dans le navigateur : la plateforme construit le
+STL ou le 3MF dans un bac à sable et le vérifie avec un vrai trancheur.
+
+**An open catalogue of 3D-printable parts where every part is OpenSCAD
+source.** Set the measurements in your browser: the platform builds the STL or
+3MF in a sandbox and checks it with a real slicer.
+
+- Site : <https://openparts.nexiondev.com> (≈ 600 pièces / parts)
+- Comment ça marche, publier une pièce : <https://openparts.nexiondev.com/comment-ca-marche>
+- How it works, publish a part: <https://openparts.nexiondev.com/en/comment-ca-marche>
+- Licence / license: AGPL-3.0
+
+## In English, briefly
+
+A part is a public git repository, on any forge (GitHub, GitLab, Codeberg,
+Forgejo…), holding an OpenSCAD file and a small `piece.yaml` manifest that
+describes its parameters. Each git tag becomes an immutable version: its source
+is archived, the part is built in a sandbox (OpenSCAD under gVisor, no
+network), then sliced with PrusaSlicer to check the mesh and estimate print
+time and filament. On the part's page, anyone can change the parameters and
+download a part built for their values, or open it in PrusaSlicer, OrcaSlicer
+or Bambu Studio. No account, no ads, no tracking.
+
+**Contributing.** Publishing parts is the most useful contribution: see
+[Ajouter une pièce](#ajouter-une-pièce) below (the manifest example is
+readable without French) or the page above. For the platform itself
+(FastAPI, PostgreSQL, Dramatiq, Meilisearch, Angular SSR, Docker Compose),
+issues and pull requests are welcome, in English or French; start with
+[docs/contributing.md](docs/contributing.md) and
+[docs/architecture.md](docs/architecture.md). The project documentation and
+code comments are written in French.
+
+## En français
 
 Une pièce est un dépôt git public qui contient du code OpenSCAD et un
-manifeste `piece.yaml`. La plateforme indexe ces dépôts, compile les pièces,
-valide les fichiers produits et les expose dans un site de consultation.
+manifeste `piece.yaml`. La plateforme indexe ces dépôts, archive la source de
+chaque tag, construit la pièce dans un bac à sable, la valide (maillage,
+dimensions, tranchage) et la publie sur le site, avec visionneuse 3D,
+personnalisation des paramètres, téléchargements et ouverture dans le
+trancheur. Une pièce reste disponible si son dépôt disparaît ; les auteurs se
+connectent avec leur compte de forge pour gérer leurs pièces, et les dérivées
+sont reliées à leur origine.
 
 **La source paramétrique est la vérité** : les fichiers STL et 3MF ne sont
 qu'un cache, régénérable à tout moment.
 
-> **État : MVP terminé (phase 5).** Une URL de dépôt suffit, sur n'importe
-> quelle forge publique : la plateforme indexe chaque tag, archive sa source,
-> construit la pièce dans un bac à sable, la valide et la publie sur le site,
-> avec visionneuse 3D, téléchargements et ouverture dans le trancheur. Les
-> nouveaux tags arrivent par webhook ou par vérification périodique, une
-> pièce reste disponible si son dépôt disparaît, les auteurs se connectent
-> avec leur compte de forge pour gérer leurs pièces, et les dérivées sont
-> reliées à leur origine. Suite : [la feuille de route](docs/roadmap.md).
-
-Où en est le projet, ce qui reste à faire : [ETAT.md](ETAT.md).
+Pour contribuer : publier des pièces (voir [Ajouter une pièce](#ajouter-une-pièce)),
+signaler un problème ou proposer une amélioration dans les issues, ou envoyer
+une pull request ([guide du contributeur](docs/contributing.md)). Feuille de
+route : [docs/roadmap.md](docs/roadmap.md) ; état détaillé du projet :
+[ETAT.md](ETAT.md).
 
 ## Installation
 
