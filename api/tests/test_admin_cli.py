@@ -91,9 +91,11 @@ async def test_vecteurs_de_similarite_manquants(session: AsyncSession) -> None:
 
     broker = StubBroker()
     broker.declare_queue("build")
+    avant = set(await session.scalars(select(BuildJob.id)))  # jobs créés par le jeu d'essai
     assert await admin_cli.queue_embeddings(session, broker, limit=None) == 1
-    job = await session.scalar(select(BuildJob).where(BuildJob.kind == JobKind.VALIDATE))
-    assert job is not None
-    assert (job.piece_id, job.parameters) == (sans.id, None)
+    nouveaux = (await session.scalars(select(BuildJob).where(BuildJob.id.not_in(avant)))).all()
+    assert [(j.kind, j.piece_id, j.parameters) for j in nouveaux] == [
+        (JobKind.VALIDATE, sans.id, None)
+    ]
     assert broker.queues["build"].qsize() == 1  # message envoyé dans la file des builds
     assert await admin_cli.queue_embeddings(session, broker, limit=0) == 0
