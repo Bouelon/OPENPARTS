@@ -235,7 +235,8 @@ Contenu et sécurité du site :
       dépôt 0,85 à 0,96. Test Playwright ajouté dans `e2e/fiche.spec.ts`,
       pas encore lancé (`make e2e` redémarre la pile de production).
 - [x] **Page « Comment ça marche »** (`/comment-ca-marche`, 1er décembre
-      2026) : principe, fiche d'une pièce, origine des pièces (récolte,
+      2026) : pourquoi OpenParts (problème, solution, comparaison avec
+      Thingiverse, Printables, MakerWorld…, pourquoi participer), principe, fiche d'une pièce, origine des pièces (récolte,
       retrait sur demande), publier sa pièce (manifeste, tag, `POST
       /pieces`), réclamer une pièce, autres façons d'aider. Liens dans
       l'en-tête, le pied de page et l'accueil vide. Test Playwright

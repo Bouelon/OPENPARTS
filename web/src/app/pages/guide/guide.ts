@@ -37,11 +37,132 @@ parameters:
         prêt à imprimer, construit et vérifié par le site.
       </p>
       <nav class="guide__toc" aria-label="Sommaire" i18n-aria-label="@@guide.toc.label">
+        <a href="#pourquoi" i18n="@@guide.toc.why">Pourquoi OpenParts</a>
         <a href="#principe" i18n="@@guide.toc.principle">Le principe</a>
         <a href="#fiche" i18n="@@guide.toc.page">Sur la fiche d'une pièce</a>
         <a href="#origine" i18n="@@guide.toc.origin">D'où viennent les pièces</a>
         <a href="#participer" i18n="@@guide.toc.contribute">Participer</a>
       </nav>
+
+      <section aria-labelledby="pourquoi">
+        <h2 id="pourquoi" i18n="@@guide.why.heading">Pourquoi OpenParts</h2>
+
+        <h3 i18n="@@guide.why.problem.heading">Le problème</h3>
+        <p i18n="@@guide.why.problem.files">
+          Les bibliothèques de modèles 3D en ligne partagent surtout des fichiers figés : un STL,
+          aux dimensions choisies par son auteur. Il faut un support pour une étagère de 18 mm au
+          lieu de 20, une boîte un peu plus haute, un adaptateur pour un autre diamètre de tuyau ?
+          On cherche une variante, ou on redessine la pièce.
+        </p>
+        <p i18n="@@guide.why.problem.trust">
+          On ne sait pas non plus, avant d'imprimer, si un fichier est sain : maillage troué, pièce
+          trop grande pour le plateau, temps d'impression inconnu. Et ces fichiers vivent sur des
+          plateformes privées, sous leurs conditions : un compte supprimé, un changement de
+          politique ou une fermeture, et des milliers de pièces disparaissent.
+        </p>
+
+        <h3 i18n="@@guide.why.solution.heading">Ce que propose OpenParts</h3>
+        <ul>
+          <li i18n="@@guide.why.solution.source">
+            <strong>La source plutôt que le fichier.</strong> Chaque pièce est un programme
+            OpenSCAD dont les mesures sont des paramètres : vous les réglez, le site construit la
+            pièce qui vous convient.
+          </li>
+          <li i18n="@@guide.why.solution.checked">
+            <strong>Des pièces vérifiées.</strong> Chaque version est construite dans un bac à
+            sable puis tranchée avec un vrai logiciel : vous voyez ses dimensions, son temps
+            d'impression et son filament avant de lancer quoi que ce soit.
+          </li>
+          <li i18n="@@guide.why.solution.durable">
+            <strong>Des pièces qui durent.</strong> La pièce reste dans le dépôt de son auteur, sur
+            la forge de son choix ; chaque version est un tag qui ne change plus, et sa source est
+            archivée ici.
+          </li>
+          <li i18n="@@guide.why.solution.free">
+            <strong>Ouvert de bout en bout.</strong> Chaque licence permet de modifier et de partager
+            la pièce ; logiciel du site libre (AGPL-3.0), ni publicité ni traceur, aucun compte pour
+            télécharger.
+          </li>
+        </ul>
+
+        <h3 i18n="@@guide.why.compare.heading">Ce qui change par rapport aux autres bibliothèques</h3>
+        <p i18n="@@guide.why.compare.intro">
+          Thingiverse, Printables, MakerWorld, Cults3D ou MyMiniFactory rassemblent des millions de
+          modèles et de vraies communautés ; OpenParts ne les remplace pas. Il fait un autre choix,
+          réservé aux pièces décrites par leur code :
+        </p>
+        <div class="guide__table" tabindex="0" role="region" aria-label="Tableau de comparaison" i18n-aria-label="@@guide.why.compare.region">
+          <table>
+            <caption class="visually-hidden" i18n="@@guide.why.compare.caption">Comparaison entre les bibliothèques de modèles habituelles et OpenParts</caption>
+            <thead>
+              <tr>
+                <th scope="col"><span class="visually-hidden" i18n="@@guide.why.compare.aspect">Aspect</span></th>
+                <th scope="col" i18n="@@guide.why.compare.others">Bibliothèques habituelles</th>
+                <th scope="col">OpenParts</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" i18n="@@guide.why.compare.shared.label">Ce qui est partagé</th>
+                <td i18n="@@guide.why.compare.shared.others">surtout des fichiers STL ou 3MF, aux dimensions fixes</td>
+                <td i18n="@@guide.why.compare.shared.us">le code source OpenSCAD, toujours paramétrable</td>
+              </tr>
+              <tr>
+                <th scope="row" i18n="@@guide.why.compare.custom.label">Personnalisation</th>
+                <td i18n="@@guide.why.compare.custom.others">pour certains modèles seulement, quand l'auteur l'a prévue</td>
+                <td i18n="@@guide.why.compare.custom.us">pour chaque pièce, dans le navigateur</td>
+              </tr>
+              <tr>
+                <th scope="row" i18n="@@guide.why.compare.check.label">Vérification</th>
+                <td i18n="@@guide.why.compare.check.others">commentaires et photos d'impression des membres</td>
+                <td i18n="@@guide.why.compare.check.us">construction et tranchage automatiques de chaque version</td>
+              </tr>
+              <tr>
+                <th scope="row" i18n="@@guide.why.compare.versions.label">Versions</th>
+                <td i18n="@@guide.why.compare.versions.others">un fichier remplace le précédent</td>
+                <td i18n="@@guide.why.compare.versions.us">tags git immuables, source de chaque version archivée</td>
+              </tr>
+              <tr>
+                <th scope="row" i18n="@@guide.why.compare.home.label">Où vit la pièce</th>
+                <td i18n="@@guide.why.compare.home.others">sur les serveurs de la plateforme, sous ses conditions</td>
+                <td i18n="@@guide.why.compare.home.us">dans le dépôt git de l'auteur, sur la forge de son choix</td>
+              </tr>
+              <tr>
+                <th scope="row" i18n="@@guide.why.compare.license.label">Licences</th>
+                <td i18n="@@guide.why.compare.license.others">libres, restrictives ou payantes</td>
+                <td i18n="@@guide.why.compare.license.us">modification et partage toujours permis ; usage non commercial signalé</td>
+              </tr>
+              <tr>
+                <th scope="row" i18n="@@guide.why.compare.platform.label">Plateforme</th>
+                <td i18n="@@guide.why.compare.platform.others">logiciel privé, souvent lié à un fabricant d'imprimantes ou à une boutique</td>
+                <td i18n="@@guide.why.compare.platform.us">logiciel libre, sans publicité ni traceur</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="muted" i18n="@@guide.why.compare.limits">
+          En contrepartie, le catalogue est plus petit et ne contient que des pièces conçues avec
+          OpenSCAD : des objets techniques et utilitaires plutôt que des figurines ou des
+          sculptures.
+        </p>
+
+        <h3 i18n="@@guide.why.join.heading">Pourquoi participer</h3>
+        <ul>
+          <li i18n="@@guide.why.join.authors">
+            <strong>Si vous concevez des pièces</strong> : publiée ici, votre pièce sert à tous ceux
+            qui ont besoin d'une autre taille, sans que vous ayez à préparer chaque variante. Elle
+            reste dans votre dépôt, sous votre licence et votre nom.
+          </li>
+          <li i18n="@@guide.why.join.makers">
+            <strong>Si vous imprimez</strong> : chaque pièce que vous signalez, corrigez ou faites
+            connaître aide la prochaine personne qui cherche exactement cette mesure.
+          </li>
+          <li i18n="@@guide.why.join.commons">
+            <strong>Pour tous</strong> : des pièces utiles, réparables et adaptables, qui
+            appartiennent à tout le monde et ne dépendent d'aucune entreprise.
+          </li>
+        </ul>
+      </section>
 
       <section aria-labelledby="principe">
         <h2 id="principe" i18n="@@guide.principle.heading">Le principe</h2>
@@ -87,8 +208,8 @@ parameters:
             <strong>pièces semblables</strong>, repérées d'après leur forme ;
           </li>
           <li i18n="@@guide.page.license">
-            la <strong>licence</strong> : toutes les pièces sont sous licence libre. La fiche précise
-            si un usage commercial est permis.
+            la <strong>licence</strong> : toutes permettent de modifier et de partager la pièce. La
+            fiche précise si un usage commercial est permis.
           </li>
         </ul>
       </section>

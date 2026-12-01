@@ -24,10 +24,21 @@ describe('page « Comment ça marche »', () => {
     const root = render();
     expect(root.querySelector('h1')?.textContent).toBe('Comment ça marche');
     const headings = [...root.querySelectorAll('h2')].map((h) => h.textContent?.trim());
-    expect(headings).toEqual(['Le principe', "Sur la fiche d'une pièce", "D'où viennent les pièces", 'Participer']);
+    expect(headings).toEqual(['Pourquoi OpenParts', 'Le principe', "Sur la fiche d'une pièce", "D'où viennent les pièces", 'Participer']);
     // Chaque entrée du sommaire mène à une section de la page.
     for (const link of root.querySelectorAll<HTMLAnchorElement>('.guide__toc a')) {
       expect(root.querySelector(link.getAttribute('href') ?? '')).not.toBeNull();
+    }
+  });
+
+  it('compare OpenParts aux bibliothèques habituelles, ligne par ligne', () => {
+    const table = render().querySelector('table');
+    expect(table?.querySelectorAll('thead th').length).toBe(3);
+    const rows = [...(table?.querySelectorAll('tbody tr') ?? [])];
+    expect(rows.length).toBe(7);
+    for (const row of rows) {
+      expect(row.querySelector('th[scope="row"]')?.textContent?.trim()).toBeTruthy();
+      expect(row.querySelectorAll('td').length).toBe(2);
     }
   });
 
