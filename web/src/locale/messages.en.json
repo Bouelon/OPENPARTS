@@ -220,6 +220,7 @@
     "customizer.range.between": "From {$min} to {$max}.",
     "customizer.range.min": "At least {$min}.",
     "customizer.range.max": "At most {$max}.",
+    "customizer.untested": " Values far from the defaults have not always been tried by the author: check the part (dimensions, strength) before using it. ",
     "customizer.generate": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Generate this variant ",
     "customizer.reset": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Default values ",
     "customizer.download-3mf": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Download the 3MF ",

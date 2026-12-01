@@ -220,6 +220,7 @@
     "customizer.range.between": "De {$min} à {$max}.",
     "customizer.range.min": "Au moins {$min}.",
     "customizer.range.max": "Au plus {$max}.",
+    "customizer.untested": " Les valeurs éloignées de celles par défaut n'ont pas toujours été essayées par l'auteur : vérifiez la pièce (dimensions, solidité) avant de vous en servir. ",
     "customizer.generate": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Générer cette variante ",
     "customizer.reset": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Valeurs par défaut ",
     "customizer.download-3mf": "{$START_TAG_OP_ICON}{$CLOSE_TAG_OP_ICON} Télécharger le 3MF ",

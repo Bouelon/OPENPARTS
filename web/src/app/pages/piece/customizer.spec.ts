@@ -77,6 +77,11 @@ describe('Customizer', () => {
     expect(root.textContent).toContain('Largeur, en mm. De 10 à 200.');
   });
 
+  it('prévient que les valeurs extrêmes n’ont pas forcément été essayées', async () => {
+    const { root } = await setup();
+    expect(root.querySelector('.customizer__note')?.textContent).toContain('vérifiez la pièce');
+  });
+
   it('signale une valeur hors limites et bloque l’envoi', async () => {
     const { root, fixture, http } = await setup();
     type(root, 'parametre-largeur', '500');

@@ -243,6 +243,15 @@ Contenu et sécurité du site :
       `e2e/guide.spec.ts` pas encore lancé. Le lien « Code source de la
       plateforme » du pied de page mène au dépôt GitHub privé (404 pour
       les visiteurs).
+- [x] **Retours d'une revue externe (1er décembre 2026)** : `robots.txt` et
+      `sitemap.xml` (servis par l'API, routés par Caddy, fiches en fr/en avec
+      hreflang) ; auteur, licence et source exacte (dépôt, tag, commit,
+      paramètres) inscrits dans chaque 3MF (`export-3mf/meta-data-…`) ;
+      avertissement « valeurs non essayées par l'auteur » dans le
+      personnalisateur. Reste à décider : nom et domaine propres, champ
+      « compatibilité produit » (marque, modèle, référence d'origine) pour
+      les pièces de réparation, bornes estimées signalées paramètre par
+      paramètre (champ de manifeste + republication des pièces récoltées).
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la

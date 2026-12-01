@@ -125,6 +125,10 @@ const MAX_POLLS = 90;
             }
           </div>
         }
+        <p class="customizer__note" i18n="@@customizer.untested">
+          Les valeurs éloignées de celles par défaut n'ont pas toujours été essayées par l'auteur :
+          vérifiez la pièce (dimensions, solidité) avant de vous en servir.
+        </p>
         <div class="customizer__actions">
           <button
             type="submit"
