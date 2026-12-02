@@ -324,6 +324,14 @@ def test_forked_from() -> None:
         assert [p for p, _ in issues] == ["forked_from"], (value, issues)
 
 
+def test_image_de_la_piece() -> None:
+    assert validate().image is None
+    assert validate(image="photos/Cale.JPG").image == "photos/Cale.JPG"
+    for value in ["../cale.png", "/cale.png", "cale.gif", "cale.svg", "photos\\cale.png"]:
+        issues = issues_of({**BASE, "image": value})
+        assert [p for p, _ in issues] == ["image"], (value, issues)
+
+
 def test_auteur_des_recommandations() -> None:
     assert validate().recommendations_by == RecommendedBy.AUTHOR
     copie = validate(forked_from="https://github.com/a/b")

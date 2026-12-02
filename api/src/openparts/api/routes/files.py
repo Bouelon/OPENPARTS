@@ -103,7 +103,13 @@ async def download_file(
     url = await asyncio.to_thread(
         resources.storage.presigned_url,
         artifact.storage_key,
-        download_filename(piece.repo, version.tag, artifact.kind, variant=variant),
+        download_filename(
+            piece.repo,
+            version.tag,
+            artifact.kind,
+            variant=variant,
+            content_type=artifact.content_type,
+        ),
         ttl,
         inline=inline,
     )

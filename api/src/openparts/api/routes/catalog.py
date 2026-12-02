@@ -31,7 +31,7 @@ from openparts.api.schemas import ErrorOut
 from openparts.db.models import Artifact, ArtifactKind, BuildJob, Piece
 from openparts.manifest import analyze_license
 from openparts.services.accounts import managers
-from openparts.services.artifacts import download_filename
+from openparts.services.artifacts import download_filename, thumbnail_of
 from openparts.services.catalog import (
     ListSort,
     VersionState,
@@ -121,7 +121,7 @@ def card(request: Request, document: dict[str, Any]) -> PieceCard:
 
 def version_summary(request: Request, state: VersionState) -> VersionSummary:
     """Résumé d'une version."""
-    thumbnail = state.files.get(ArtifactKind.PNG)
+    thumbnail = thumbnail_of(state.files)
     version = state.version
     return VersionSummary(
         id=version.id,

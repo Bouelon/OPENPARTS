@@ -1935,7 +1935,8 @@
           "3mf",
           "png",
           "report",
-          "source"
+          "source",
+          "image"
         ],
         "title": "ArtifactKind",
         "description": "Type de fichier produit."
@@ -2985,7 +2986,7 @@
               }
             ],
             "title": "Thumbnail Url",
-            "description": "Vignette PNG (redirection vers une URL signée)."
+            "description": "Vignette : image fournie par l'auteur, sinon rendu PNG (redirection vers une URL signée)."
           }
         },
         "type": "object",
@@ -3676,7 +3677,7 @@
               }
             ],
             "title": "Thumbnail Url",
-            "description": "Vignette PNG (redirection vers une URL signée)."
+            "description": "Vignette : image fournie par l'auteur, sinon rendu PNG (redirection vers une URL signée)."
           },
           "score": {
             "type": "number",

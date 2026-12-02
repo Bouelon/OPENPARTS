@@ -380,6 +380,22 @@ class PrintSettings(BaseModel):
 # --------------------------------------------------------------------------- utilitaires
 
 
+#: Extensions acceptées pour l'image de la pièce.
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def _repo_path(value: str) -> PurePosixPath:
+    """Chemin relatif à la racine du dépôt, sans « .. » ni séparateur « \\ »."""
+    if "\\" in value or "\x00" in value:
+        raise _error("le chemin doit utiliser « / » comme séparateur : « {value} »", value=value)
+    path = PurePosixPath(value)
+    if path.is_absolute():
+        raise _error("le chemin doit être relatif à la racine du dépôt : « {value} »", value=value)
+    if ".." in path.parts:
+        raise _error("le chemin ne doit pas sortir du dépôt (« .. ») : « {value} »", value=value)
+    return path
+
+
 def _require_https_url(value: str) -> None:
     parts = urlsplit(value)
     if parts.scheme != "https" or not parts.hostname:
@@ -484,6 +500,18 @@ class Manifest(BaseModel):
     print: PrintSettings | None = Field(
         default=None, description="Réglages d'impression recommandés."
     )
+    image: str | None = Field(
+        default=None,
+        max_length=255,
+        description=(
+            "Chemin relatif d'une image de la pièce (PNG, JPEG ou WebP, 5 Mo au plus), "
+            "affichée comme vignette à la place du rendu automatique."
+        ),
+        examples=["photos/piece.jpg"],
+        json_schema_extra={
+            "pattern": r"^[^/\\].*\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp])$"
+        },
+    )
     recommended_by: Annotated[RecommendedBy, Strict(False)] | None = Field(
         default=None,
         description=(
@@ -544,22 +572,22 @@ class Manifest(BaseModel):
     @field_validator("entrypoint")
     @classmethod
     def _check_entrypoint(cls, value: str) -> str:
-        if "\\" in value or "\x00" in value:
-            raise _error(
-                "le chemin doit utiliser « / » comme séparateur : « {value} »", value=value
-            )
-        path = PurePosixPath(value)
-        if path.is_absolute():
-            raise _error(
-                "le chemin doit être relatif à la racine du dépôt : « {value} »", value=value
-            )
-        if ".." in path.parts:
-            raise _error(
-                "le chemin ne doit pas sortir du dépôt (« .. ») : « {value} »", value=value
-            )
+        path = _repo_path(value)
         if path.suffix != ".scad":
             raise _error(
                 "le point d'entrée doit être un fichier OpenSCAD (.scad) : « {value} »", value=value
+            )
+        return str(path)
+
+    @field_validator("image")
+    @classmethod
+    def _check_image(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        path = _repo_path(value)
+        if path.suffix.lower() not in IMAGE_SUFFIXES:
+            raise _error(
+                "l'image doit être un fichier PNG, JPEG ou WebP : « {value} »", value=value
             )
         return str(path)
 

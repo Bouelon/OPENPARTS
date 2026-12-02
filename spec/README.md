@@ -64,6 +64,7 @@ Le manifeste complet de référence est
 | `material` | liste | Matières conseillées, par ordre de préférence, parmi : `PLA`, `PLA-CF`, `PETG`, `PETG-CF`, `ABS`, `ASA`, `TPU`, `PA`, `PA-CF`, `PC`, `HIPS`, `PVA`, `RESIN`. Sans doublon. |
 | `tolerance_mm` | nombre | Jeu d'assemblage prévu par le modèle, en mm, entre 0 (exclu) et 5. |
 | `print` | objet | Réglages recommandés : `layer_height_mm` (0 exclu à 1), `infill_percent` (entier, 0 à 100), `supports` (`none`, `buildplate` ou `everywhere`). |
+| `image` | texte | Chemin relatif d'une image de la pièce (PNG, JPEG ou WebP, 5 Mo au plus), affichée comme vignette à la place du rendu automatique. Le rendu reste calculé (pièces semblables). Une image absente fait refuser le tag ; un fichier qui n'est pas une image est ignoré et signalé dans le journal du build. |
 | `recommended_by` | texte | Qui propose `material` et `print` : `author` (l'auteur du modèle, qui les a essayés) ou `maintainer` (le mainteneur du dépôt, sans essai de l'auteur). Absent : `maintainer` si `forked_from` est renseigné, sinon `author`. Le site affiche « suggérés, non testés par l'auteur » pour `maintainer`. |
 | `tags` | liste | Mots-clés, 20 au plus : minuscules, chiffres et tirets, 32 caractères au plus, sans doublon. |
 | `forked_from` | texte | URL `https://` du dépôt d'origine, si la pièce est un fork. |

@@ -48,7 +48,12 @@ class PieceCard(_Out):
     print_time_s: int | None = Field(description="Temps d'impression estimé, en secondes.")
     filament_g: float | None = Field(description="Filament estimé, en grammes.")
     size_mm: list[float] | None = Field(description="Dimensions X, Y, Z en mm.")
-    thumbnail_url: str | None = Field(description="Vignette PNG (redirection vers une URL signée).")
+    thumbnail_url: str | None = Field(
+        description=(
+            "Vignette : image fournie par l'auteur, sinon rendu PNG (redirection vers une URL "
+            "signée)."
+        )
+    )
 
 
 class SimilarCard(PieceCard):

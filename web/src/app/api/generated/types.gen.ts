@@ -39,7 +39,7 @@ export type AccountOut = {
  *
  * Type de fichier produit.
  */
-export type ArtifactKind = 'stl' | '3mf' | 'png' | 'report' | 'source';
+export type ArtifactKind = 'stl' | '3mf' | 'png' | 'report' | 'source' | 'image';
 
 /**
  * ArtifactOut
@@ -690,7 +690,7 @@ export type PieceCard = {
     /**
      * Thumbnail Url
      *
-     * Vignette PNG (redirection vers une URL signée).
+     * Vignette : image fournie par l'auteur, sinon rendu PNG (redirection vers une URL signée).
      */
     thumbnail_url: string | null;
 };
@@ -1104,7 +1104,7 @@ export type SimilarCard = {
     /**
      * Thumbnail Url
      *
-     * Vignette PNG (redirection vers une URL signée).
+     * Vignette : image fournie par l'auteur, sinon rendu PNG (redirection vers une URL signée).
      */
     thumbnail_url: string | null;
     /**

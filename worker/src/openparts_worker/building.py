@@ -21,7 +21,14 @@ from sqlalchemy import delete, select
 
 from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, Piece, Version
 from openparts.manifest import Manifest
-from openparts.services.artifacts import BUILD_OUTPUTS, parameters_hash, storage_key
+from openparts.services.artifacts import (
+    BUILD_OUTPUTS,
+    IMAGE_MAX_BYTES,
+    ArtifactFile,
+    image_content_type,
+    parameters_hash,
+    storage_key,
+)
 from openparts.services.jobs import create_job, dispatch
 from openparts.services.variants import VariantError, resolve_parameters
 from openparts_worker.archive import ArchiveError, extract_archive, sha256_of
@@ -124,6 +131,43 @@ def file_metadata(
     }
 
 
+def author_image(src: Path, image: str) -> tuple[Path, str]:
+    """Image de l'auteur dans la source extraite et son type MIME. Lève ValueError."""
+    path = src / image
+    if not path.is_file() or path.is_symlink():
+        raise ValueError(f"image introuvable : « {image} »")
+    if not path.resolve().is_relative_to(src.resolve()):
+        raise ValueError(f"image hors du dépôt : « {image} »")
+    size = path.stat().st_size
+    if size > IMAGE_MAX_BYTES:
+        raise ValueError(f"image trop lourde : {size} octets (au plus {IMAGE_MAX_BYTES} octets)")
+    with path.open("rb") as handle:
+        content_type = image_content_type(handle.read(16))
+    if content_type is None:
+        raise ValueError(f"l'image n'est pas un PNG, un JPEG ou un WebP : « {image} »")
+    return path, content_type
+
+
+def build_outputs(
+    root: Path, manifest: Manifest, job: BuildJob, max_bytes: int, log: JobLog
+) -> list[tuple[ArtifactFile, Path]]:
+    """Fichiers à envoyer : sorties du build, plus l'image de l'auteur pour la version par défaut.
+
+    Une image absente ou invalide n'empêche pas le build : elle est signalée dans le journal.
+    """
+    outputs = [
+        (spec, checked_output(root / "out", spec.filename, max_bytes)) for spec in BUILD_OUTPUTS
+    ]
+    if manifest.image is not None and job.parameters is None:
+        try:
+            path, content_type = author_image(root / "src", manifest.image)
+        except ValueError as exc:
+            log.add(f"image de l'auteur ignorée : {exc}")
+        else:
+            outputs.append((ArtifactFile(ArtifactKind.IMAGE, path.name, content_type), path))
+    return outputs
+
+
 async def build_version(
     session: AsyncSession, job: BuildJob, log: JobLog, context: WorkerContext
 ) -> dict[str, Any]:
@@ -168,14 +212,12 @@ async def build_version(
             raise JobError(run.explain("OpenSCAD"), {"duration_s": run.duration_s})
 
         max_bytes = settings.artifact_max_size_mb * 1024 * 1024
-        outputs = [
-            (spec, checked_output(root / "out", spec.filename, max_bytes)) for spec in BUILD_OUTPUTS
-        ]
+        outputs = build_outputs(root, manifest, job, max_bytes, log)
         await session.execute(
             delete(Artifact).where(
                 Artifact.version_id == version.id,
                 Artifact.parameters_hash == params_hash,
-                Artifact.kind.in_([spec.kind for spec in BUILD_OUTPUTS]),
+                Artifact.kind.in_([*(spec.kind for spec in BUILD_OUTPUTS), ArtifactKind.IMAGE]),
             )
         )
         files: dict[str, Any] = {}

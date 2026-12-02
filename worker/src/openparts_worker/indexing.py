@@ -97,6 +97,10 @@ def read_manifest(root: Path, tag: str, version: str) -> Manifest:
     entry = root / manifest.entrypoint
     if not entry.is_file() or entry.is_symlink():
         raise ValueError(f"point d'entrée introuvable : « {manifest.entrypoint} »")
+    if manifest.image is not None:
+        image = root / manifest.image
+        if not image.is_file() or image.is_symlink():
+            raise ValueError(f"image introuvable : « {manifest.image} »")
     return manifest
 
 

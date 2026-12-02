@@ -19,7 +19,7 @@ from sqlalchemy import ColumnElement, func, select
 
 from openparts.db.models import Artifact, ArtifactKind, BuildJob, JobKind, JobStatus, Piece, Version
 from openparts.manifest import Manifest, analyze_license
-from openparts.services.artifacts import parameters_hash
+from openparts.services.artifacts import parameters_hash, thumbnail_of
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -169,7 +169,7 @@ def piece_document(piece: Piece, latest: VersionState, versions_count: int) -> d
     result = latest.validation_result
     slicing = result.get("slicing") or {}
     mesh = result.get("mesh") or {}
-    thumbnail = latest.files.get(ArtifactKind.PNG)
+    thumbnail = thumbnail_of(latest.files)
     indexed_at = piece.indexed_at or piece.created_at
     return {
         "id": str(piece.id),

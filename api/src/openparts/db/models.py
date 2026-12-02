@@ -86,6 +86,8 @@ class ArtifactKind(StrEnum):
     REPORT = "report"
     SOURCE = "source"
     """Archive de la source de la version (arbre du dépôt au tag, sans historique)."""
+    IMAGE = "image"
+    """Image fournie par l'auteur (champ « image » du manifeste), vignette préférée au rendu."""
 
 
 class UpstreamState(StrEnum):

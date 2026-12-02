@@ -385,6 +385,24 @@
       "default": null,
       "description": "Réglages d'impression recommandés."
     },
+    "image": {
+      "anyOf": [
+        {
+          "maxLength": 255,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Chemin relatif d'une image de la pièce (PNG, JPEG ou WebP, 5 Mo au plus), affichée comme vignette à la place du rendu automatique.",
+      "examples": [
+        "photos/piece.jpg"
+      ],
+      "pattern": "^[^/\\\\].*\\.([Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Ww][Ee][Bb][Pp])$",
+      "title": "Image"
+    },
     "recommended_by": {
       "anyOf": [
         {

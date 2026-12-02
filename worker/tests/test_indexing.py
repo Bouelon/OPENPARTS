@@ -186,6 +186,28 @@ async def test_erreurs_par_tag(
     assert "piece.yaml absent" in errors["v1.5.0"]["message"]
 
 
+async def test_image_introuvable(
+    session: AsyncSession, context: WorkerContext, git_server: GitServer
+) -> None:
+    url = git_server.add(
+        "ix",
+        "image",
+        [
+            Snapshot(files("1.0.0", extra="image: photo.png\n"), ["v1.0.0"]),
+            Snapshot(
+                {**files("1.1.0", extra="image: photo.png\n"), "photo.png": b"png"}, ["v1.1.0"]
+            ),
+        ],
+    )
+    piece, job = await index(session, context, url)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    assert await versions_of(session, piece) == ["v1.1.0"]
+    assert job.result is not None
+    [error] = job.result["errors"]
+    assert error["tag"] == "v1.0.0"
+    assert "image introuvable : « photo.png »" in error["message"]
+
+
 async def test_aucune_version_valide(
     session: AsyncSession, context: WorkerContext, git_server: GitServer
 ) -> None:

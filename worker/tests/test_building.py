@@ -43,6 +43,7 @@ async def setup_version(
     name: str,
     *,
     print_settings: dict[str, object] | None = None,
+    image: str | None = None,
     content: dict[str, bytes] | None = None,
     archive: bytes | None = None,
 ) -> tuple[Piece, Version, BuildJob]:
@@ -67,6 +68,7 @@ async def setup_version(
             "authors": [{"name": "Camille"}],
             "parameters": [{"name": "largeur", "type": "number", "default": 10}],
             "print": print_settings,
+            "image": image,
         },
     )
     job = BuildJob(kind=JobKind.BUILD, piece=piece, version=version)
@@ -234,6 +236,41 @@ async def test_build_depuis_la_source_archivee(
     assert job.status is JobStatus.SUCCEEDED, job.log
     assert seen == content
     assert "source archivée extraite" in job.log
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+
+
+async def test_image_de_l_auteur(
+    session: AsyncSession, context: WorkerContext, sandbox: FakeSandbox
+) -> None:
+    content = {**files("1.0.0"), "photos/cale.png": PNG}
+    _, _, job = await setup_version(
+        session, context, "image", image="photos/cale.png", content=content
+    )
+    await run_build(session, context, job)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    artifacts = {a.kind: a for a in await session.scalars(select(Artifact))}
+    image = artifacts[ArtifactKind.IMAGE]
+    assert image.content_type == "image/png"
+    assert image.sha256 == hashlib.sha256(PNG).hexdigest()
+    storage = context.storage
+    assert isinstance(storage, FakeStorage)
+    assert storage.objects[image.storage_key] == (PNG, "image/png")
+    assert ArtifactKind.PNG in artifacts  # le rendu reste produit (pièces semblables)
+
+
+async def test_image_invalide_ignoree(
+    session: AsyncSession, context: WorkerContext, sandbox: FakeSandbox
+) -> None:
+    content = {**files("1.0.0"), "cale.png": b"<svg onload=alert(1)>"}
+    _, _, job = await setup_version(session, context, "faux-png", image="cale.png", content=content)
+    await run_build(session, context, job)
+    assert job.status is JobStatus.SUCCEEDED, job.log
+    kinds = {a.kind for a in await session.scalars(select(Artifact))}
+    assert ArtifactKind.IMAGE not in kinds
+    assert "image de l'auteur ignorée" in job.log
+    assert "PNG, un JPEG ou un WebP" in job.log
 
 
 async def test_source_non_archivee(session: AsyncSession, context: WorkerContext) -> None:
