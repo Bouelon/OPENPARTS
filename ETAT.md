@@ -206,6 +206,13 @@ Contenu et sécurité du site :
       des journaux de nginx-proxy, adresses IP tronquées, robots écartés,
       journaux gardés 13 mois (page de confidentialité). Rapport privé sur
       stats.nexiondev.com ; détails dans `~/ops/README.md` sur le serveur.
+- [x] Recommandations d'impression attribuées : champ `recommended_by`
+      (author | maintainer) ; absent, une copie (`forked_from`) vaut
+      maintainer et la fiche affiche « suggérés (non testés par l'auteur) ».
+      Demandé par un auteur repris (2 décembre 2026).
+- [ ] Image fournie par l'auteur pour la vignette (demande de gabrielkrell
+      pour `piece-store`) : pas encore possible, le site n'utilise que le
+      rendu automatique.
 - [ ] Politique de sécurité du contenu (CSP) stricte : demande un nonce par
       requête dans le serveur de rendu Angular.
 
