@@ -9,6 +9,8 @@
   ou l'archive de la source d'une version.
 - :class:`ClickCount` : nombre de clics « télécharger » et « ouvrir dans le trancheur » par
   fichier et par jour (agrégé : ni adresse, ni cookie).
+- :class:`SearchCount` : textes recherchés, comptés par jour (sans adresse), pour
+  savoir quelles pièces manquent au catalogue.
 
 Les fichiers produits ne sont qu'un cache : tout peut être régénéré depuis la source.
 La source de chaque version est archivée à l'indexation : la pièce survit à la
@@ -366,3 +368,24 @@ class ClickCount(Base):
         _enum(ClickAction, "click_action"), primary_key=True
     )
     count: Mapped[int] = mapped_column(default=1)
+
+
+class SearchCount(Base):
+    """Texte recherché sur le site, compté par jour, avec le nombre de résultats obtenus.
+
+    Sert à repérer les besoins (surtout les recherches sans résultat). Rien n'identifie
+    le visiteur ; les lignes de plus de 13 mois sont effacées par le planificateur.
+    """
+
+    __tablename__ = "search_counts"
+    __table_args__ = (
+        CheckConstraint("count > 0", name="count_positive"),
+        CheckConstraint("results >= 0", name="results_positive"),
+    )
+
+    day: Mapped[dt.date] = mapped_column(primary_key=True)
+    query: Mapped[str] = mapped_column(String(100), primary_key=True)
+    """Texte normalisé : minuscules, espaces réduits, 100 caractères au plus."""
+    count: Mapped[int] = mapped_column(default=1)
+    results: Mapped[int] = mapped_column(default=0)
+    """Nombre de résultats à la dernière recherche du jour."""

@@ -46,6 +46,11 @@ import { LEGAL_UPDATED, LegalContact } from './contact';
         Les clics sur « Télécharger » et « Ouvrir dans le trancheur » sont comptés : seul un total
         par fichier et par jour est enregistré, sans adresse IP ni rien qui vous identifie.
       </p>
+      <p i18n="@@legal.privacy.visit.searches">
+        Les textes tapés dans la recherche sont comptés de la même façon (texte, nombre de fois par
+        jour, nombre de résultats), pour savoir quelles pièces manquent au catalogue ; ils sont
+        effacés au bout de 13 mois. N'y tapez pas d'informations personnelles.
+      </p>
       <p i18n="@@legal.privacy.visit.legalBasis">Base légale : l'intérêt légitime de l'éditeur à assurer la sécurité du service.</p>
 
       <h2 i18n="@@legal.privacy.login.heading">Si vous vous connectez</h2>

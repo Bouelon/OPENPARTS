@@ -18,6 +18,7 @@ from openparts.api.deps import Resources
 from openparts.db.models import ClickAction, ClickCount, UpstreamState, Version
 from openparts.search import SearchError, SearchQuery, SearchResult
 from openparts.services.clicks import click_totals
+from openparts.services.searches import SearchTotal, search_totals
 from tests.fakes import FakeStorage
 from tests.helpers import make_settings
 from tests.seed import add_piece, manifest
@@ -309,6 +310,17 @@ async def test_recherche(client: httpx.AsyncClient, search: RecordingSearch) -> 
         page=2,
         per_page=5,
     )
+
+
+async def test_recherches_comptees(client: httpx.AsyncClient, session: AsyncSession) -> None:
+    today = dt.datetime.now(dt.UTC).date()
+    assert (await client.get("/search", params={"q": "  Support   ESP32 "})).status_code == 200
+    await client.get("/search", params={"q": "support esp32"})
+    await client.get("/search", params={"q": "support esp32", "page": 2})  # page suivante
+    await client.get("/search", params={"q": ""})  # simple parcours du catalogue
+    await client.get("/search", params={"tag": "maison"})
+    # Texte normalisé, compté deux fois ; aucun résultat (index de test vide).
+    assert await search_totals(session, today) == [SearchTotal("support esp32", 2, 0)]
 
 
 @pytest.mark.parametrize(

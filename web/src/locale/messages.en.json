@@ -161,6 +161,7 @@
     "legal.privacy.visit.logs": " in the technical logs of the front server, for security and troubleshooting: these logs have a limited size and are overwritten automatically over time. ",
     "legal.privacy.visit.stats": " to measure the site's traffic (page views, number of visitors): every night, the previous day's visits are copied with a truncated address (last number erased), which can no longer identify you, and kept for 13 months at most. No cookies, no third-party service. ",
     "legal.privacy.visit.clicks": " Clicks on “Download” and “Open in slicer” are counted: only a total per file and per day is recorded, with no IP address or anything that identifies you. ",
+    "legal.privacy.visit.searches": " Text typed into the search box is counted the same way (text, number of times per day, number of results) to learn which parts the catalogue lacks; it is deleted after 13 months. Do not type personal information there. ",
     "legal.privacy.visit.legalBasis": "Legal basis: the publisher's legitimate interest in keeping the service secure.",
     "legal.privacy.login.heading": "If you log in",
     "legal.privacy.login.forge": " You log in through a forge (Codeberg, GitHub, GitLab…): OpenParts never sees your password. The forge sends us your username, your public name, the address of your avatar and of your profile, which we keep together with the date the account was created and the date of your last login. The forge's access token is not kept. ",

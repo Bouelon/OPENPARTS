@@ -1,5 +1,6 @@
 """Commande ``openparts-admin`` : retirer une pièce du catalogue, ou la republier ;
-calculer les vecteurs de similarité qui manquent ; compter les téléchargements.
+calculer les vecteurs de similarité qui manquent ; compter les téléchargements ;
+lister les recherches.
 
 Supprimer son dépôt ne retire pas une pièce : sa source et ses fichiers restent
 publiés, comme le permet sa licence. Le retrait se fait ici, sur demande de
@@ -13,6 +14,7 @@ Exemples ::
     openparts-admin republier github.com/atelier/cale
     openparts-admin similarite --limite 50
     openparts-admin telechargements --jours 7
+    openparts-admin recherches --jours 30 --sans-resultat
 
 ``similarite`` relance la validation de la dernière version des pièces publiées
 qui n'ont pas encore de vecteur de similarité (pièces publiées avant cette
@@ -20,7 +22,9 @@ fonction) : la validation le calcule. À lancer par lots, la file est partagée
 avec les builds des visiteurs.
 
 ``telechargements`` affiche, par pièce, les clics « Télécharger » et « Ouvrir
-dans le trancheur » signalés par le site sur la période.
+dans le trancheur » signalés par le site sur la période. ``recherches`` liste
+les textes cherchés et leur nombre de résultats : ceux qui n'en donnent aucun
+disent quelles pièces manquent.
 """
 
 from __future__ import annotations
@@ -44,6 +48,7 @@ from openparts.services.artifacts import parameters_hash
 from openparts.services.catalog import published, semver_key, sync_search
 from openparts.services.clicks import ClickTotal, click_totals
 from openparts.services.jobs import create_job, dispatch
+from openparts.services.searches import SearchTotal, search_totals
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -155,10 +160,31 @@ def clicks_report(totals: list[ClickTotal], days: int) -> str:
     return "\n".join(lines)
 
 
+def searches_report(totals: list[SearchTotal], days: int, *, empty_only: bool) -> str:
+    """Tableau texte des recherches : nombre, résultats, texte."""
+    if empty_only:
+        totals = [t for t in totals if t.results == 0]
+    missing = sum(1 for t in totals if t.results == 0)
+    lines = [
+        f"{days} dernier(s) jour(s) : {sum(t.count for t in totals)} recherche(s), "
+        f"{len(totals)} texte(s) différent(s), dont {missing} sans résultat"
+    ]
+    lines += [f"{t.count:6} {t.results:6}  {t.query}" for t in totals]
+    return "\n".join(lines)
+
+
 async def run(args: argparse.Namespace) -> str:
     """Exécute la commande et met l'index de recherche à jour."""
     settings = get_settings()
     engine = create_engine(settings)
+    if args.command == "recherches":
+        try:
+            async with create_sessionmaker(engine)() as session:
+                since = dt.datetime.now(dt.UTC).date() - dt.timedelta(days=args.jours - 1)
+                totals = await search_totals(session, since)
+                return searches_report(totals, args.jours, empty_only=args.sans_resultat)
+        finally:
+            await engine.dispose()
     if args.command == "telechargements":
         try:
             async with create_sessionmaker(engine)() as session:
@@ -195,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     """Point d'entrée."""
     parser = argparse.ArgumentParser(
         prog="openparts-admin",
-        description="Retirer ou republier une pièce ; similarité ; téléchargements.",
+        description="Retirer ou republier une pièce ; similarité ; téléchargements ; recherches.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     hide = commands.add_parser("retirer", help="retirer une pièce (demande de l'auteur, légale)")
@@ -214,6 +240,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     clicks.add_argument(
         "--jours", type=int, default=7, help="période, en jours (aujourd'hui compris)"
+    )
+    searches = commands.add_parser("recherches", help="textes recherchés sur le site")
+    searches.add_argument("--jours", type=int, default=30, help="période, en jours")
+    searches.add_argument(
+        "--sans-resultat", action="store_true", help="seulement les recherches sans résultat"
     )
     args = parser.parse_args(argv)
     try:

@@ -1158,7 +1158,7 @@
           "recherche"
         ],
         "summary": "Rechercher des pièces",
-        "description": "Recherche tolérante aux fautes de frappe, filtrable par tags, licence et\nmatière. Les facettes indiquent, pour chaque valeur, le nombre de résultats.",
+        "description": "Recherche tolérante aux fautes de frappe, filtrable par tags, licence et\nmatière. Les facettes indiquent, pour chaque valeur, le nombre de résultats.\n\nLe texte recherché est compté (par jour, sans rien sur le visiteur) pour savoir\nquelles pièces manquent au catalogue.",
         "operationId": "search",
         "parameters": [
           {

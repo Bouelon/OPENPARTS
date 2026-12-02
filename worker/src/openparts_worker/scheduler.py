@@ -1,4 +1,5 @@
-"""Planificateur : relit régulièrement les tags de chaque pièce publiée.
+"""Planificateur : relit régulièrement les tags de chaque pièce publiée, et efface
+les recherches comptées de plus de 13 mois.
 
 C'est la détection des nouvelles versions qui marche avec toutes les forges,
 même sans webhook (ou si un webhook a été perdu). C'est aussi elle qui remarque
@@ -30,6 +31,7 @@ from openparts.db import create_engine, create_sessionmaker
 from openparts.db.models import BuildJob, JobKind, Piece
 from openparts.queue import create_broker
 from openparts.services.jobs import active_job, create_job, dispatch
+from openparts.services.searches import purge_searches
 
 if TYPE_CHECKING:
     import dramatiq
@@ -77,8 +79,11 @@ async def tick(
         await session.rollback()
         logger.info("une autre instance du planificateur travaille : passage ignoré")
         return []
+    now = now or dt.datetime.now(dt.UTC)
+    if purged := await purge_searches(session, now.date()):
+        logger.info("%d ligne(s) de recherches de plus de 13 mois effacée(s)", purged)
     jobs: list[BuildJob] = []
-    for piece in await due_pieces(session, settings, now or dt.datetime.now(dt.UTC)):
+    for piece in await due_pieces(session, settings, now):
         if await active_job(session, piece, JobKind.INDEX) is None:
             jobs.append(await create_job(session, JobKind.INDEX, piece))
     await session.commit()

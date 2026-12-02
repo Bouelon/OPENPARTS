@@ -13,6 +13,7 @@ from openparts import admin_cli
 from openparts.admin_cli import AdminError, find_piece, hide_piece, show_piece
 from openparts.db.models import BuildJob, JobKind, Version
 from openparts.services.clicks import ClickTotal
+from openparts.services.searches import SearchTotal
 from tests.seed import add_piece, manifest
 
 pytestmark = pytest.mark.db
@@ -108,4 +109,16 @@ def test_rapport_des_clics() -> None:
         "7 dernier(s) jour(s) : 4 téléchargement(s), 1 ouverture(s) dans un trancheur, 2 pièce(s)",
         "     3      1  github.com/a/cale",
         "     1      0  github.com/a/vis",
+    ]
+
+
+def test_rapport_des_recherches() -> None:
+    totals = [SearchTotal("support esp32", 3, 0), SearchTotal("cale", 2, 14)]
+    assert admin_cli.searches_report(totals, 30, empty_only=False).splitlines() == [
+        "30 dernier(s) jour(s) : 5 recherche(s), 2 texte(s) différent(s), dont 1 sans résultat",
+        "     3      0  support esp32",
+        "     2     14  cale",
+    ]
+    assert admin_cli.searches_report(totals, 30, empty_only=True).splitlines()[1:] == [
+        "     3      0  support esp32"
     ]

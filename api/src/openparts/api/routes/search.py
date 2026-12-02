@@ -7,11 +7,12 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Request, status
 
 from openparts.api.catalog_schemas import SearchOut, SortOption
-from openparts.api.deps import ResourcesDep
+from openparts.api.deps import ResourcesDep, SessionDep
 from openparts.api.routes.catalog import card
 from openparts.api.schemas import ErrorOut
 from openparts.manifest import Material
 from openparts.search import SearchError, SearchQuery
+from openparts.services.searches import record_search
 
 router = APIRouter(tags=["recherche"])
 
@@ -29,6 +30,7 @@ async def search(
     *,
     request: Request,
     resources: ResourcesDep,
+    session: SessionDep,
     q: Annotated[
         str, Query(max_length=200, description="Texte recherché (nom, tags, description, auteurs).")
     ] = "",
@@ -55,7 +57,10 @@ async def search(
     per_page: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> SearchOut:
     """Recherche tolérante aux fautes de frappe, filtrable par tags, licence et
-    matière. Les facettes indiquent, pour chaque valeur, le nombre de résultats."""
+    matière. Les facettes indiquent, pour chaque valeur, le nombre de résultats.
+
+    Le texte recherché est compté (par jour, sans rien sur le visiteur) pour savoir
+    quelles pièces manquent au catalogue."""
     if resources.search is None:  # pragma: no cover - erreur de configuration
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "recherche indisponible")
     query = SearchQuery(
@@ -73,6 +78,9 @@ async def search(
         result = await resources.search.search(query)
     except SearchError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "recherche indisponible") from exc
+    if page == 1:  # une recherche, pas la page suivante de ses résultats
+        await record_search(session, query.text, result.total)
+        await session.commit()
     return SearchOut(
         query=query.text,
         items=[card(request, hit) for hit in result.hits],

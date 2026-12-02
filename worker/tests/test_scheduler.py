@@ -9,10 +9,12 @@ from pathlib import Path
 
 import pytest
 from dramatiq.brokers.stub import StubBroker
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from openparts.db.models import BuildJob, JobKind, JobStatus, Piece
+from openparts.db.models import BuildJob, JobKind, JobStatus, Piece, SearchCount
 from openparts.queue import Queue
+from openparts.services.searches import RETENTION_DAYS
 from openparts_worker import scheduler
 from openparts_worker.context import WorkerContext
 
@@ -81,6 +83,23 @@ async def test_passage(session: AsyncSession, context: WorkerContext, broker: St
 
     # Passage suivant : l'indexation vient d'être créée, rien de nouveau.
     assert await scheduler.tick(session, broker, context.settings) == []
+
+
+async def test_efface_les_recherches_de_plus_de_13_mois(
+    session: AsyncSession, context: WorkerContext, broker: StubBroker
+) -> None:
+    today = NOW.date()
+    old = today - dt.timedelta(days=RETENTION_DAYS + 1)
+    kept = today - dt.timedelta(days=RETENTION_DAYS)
+    session.add_all(
+        [
+            SearchCount(day=old, query="vieux", count=1, results=0),
+            SearchCount(day=kept, query="garde", count=1, results=3),
+        ]
+    )
+    await session.commit()
+    await scheduler.tick(session, broker, context.settings, NOW)
+    assert [row.query for row in await session.scalars(select(SearchCount))] == ["garde"]
 
 
 async def test_boucle_et_healthcheck(

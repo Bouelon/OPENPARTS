@@ -260,6 +260,13 @@ Contenu et sécurité du site :
       cookie ; migration 0006). Lecture : `openparts-admin telechargements
       --jours 7`. Page de confidentialité mise à jour. Les totaux ne sont pas
       affichés publiquement (un script pourrait les gonfler).
+- [x] **Recherches comptées** (2 décembre 2026) : chaque recherche (page 1,
+      texte non vide) ajoute 1 au total du jour de son texte normalisé, avec
+      le nombre de résultats (table `search_counts`, migration 0007, sans IP).
+      Le planificateur efface les lignes de plus de 13 mois. Lecture :
+      `openparts-admin recherches --jours 30 [--sans-resultat]` — les
+      recherches sans résultat guident la veille et la récolte de pièces.
+      Page de confidentialité mise à jour.
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la
