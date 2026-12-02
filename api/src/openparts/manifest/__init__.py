@@ -11,6 +11,7 @@ from openparts.manifest.model import (
     Parameter,
     ParameterType,
     PrintSettings,
+    RecommendedBy,
     Supports,
     Translation,
 )
@@ -29,6 +30,7 @@ __all__ = [
     "Parameter",
     "ParameterType",
     "PrintSettings",
+    "RecommendedBy",
     "Supports",
     "Translation",
     "analyze_license",

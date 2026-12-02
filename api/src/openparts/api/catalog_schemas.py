@@ -10,7 +10,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from openparts.api.account_schemas import AccountOut, PieceRef
 from openparts.db.models import ArtifactKind, JobStatus, UpstreamState
-from openparts.manifest import Author, Material, Parameter, PrintSettings, Translation
+from openparts.manifest import (
+    Author,
+    Material,
+    Parameter,
+    PrintSettings,
+    RecommendedBy,
+    Translation,
+)
 
 
 class _Out(BaseModel):
@@ -167,6 +174,12 @@ class VersionDetail(VersionSummary):
     material: list[Material]
     tolerance_mm: float | None
     print: PrintSettings | None
+    recommended_by: RecommendedBy = Field(
+        description=(
+            "Qui propose « material » et « print » : « author » (l'auteur du modèle) ou "
+            "« maintainer » (le mainteneur du dépôt, sans essai de l'auteur)."
+        )
+    )
     tags: list[str]
     forked_from: str | None
     build: BuildOut | None

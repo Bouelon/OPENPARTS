@@ -941,6 +941,13 @@ export type ProviderOut = {
 };
 
 /**
+ * RecommendedBy
+ *
+ * Qui propose les matières et réglages d'impression du manifeste.
+ */
+export type RecommendedBy = 'author' | 'maintainer';
+
+/**
  * RegistrationOut
  *
  * Réponse à l'ajout d'une pièce.
@@ -1399,6 +1406,10 @@ export type VersionDetail = {
      */
     tolerance_mm: number | null;
     print: PrintSettings | null;
+    /**
+     * Qui propose « material » et « print » : « author » (l'auteur du modèle) ou « maintainer » (le mainteneur du dépôt, sans essai de l'auteur).
+     */
+    recommended_by: RecommendedBy;
     /**
      * Tags
      */

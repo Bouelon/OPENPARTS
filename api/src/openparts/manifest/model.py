@@ -353,6 +353,13 @@ class Supports(StrEnum):
     EVERYWHERE = "everywhere"
 
 
+class RecommendedBy(StrEnum):
+    """Qui propose les matières et réglages d'impression du manifeste."""
+
+    AUTHOR = "author"
+    MAINTAINER = "maintainer"
+
+
 class PrintSettings(BaseModel):
     """Réglages d'impression recommandés."""
 
@@ -476,6 +483,14 @@ class Manifest(BaseModel):
     )
     print: PrintSettings | None = Field(
         default=None, description="Réglages d'impression recommandés."
+    )
+    recommended_by: Annotated[RecommendedBy, Strict(False)] | None = Field(
+        default=None,
+        description=(
+            "Qui propose « material » et « print » : « author » (l'auteur du modèle, qui les a "
+            "essayés) ou « maintainer » (le mainteneur de ce dépôt, sans essai de l'auteur). "
+            "Absent : « maintainer » si « forked_from » est renseigné, sinon « author »."
+        ),
     )
     tags: list[Tag] = Field(
         default_factory=list,
@@ -634,6 +649,13 @@ class Manifest(BaseModel):
     def semver(self) -> semver.Version:
         """Version analysée, pour comparer et trier."""
         return semver.Version.parse(self.version)
+
+    @property
+    def recommendations_by(self) -> RecommendedBy:
+        """Auteur des recommandations : déclaré, sinon déduit de « forked_from »."""
+        if self.recommended_by is not None:
+            return self.recommended_by
+        return RecommendedBy.MAINTAINER if self.forked_from else RecommendedBy.AUTHOR
 
     @property
     def license_is_free(self) -> bool:

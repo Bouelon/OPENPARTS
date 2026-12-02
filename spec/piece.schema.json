@@ -209,6 +209,15 @@
       "title": "PrintSettings",
       "type": "object"
     },
+    "RecommendedBy": {
+      "description": "Qui propose les matières et réglages d'impression du manifeste.",
+      "enum": [
+        "author",
+        "maintainer"
+      ],
+      "title": "RecommendedBy",
+      "type": "string"
+    },
     "Supports": {
       "description": "Besoin en supports d'impression.",
       "enum": [
@@ -375,6 +384,18 @@
       ],
       "default": null,
       "description": "Réglages d'impression recommandés."
+    },
+    "recommended_by": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RecommendedBy"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Qui propose « material » et « print » : « author » (l'auteur du modèle, qui les a essayés) ou « maintainer » (le mainteneur de ce dépôt, sans essai de l'auteur). Absent : « maintainer » si « forked_from » est renseigné, sinon « author »."
     },
     "tags": {
       "description": "Mots-clés en minuscules (lettres, chiffres, tirets).",

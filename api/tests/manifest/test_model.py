@@ -12,6 +12,7 @@ from openparts.manifest import (
     ManifestError,
     Material,
     ParameterType,
+    RecommendedBy,
     Supports,
     load_manifest,
 )
@@ -321,6 +322,18 @@ def test_forked_from() -> None:
     for value in ["http://github.com/a/b", "git@github.com:a/b.git", "https://u:p@github.com/a/b"]:
         issues = issues_of({**BASE, "forked_from": value})
         assert [p for p, _ in issues] == ["forked_from"], (value, issues)
+
+
+def test_auteur_des_recommandations() -> None:
+    assert validate().recommendations_by == RecommendedBy.AUTHOR
+    copie = validate(forked_from="https://github.com/a/b")
+    assert copie.recommended_by is None
+    assert copie.recommendations_by == RecommendedBy.MAINTAINER
+    declare = validate(forked_from="https://github.com/a/b", recommended_by="author")
+    assert declare.recommendations_by == RecommendedBy.AUTHOR
+    assert validate(recommended_by="maintainer").recommendations_by == RecommendedBy.MAINTAINER
+    issues = issues_of({**BASE, "recommended_by": "moi"})
+    assert [p for p, _ in issues] == ["recommended_by"]
 
 
 # --------------------------------------------------------------------------- traductions

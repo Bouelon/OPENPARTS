@@ -143,6 +143,7 @@ async def test_fiche(client: httpx.AsyncClient, session: AsyncSession) -> None:
     assert latest["material"] == ["PETG"]
     assert latest["tolerance_mm"] == 0.3
     assert latest["print"] == {"layer_height_mm": 0.2, "infill_percent": 40, "supports": "none"}
+    assert latest["recommended_by"] == "author"
     assert latest["parameters"][0]["name"] == "largeur"
     assert latest["authors"] == [{"name": "Camille", "email": None, "url": None}]
     assert latest["build"]["status"] == "succeeded"

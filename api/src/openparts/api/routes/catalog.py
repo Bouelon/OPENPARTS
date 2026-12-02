@@ -207,6 +207,7 @@ def version_detail(request: Request, state: VersionState) -> VersionDetail:
         material=list(manifest.material),
         tolerance_mm=manifest.tolerance_mm,
         print=manifest.print,
+        recommended_by=manifest.recommendations_by,
         tags=list(manifest.tags),
         forked_from=manifest.forked_from,
         build=build,

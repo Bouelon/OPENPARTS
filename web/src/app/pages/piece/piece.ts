@@ -29,6 +29,7 @@ import {
   formatVolume,
   localeTag,
 } from '../../core/format';
+import { recommendationLabels } from '../../core/recommendations';
 import { languageOf, translatedDescription, translatedName } from '../../core/i18n';
 import { Seo } from '../../core/seo';
 import { upstreamBadge } from '../../core/upstream';
@@ -157,7 +158,8 @@ export class PiecePage {
     if (time) rows.push({ label: $localize`:@@piece.facts.print-time:Temps estimé`, value: time });
     const grams = formatGrams(slicing?.ok ? slicing.filament_g : null);
     if (grams) rows.push({ label: $localize`:@@piece.facts.filament:Filament estimé`, value: grams });
-    if (version.material.length) rows.push({ label: $localize`:@@piece.facts.materials:Matières conseillées`, value: version.material.join(', ') });
+    const labels = recommendationLabels(version.recommended_by);
+    if (version.material.length) rows.push({ label: labels.materials, value: version.material.join(', ') });
     const print = version.print;
     if (print) {
       const parts = [
@@ -167,7 +169,7 @@ export class PiecePage {
           : null,
         print.supports ? $localize`:@@piece.facts.supports:supports : ${SUPPORTS[print.supports]}:supports:` : null,
       ].filter((part): part is string => part !== null);
-      if (parts.length) rows.push({ label: $localize`:@@piece.facts.print-settings:Réglages conseillés`, value: parts.join(', ') });
+      if (parts.length) rows.push({ label: labels.print, value: parts.join(', ') });
     }
     if (version.tolerance_mm) {
       rows.push({
