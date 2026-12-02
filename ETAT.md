@@ -210,9 +210,10 @@ Contenu et sécurité du site :
       (author | maintainer) ; absent, une copie (`forked_from`) vaut
       maintainer et la fiche affiche « suggérés (non testés par l'auteur) ».
       Demandé par un auteur repris (2 décembre 2026).
-- [ ] Image fournie par l'auteur pour la vignette (demande de gabrielkrell
-      pour `piece-store`) : pas encore possible, le site n'utilise que le
-      rendu automatique.
+- [x] Image fournie par l'auteur pour la vignette : champ `image` du
+      manifeste (PNG, JPEG ou WebP, 5 Mo), fichier de type « image »,
+      préféré au rendu (migration 0008). Première utilisation : `piece-store`
+      v1.0.2, à la demande de gabrielkrell (2 décembre 2026).
 - [ ] Politique de sécurité du contenu (CSP) stricte : demande un nonce par
       requête dans le serveur de rendu Angular.
 
