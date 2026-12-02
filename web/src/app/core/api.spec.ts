@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { PLATFORM_ID, TransferState, makeStateKey } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
+import { vi } from 'vitest';
 
 import { Api, ApiError, loaded, toParams } from './api';
 import { API_BASE_URL } from './site-config';
@@ -75,6 +76,37 @@ describe('client de l’API', () => {
       expect(value.error.notFound).toBe(true);
       expect(value.error.message).toBe('version introuvable');
     }
+  });
+});
+
+describe('comptage des clics', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('signale un clic en arrière-plan, sans requête HttpClient', () => {
+    const beacon = vi.fn(() => true);
+    vi.stubGlobal('navigator', { sendBeacon: beacon });
+    const { api, http } = setup('browser');
+    api.recordClick('f 1', 'slicer');
+    expect(beacon).toHaveBeenCalledWith('/api/files/f%201/clicks?action=slicer');
+    http.verify();
+  });
+
+  it('se rabat sur fetch si sendBeacon refuse', () => {
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('navigator', { sendBeacon: () => false });
+    vi.stubGlobal('fetch', fetchMock);
+    setup('browser').api.recordClick('f1', 'download');
+    expect(fetchMock).toHaveBeenCalledWith('/api/files/f1/clicks?action=download', {
+      method: 'POST',
+      keepalive: true,
+    });
+  });
+
+  it('ne compte rien pendant le rendu serveur', () => {
+    const beacon = vi.fn(() => true);
+    vi.stubGlobal('navigator', { sendBeacon: beacon });
+    setup('server').api.recordClick('f1', 'download');
+    expect(beacon).not.toHaveBeenCalled();
   });
 });
 

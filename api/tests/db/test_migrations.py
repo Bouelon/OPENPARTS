@@ -16,6 +16,7 @@ pytestmark = pytest.mark.db
 
 TABLES = {
     "pieces",
+    "click_counts",
     "versions",
     "build_jobs",
     "artifacts",

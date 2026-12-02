@@ -15,8 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionm
 
 from openparts.api.app import create_app
 from openparts.api.deps import Resources
-from openparts.db.models import UpstreamState, Version
+from openparts.db.models import ClickAction, ClickCount, UpstreamState, Version
 from openparts.search import SearchError, SearchQuery, SearchResult
+from openparts.services.clicks import click_totals
 from tests.fakes import FakeStorage
 from tests.helpers import make_settings
 from tests.seed import add_piece, manifest
@@ -211,6 +212,45 @@ async def test_telechargement(client: httpx.AsyncClient, session: AsyncSession) 
     png = next(f for f in files if f["kind"] == "png")
     inline = await client.get(png["url"], params={"inline": "true"})
     assert parse_qs(urlsplit(inline.headers["location"]).query)["inline"] == ["1"]
+
+
+async def test_clics_sur_les_fichiers(client: httpx.AsyncClient, session: AsyncSession) -> None:
+    piece = await add_piece(session, "cale", [("v1.0.0", manifest("Cale", "1.0.0"))])
+    files = (await client.get(f"/pieces/{piece.id}")).json()["latest"]["files"]
+    threemf = next(f for f in files if f["kind"] == "3mf")
+    stl = next(f for f in files if f["kind"] == "stl")
+
+    for file, action in [(threemf, "download"), (threemf, "download"), (threemf, "slicer")]:
+        response = await client.post(f"/files/{file['id']}/clicks", params={"action": action})
+        assert response.status_code == 204
+    assert (
+        await client.post(f"/files/{stl['id']}/clicks", params={"action": "download"})
+    ).status_code == 204
+
+    rows = {(r.artifact_id, r.action): r.count for r in await session.scalars(select(ClickCount))}
+    assert rows == {
+        (uuid.UUID(threemf["id"]), ClickAction.DOWNLOAD): 2,
+        (uuid.UUID(threemf["id"]), ClickAction.SLICER): 1,
+        (uuid.UUID(stl["id"]), ClickAction.DOWNLOAD): 1,
+    }
+    [total] = await click_totals(session, dt.datetime.now(dt.UTC).date())
+    assert (total.slug, total.downloads, total.slicer) == ("github.com/atelier/cale", 3, 1)
+    assert await click_totals(session, dt.datetime.now(dt.UTC).date() + dt.timedelta(days=1)) == []
+
+
+@pytest.mark.parametrize(
+    ("artifact", "action", "expected"),
+    [
+        (str(uuid.uuid4()), "download", 404),
+        (str(uuid.uuid4()), "visite", 422),
+        ("x", "slicer", 422),
+    ],
+)
+async def test_clics_refuses(
+    client: httpx.AsyncClient, artifact: str, action: str, expected: int
+) -> None:
+    response = await client.post(f"/files/{artifact}/clicks", params={"action": action})
+    assert response.status_code == expected
 
 
 async def test_recherche(client: httpx.AsyncClient, search: RecordingSearch) -> None:

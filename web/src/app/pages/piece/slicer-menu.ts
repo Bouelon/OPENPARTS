@@ -10,6 +10,7 @@ import {
 
 import { SLICERS, slicerLink } from '../../core/slicers';
 import { Icon } from '../../shared/icon';
+import { TrackClick } from '../../shared/track-click';
 
 /**
  * Menu « Ouvrir dans le trancheur » : un lien d'application par trancheur.
@@ -17,7 +18,7 @@ import { Icon } from '../../shared/icon';
  */
 @Component({
   selector: 'op-slicer-menu',
-  imports: [Icon],
+  imports: [Icon, TrackClick],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './slicer-menu.scss',
   host: {
@@ -37,14 +38,21 @@ import { Icon } from '../../shared/icon';
         <ul class="menu__list">
           @for (item of links(); track item.id) {
             <li>
-              <a class="menu__item" [href]="item.href" (click)="close(false)">{{ item.name }}</a>
+              <a
+                class="menu__item"
+                [href]="item.href"
+                [opTrackClick]="fileId()"
+                opTrackAction="slicer"
+                (click)="close(false)"
+                >{{ item.name }}</a
+              >
             </li>
           }
         </ul>
         <p class="menu__note" i18n="@@slicer.note">
           Le trancheur doit être installé sur cet appareil. PrusaSlicer n'ouvre que les liens des
           sites qu'il a approuvés : s'il refuse,
-          <a [href]="fileUrl()" download>téléchargez le 3MF</a> et ouvrez-le.
+          <a [href]="fileUrl()" [opTrackClick]="fileId()" download>téléchargez le 3MF</a> et ouvrez-le.
         </p>
       </div>
     </details>
@@ -53,6 +61,8 @@ import { Icon } from '../../shared/icon';
 export class SlicerMenu {
   /** Adresse publique du fichier 3MF. */
   readonly fileUrl = input.required<string>();
+  /** Identifiant du fichier, pour compter les ouvertures (facultatif). */
+  readonly fileId = input<string | null>(null);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly menu = viewChild.required<ElementRef<HTMLDetailsElement>>('menu');

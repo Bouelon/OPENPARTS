@@ -19,4 +19,4 @@ export class LegalContact {
 }
 
 /** Date de la dernière mise à jour des trois textes. */
-export const LEGAL_UPDATED = $localize`:@@legal.updatedDate:27 novembre 2026`;
+export const LEGAL_UPDATED = $localize`:@@legal.updatedDate:2 décembre 2026`;

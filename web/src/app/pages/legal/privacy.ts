@@ -42,6 +42,10 @@ import { LEGAL_UPDATED, LegalContact } from './contact';
           service tiers.
         </li>
       </ul>
+      <p i18n="@@legal.privacy.visit.clicks">
+        Les clics sur « Télécharger » et « Ouvrir dans le trancheur » sont comptés : seul un total
+        par fichier et par jour est enregistré, sans adresse IP ni rien qui vous identifie.
+      </p>
       <p i18n="@@legal.privacy.visit.legalBasis">Base légale : l'intérêt légitime de l'éditeur à assurer la sécurité du service.</p>
 
       <h2 i18n="@@legal.privacy.login.heading">Si vous vous connectez</h2>

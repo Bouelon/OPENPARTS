@@ -69,6 +69,9 @@ export function toParams(query: Query = {}): HttpParams {
  * l'API en interne, le navigateur via « /api », et l'hydratation ne refait pas
  * les mêmes requêtes.
  */
+/** Geste compté sur un fichier. */
+export type ClickAction = 'download' | 'slicer';
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);
@@ -98,6 +101,22 @@ export class Api {
     return this.get<VersionDetail>(
       `/pieces/${encodeURIComponent(pieceId)}/versions/${encodeURIComponent(tag)}`,
     );
+  }
+
+  /**
+   * Signale un clic sur « Télécharger » ou « Ouvrir dans le trancheur » (seule mesure
+   * fiable des téléchargements). Envoi en arrière-plan, qui survit au changement de
+   * page ; sans réponse attendue ni identifiant du visiteur.
+   */
+  recordClick(fileId: string, action: ClickAction): void {
+    if (this.server || typeof navigator === 'undefined') return;
+    const url = `${this.base}/files/${encodeURIComponent(fileId)}/clicks?action=${action}`;
+    try {
+      if (navigator.sendBeacon?.(url)) return;
+      void fetch(url, { method: 'POST', keepalive: true }).catch(() => undefined);
+    } catch {
+      // Le comptage ne doit jamais gêner le téléchargement.
+    }
   }
 
   private get<T>(path: string, query: Query = {}): Observable<T> {

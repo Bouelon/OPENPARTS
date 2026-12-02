@@ -1339,6 +1339,63 @@
         }
       }
     },
+    "/files/{artifact_id}/clicks": {
+      "post": {
+        "tags": [
+          "fichiers"
+        ],
+        "summary": "Compter un clic sur un fichier",
+        "description": "Le site signale un clic sur « Télécharger » ou « Ouvrir dans le trancheur ».\n\nSeul un total par fichier, par jour et par geste est gardé : ni adresse, ni\ncookie, ni identifiant du visiteur.",
+        "operationId": "count_click",
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ClickAction",
+              "description": "« download » : lien de téléchargement ; « slicer » : trancheur."
+            },
+            "description": "« download » : lien de téléchargement ; « slicer » : trancheur."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Fichier introuvable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/files/{artifact_id}": {
       "get": {
         "tags": [
@@ -2164,6 +2221,15 @@
         ],
         "title": "ClaimOut",
         "description": "Revendication de la pièce par le compte connecté."
+      },
+      "ClickAction": {
+        "type": "string",
+        "enum": [
+          "download",
+          "slicer"
+        ],
+        "title": "ClickAction",
+        "description": "Geste compté sur un fichier."
       },
       "ErrorOut": {
         "properties": {

@@ -252,6 +252,14 @@ Contenu et sécurité du site :
       « compatibilité produit » (marque, modèle, référence d'origine) pour
       les pièces de réparation, bornes estimées signalées paramètre par
       paramètre (champ de manifeste + republication des pièces récoltées).
+- [x] **Compteur de téléchargements** (2 décembre 2026) : l'aperçu 3D charge
+      le même STL que le lien de téléchargement, les journaux ne distinguent
+      donc pas les deux. Le site signale lui-même les clics « Télécharger » et
+      « Ouvrir dans le trancheur » (`POST /files/{id}/clicks`, `sendBeacon`) ;
+      table `click_counts` (total par fichier, jour et geste, sans IP ni
+      cookie ; migration 0006). Lecture : `openparts-admin telechargements
+      --jours 7`. Page de confidentialité mise à jour. Les totaux ne sont pas
+      affichés publiquement (un script pourrait les gonfler).
 - [ ] **Second moteur de CAO : SolidCraft** (piste privilégiée pour la
       modélisation à la souris, à la place d'un éditeur maison). Voir
       « Piste SolidCraft » plus bas. Commencer par l'essai décrit, après la

@@ -212,6 +212,13 @@ export type ClaimOut = {
 };
 
 /**
+ * ClickAction
+ *
+ * Geste compté sur un fichier.
+ */
+export type ClickAction = 'download' | 'slicer';
+
+/**
  * ErrorOut
  *
  * Erreur lisible.
@@ -2164,6 +2171,45 @@ export type SearchResponses = {
 };
 
 export type SearchResponse = SearchResponses[keyof SearchResponses];
+
+export type CountClickData = {
+    body?: never;
+    path: {
+        /**
+         * Artifact Id
+         */
+        artifact_id: string;
+    };
+    query: {
+        /**
+         * « download » : lien de téléchargement ; « slicer » : trancheur.
+         */
+        action: ClickAction;
+    };
+    url: '/files/{artifact_id}/clicks';
+};
+
+export type CountClickErrors = {
+    /**
+     * Fichier introuvable.
+     */
+    404: ErrorOut;
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CountClickError = CountClickErrors[keyof CountClickErrors];
+
+export type CountClickResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type CountClickResponse = CountClickResponses[keyof CountClickResponses];
 
 export type DownloadFileData = {
     body?: never;

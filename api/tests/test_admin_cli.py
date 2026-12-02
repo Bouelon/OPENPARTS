@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from openparts import admin_cli
 from openparts.admin_cli import AdminError, find_piece, hide_piece, show_piece
 from openparts.db.models import BuildJob, JobKind, Version
+from openparts.services.clicks import ClickTotal
 from tests.seed import add_piece, manifest
 
 pytestmark = pytest.mark.db
@@ -99,3 +100,12 @@ async def test_vecteurs_de_similarite_manquants(session: AsyncSession) -> None:
     ]
     assert broker.queues["build"].qsize() == 1  # message envoyé dans la file des builds
     assert await admin_cli.queue_embeddings(session, broker, limit=0) == 0
+
+
+def test_rapport_des_clics() -> None:
+    totals = [ClickTotal("github.com/a/cale", 3, 1), ClickTotal("github.com/a/vis", 1, 0)]
+    assert admin_cli.clicks_report(totals, 7).splitlines() == [
+        "7 dernier(s) jour(s) : 4 téléchargement(s), 1 ouverture(s) dans un trancheur, 2 pièce(s)",
+        "     3      1  github.com/a/cale",
+        "     1      0  github.com/a/vis",
+    ]

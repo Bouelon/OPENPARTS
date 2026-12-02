@@ -22,6 +22,7 @@ import {
   valueProblem,
 } from '../../core/variants';
 import { Icon } from '../../shared/icon';
+import { TrackClick } from '../../shared/track-click';
 import { ValidationBadge } from '../../shared/validation-badge';
 import { SlicerMenu } from './slicer-menu';
 import { Viewer } from './viewer';
@@ -49,7 +50,7 @@ const MAX_POLLS = 90;
  */
 @Component({
   selector: 'op-customizer',
-  imports: [Icon, SlicerMenu, ValidationBadge, Viewer],
+  imports: [Icon, SlicerMenu, TrackClick, ValidationBadge, Viewer],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './customizer.scss',
   template: `
@@ -178,15 +179,15 @@ const MAX_POLLS = 90;
             }
             @if (fileOf(variant, '3mf'); as threemf) {
               <div class="customizer__actions">
-                <a class="button button--primary" [href]="threemf.url" download i18n="@@customizer.download-3mf">
+                <a class="button button--primary" [href]="threemf.url" [opTrackClick]="threemf.id" download i18n="@@customizer.download-3mf">
                   <op-icon name="download" /> Télécharger le 3MF
                 </a>
-                <op-slicer-menu [fileUrl]="threemf.url" />
+                <op-slicer-menu [fileUrl]="threemf.url" [fileId]="threemf.id" />
               </div>
             }
             @if (fileOf(variant, 'stl'); as stl) {
               <p class="small">
-                <a [href]="stl.url" download>{{ stl.filename }}</a>
+                <a [href]="stl.url" [opTrackClick]="stl.id" download>{{ stl.filename }}</a>
                 <span class="muted num"> · {{ formatBytes(stl.size_bytes) }}</span>
               </p>
             }

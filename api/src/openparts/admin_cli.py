@@ -1,5 +1,5 @@
 """Commande ``openparts-admin`` : retirer une pièce du catalogue, ou la republier ;
-calculer les vecteurs de similarité qui manquent.
+calculer les vecteurs de similarité qui manquent ; compter les téléchargements.
 
 Supprimer son dépôt ne retire pas une pièce : sa source et ses fichiers restent
 publiés, comme le permet sa licence. Le retrait se fait ici, sur demande de
@@ -12,11 +12,15 @@ Exemples ::
     openparts-admin retirer github.com/atelier/cale --raison "demande de l'auteur"
     openparts-admin republier github.com/atelier/cale
     openparts-admin similarite --limite 50
+    openparts-admin telechargements --jours 7
 
 ``similarite`` relance la validation de la dernière version des pièces publiées
 qui n'ont pas encore de vecteur de similarité (pièces publiées avant cette
 fonction) : la validation le calcule. À lancer par lots, la file est partagée
 avec les builds des visiteurs.
+
+``telechargements`` affiche, par pièce, les clics « Télécharger » et « Ouvrir
+dans le trancheur » signalés par le site sur la période.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ from openparts.queue import create_broker
 from openparts.search import SearchIndex
 from openparts.services.artifacts import parameters_hash
 from openparts.services.catalog import published, semver_key, sync_search
+from openparts.services.clicks import ClickTotal, click_totals
 from openparts.services.jobs import create_job, dispatch
 
 if TYPE_CHECKING:
@@ -138,10 +143,29 @@ async def queue_embeddings(
     return len(versions)
 
 
+def clicks_report(totals: list[ClickTotal], days: int) -> str:
+    """Tableau texte des clics par pièce."""
+    downloads = sum(t.downloads for t in totals)
+    slicer = sum(t.slicer for t in totals)
+    lines = [
+        f"{days} dernier(s) jour(s) : {downloads} téléchargement(s), "
+        f"{slicer} ouverture(s) dans un trancheur, {len(totals)} pièce(s)"
+    ]
+    lines += [f"{t.downloads:6} {t.slicer:6}  {t.slug}" for t in totals]
+    return "\n".join(lines)
+
+
 async def run(args: argparse.Namespace) -> str:
     """Exécute la commande et met l'index de recherche à jour."""
     settings = get_settings()
     engine = create_engine(settings)
+    if args.command == "telechargements":
+        try:
+            async with create_sessionmaker(engine)() as session:
+                since = dt.datetime.now(dt.UTC).date() - dt.timedelta(days=args.jours - 1)
+                return clicks_report(await click_totals(session, since), args.jours)
+        finally:
+            await engine.dispose()
     if args.command == "similarite":
         broker = create_broker(settings)
         try:
@@ -171,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     """Point d'entrée."""
     parser = argparse.ArgumentParser(
         prog="openparts-admin",
-        description="Retirer une pièce du catalogue, ou la republier ; vecteurs de similarité.",
+        description="Retirer ou republier une pièce ; similarité ; téléchargements.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
     hide = commands.add_parser("retirer", help="retirer une pièce (demande de l'auteur, légale)")
@@ -184,6 +208,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     similar.add_argument(
         "--limite", type=int, default=None, help="nombre maximal de pièces traitées"
+    )
+    clicks = commands.add_parser(
+        "telechargements", help="clics « Télécharger » et « trancheur » par pièce"
+    )
+    clicks.add_argument(
+        "--jours", type=int, default=7, help="période, en jours (aujourd'hui compris)"
     )
     args = parser.parse_args(argv)
     try:

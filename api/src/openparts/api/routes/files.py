@@ -6,14 +6,15 @@ import asyncio
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from fastapi.responses import RedirectResponse
 
 from openparts.api.deps import ResourcesDep, SessionDep
 from openparts.api.schemas import ErrorOut
-from openparts.db.models import Artifact, ArtifactKind, Piece, Version
+from openparts.db.models import Artifact, ArtifactKind, ClickAction, Piece, Version
 from openparts.manifest import Manifest
 from openparts.services.artifacts import download_filename, parameters_hash
+from openparts.services.clicks import record_click
 
 router = APIRouter(prefix="/files", tags=["fichiers"])
 
@@ -34,6 +35,31 @@ async def download_named_file(
     """Même fichier que `/files/{id}`, avec son nom à la fin du chemin."""
     del filename  # purement indicatif
     return await download_file(artifact_id, session, resources, inline)
+
+
+@router.post(
+    "/{artifact_id}/clicks",
+    summary="Compter un clic sur un fichier",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses={404: {"model": ErrorOut, "description": "Fichier introuvable."}},
+)
+async def count_click(
+    artifact_id: uuid.UUID,
+    session: SessionDep,
+    action: Annotated[
+        ClickAction,
+        Query(description="« download » : lien de téléchargement ; « slicer » : trancheur."),
+    ],
+) -> Response:
+    """Le site signale un clic sur « Télécharger » ou « Ouvrir dans le trancheur ».
+
+    Seul un total par fichier, par jour et par geste est gardé : ni adresse, ni
+    cookie, ni identifiant du visiteur."""
+    if not await record_click(session, artifact_id, action):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "fichier introuvable")
+    await session.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(

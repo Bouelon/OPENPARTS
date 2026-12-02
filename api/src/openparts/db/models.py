@@ -7,6 +7,8 @@
 - :class:`PieceClaim` : un compte qui gère une pièce (preuve par la forge ou par un tag).
 - :class:`Artifact` : un fichier produit (STL, 3MF, vignette, rapport) dans le stockage objet,
   ou l'archive de la source d'une version.
+- :class:`ClickCount` : nombre de clics « télécharger » et « ouvrir dans le trancheur » par
+  fichier et par jour (agrégé : ni adresse, ni cookie).
 
 Les fichiers produits ne sont qu'un cache : tout peut être régénéré depuis la source.
 La source de chaque version est archivée à l'indexation : la pièce survit à la
@@ -92,6 +94,13 @@ class UpstreamState(StrEnum):
     """Le tag désigne désormais un autre commit : la version publiée reste celle d'origine."""
     REMOVED = "removed"
     """Le tag n'existe plus dans le dépôt."""
+
+
+class ClickAction(StrEnum):
+    """Geste compté sur un fichier."""
+
+    DOWNLOAD = "download"
+    SLICER = "slicer"
 
 
 class ClaimMethod(StrEnum):
@@ -336,3 +345,24 @@ class PieceClaim(UuidPrimaryKey, Base):
     verified_at: Mapped[dt.datetime | None]
 
     account: Mapped[Account] = relationship()
+
+
+class ClickCount(Base):
+    """Clics sur un fichier, cumulés par jour : la seule mesure fiable des téléchargements.
+
+    L'aperçu 3D de la fiche charge le même STL que le lien de téléchargement : les
+    journaux du serveur ne les distinguent pas. Le site signale donc lui-même les
+    clics. Rien n'identifie le visiteur.
+    """
+
+    __tablename__ = "click_counts"
+    __table_args__ = (CheckConstraint("count > 0", name="count_positive"),)
+
+    day: Mapped[dt.date] = mapped_column(primary_key=True)
+    artifact_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("artifacts.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    action: Mapped[ClickAction] = mapped_column(
+        _enum(ClickAction, "click_action"), primary_key=True
+    )
+    count: Mapped[int] = mapped_column(default=1)

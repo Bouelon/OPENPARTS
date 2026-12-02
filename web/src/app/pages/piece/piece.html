@@ -102,15 +102,15 @@
 
           @if (files().threemf; as threemf) {
             <div class="actions">
-              <a class="button button--primary" [href]="threemf.url" download i18n="@@piece.files.download-3mf">
+              <a class="button button--primary" [href]="threemf.url" [opTrackClick]="threemf.id" download i18n="@@piece.files.download-3mf">
                 <op-icon name="download" /> Télécharger le 3MF
               </a>
-              <op-slicer-menu [fileUrl]="threemf.url" />
+              <op-slicer-menu [fileUrl]="threemf.url" [fileId]="threemf.id" />
             </div>
             <ul class="files">
               @for (file of files().built; track file.id) {
                 <li>
-                  <a [href]="file.url" download>
+                  <a [href]="file.url" [opTrackClick]="file.id" download>
                     <op-icon name="file" /> {{ file.filename }}
                   </a>
                   <span class="muted num">{{ formatBytes(file.size_bytes) }}</span>
